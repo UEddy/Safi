@@ -17,7 +17,7 @@ modules:
       resolver:
         function: callback-resolver
       render: native
-      title: Safi callback screen
+      title: Safi
 
   jira:adminPage:
     - key: safi-admin

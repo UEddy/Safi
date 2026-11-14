@@ -2,7 +2,7 @@
 
 The Forge app, week 1. `spike/` stays as it was. Spec: [../SPEC.md](../SPEC.md). Threat model: [../THREAT-MODEL.md](../THREAT-MODEL.md).
 
-## What week 1 contains
+## What is built
 
 | Area | Where | Notes |
 |---|---|---|
@@ -34,12 +34,68 @@ npm test
 - `forge lint`: no issues. Deployed to `development`, now version 3.0.0 (the new `read:servicedesk-request` scope made it a major version), upgraded in Jira on one-atlas-huex.atlassian.net. `forge eligibility`: eligible for Runs on Atlassian.
 - Modules: issue panel `safi-case-panel`, callback screen `safi-callback-screen` (global page), admin self-test `safi-admin`, two triggers, hourly scheduled trigger, Forge SQL.
 
-## Live checks for Eddy (browser, desktop)
+## Browser checks (desktop browser; written so Claude in Chrome can follow them)
 
-1. **Self-test first.** Jira settings (cog) > Apps > left sidebar **Safi self-test** > **Run self-test**. Expect 11 of 11. Each row shows what Forge SQL returned (for example the type BIGINT comes back as, and the duplicate-key message). Paste the result into the PR if anything fails. **Verify whole ledger** should say "Ledger intact".
-2. Open any work item: the "Safi" panel says "No Safi case" and offers **Load demo data**. Press it: 4 vendors added.
-3. In a JSM project, give the "Change supplier bank details" request type two fields labelled **Vendor ID** and **New account number**. Raise a request from the portal with `V-1001` and `GB33 BUKB 2020 1555 5555 55`. Within a few minutes (trigger delivery can take up to 3) the panel shows **HELD**, payee V-1001 on HOLD, requested `****5555`, contacts "on file 400 days" and "(on file 10 days, cooling off)".
-4. Optional, email intake: email the service desk with the summary `Change supplier bank details` and the lines `Vendor ID: V-1001` and `IBAN: GB33 BUKB 2020 1555 5555 55`. The case should show intake source EMAIL_TEXT. If it shows NONE, the `request.channel.type` property is not what JSM uses; tell Claude.
-5. A plain Jira work item with that summary and those description lines now opens a case in **NEEDS_TRIAGE** (the description is read only for email requests). That is intended.
-6. Press **Verify chain** on the panel: "Ledger intact".
-7. Caution: until the validator lands, any work item of type "Payment run" moved to Approved or Released is moved back by the in-code hold. That is the intended fail-closed behaviour.
+Site: `https://one-atlas-huex.atlassian.net`. Use a desktop browser: Forge panels don't render in the Jira mobile app. You need **three people** for the core path (the requester is the supplier, then a verifier and two approvers who are three different Jira users). On a demo site, invite two extra users under Settings > User management first, or ask colleagues.
+
+### Check 0: self-test (admin page)
+1. Jira settings (cog, top right) > **Apps** > left sidebar **Safi self-test**.
+2. Press **Run self-test**. Expect "11 of 11 passed", each row with its evidence.
+3. Press **Verify whole ledger**. Expect "Ledger intact".
+
+### Check 1: case panel, empty state and demo data (B10)
+1. Open any work item that isn't a Safi request.
+2. In the right-hand panel area, open **Safi**. Expect an empty state "No Safi case on this work item".
+3. As a Jira admin with an empty registry: a primary button **Load demo data**. Press it. Expect the description to say "4 payees are in the registry" after it reloads.
+4. As a non-admin user: no **Load demo data** button.
+
+### Check 2: request, automatic hold (SPEC.md 2.2 steps 1 and 2)
+1. In the JSM project, the request type "Change supplier bank details" needs two fields labelled **Vendor ID** and **New account number** (Project settings > Request types).
+2. From the customer portal, raise a request with Vendor ID `V-1001` and new account `GB33 BUKB 2020 1555 5555 55`.
+3. Open the request in Jira (agent view). Within about 3 minutes, the Safi panel shows:
+   - a red **Held** lozenge, "Supplier bank change", heading **Acme Supplies Ltd**;
+   - a red banner starting "Held. A bank change was requested for Acme Supplies Ltd.";
+   - five steps: Requested, Held (done), Called back (current), Approved x2, Released;
+   - Paid today `IBAN ****5432`; Requested `IBAN ****5555`; Payee status **On hold**;
+   - Contacts on file: "Phone, on file 400 days" **Callable**, "Phone, on file 10 days" **Cooling off**;
+   - People: Requester is the portal customer, the other three "Not yet";
+   - Activity table, newest first: "Put the payee on hold" by **Safi**, "Opened the case" by **Safi**.
+4. Press **Verify ledger**. Expect a green lozenge "Ledger intact (N entries)".
+
+### Check 3: assign a verifier (gate row 6)
+1. As user B (not the requester), on the same request, the primary button is **Assign me as verifier**. Press it.
+2. Expect People > Verifier shows user B, and the primary button becomes **Open callback screen**.
+3. As user C, open the request: no primary button; the text says "Waiting for <user B> to call a contact on file."
+
+### Check 4: callback screen (gate rows 5, 6 and 7.2)
+1. As user B, press **Open callback screen** (or open **Apps > Safi** in the top bar). Tab **My callbacks** lists "Acme Supplies Ltd" with **Start callback**.
+2. Press **Start callback**. Expect the heading "Call Acme Supplies Ltd", "Paid today: ****5432. Requested: ****5555.", a five-line script, and two contacts:
+   - "Phone, on file 400 days" **Callable** with a **Show number** button;
+   - "Phone, on file 10 days" **Cooling off, 4 days left** and "Can't be used for this callback", with no button.
+3. Press **Show number**. Expect `+442079460000` to appear (and a "Showed an on-file contact to the verifier" row in the panel's activity later).
+4. Choose **Confirmed**, fill "Who you spoke to", call length, and the summary. Press **Record outcome**. Expect a green message "Callback recorded. The case now needs two approvals."
+5. As user C, open **Apps > Safi > My callbacks**: the empty state "No callbacks assigned to you".
+
+### Check 5: dual approval and release (gate rows 7 and 8)
+1. As user C, open the request. The panel shows **Awaiting approval**, step "Approved 0 of 2" current, and a primary button **Approve (1 of 2)**.
+2. Press it. In the dialog, tick the confirmation, type a reason, press **Approve**.
+3. As user B (the verifier): no Approve button. As user C again: no Approve button (one person, one approval).
+4. As user D (a fourth user who is not the requester, verifier or user C), press **Approve (2 of 2)**, confirm, give a reason.
+5. Expect a green **Released** lozenge, all five steps done, Paid today `IBAN ****5555`, Payee status **active**, People shows all four, and the activity includes "Wrote the verified account ****5555" and "Released the case".
+6. Press **Verify ledger**: "Ledger intact".
+
+If you only have three users: steps 1 to 3 still show the separation of duties; the release needs a fourth person by design (R3).
+
+### Check 6: reject with fraud suspected (gate row 9)
+1. Raise a second request for `V-1002`. As user B, assign yourself.
+2. As user C, press **Reject**, tick "I reject this change" and "Fraud suspected", give a reason, press **Reject**.
+3. Expect **Rejected** plus **Fraud suspected**, and the banner "Rejected, fraud suspected. Lagos Freight Services stays held on its old verified account until two reviewers clear it."
+4. As user D, the primary button is **Clear fraud hold (1 of 2)**. As user B (the verifier) there is none.
+
+### Check 7: registry tab
+1. Open **Apps > Safi**, tab **Registry**.
+2. Expect "4 payees, N on hold", and a table: Acme Supplies Ltd `V-1001 · GB`, status lozenge, "IBAN ****5432, N days", "Phone 400 days", "Phone 10 days, cooling off", and Dormant Paper Co shown as **Dormant**.
+3. No phone number appears anywhere on this tab.
+
+### Check 8: payment run in-code hold (until the validator lands)
+1. Any work item of type "Payment run" moved to Approved or Released is moved back within about 3 minutes, with a Safi comment, and the panel shows "Payment run activity".
