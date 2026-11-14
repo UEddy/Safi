@@ -181,6 +181,20 @@ resolveActor(source) -> { kind, humanAccountId, agentId, via }
 - **R4:** Optional stricter rule: verifier and approvers may not be in the requester's own team group (admin-configured Jira group). The Teamwork Graph manager chain is a **stretch**, restrict-only: it may add a conflict, never remove one, and with no data the rule falls back to groups.
 - **R5:** Only state changes written by a Safi resolver carry Safi's ledger entry. A change to a protected value with no matching ledger entry is **tampering**, whoever the actor appears to be (rule 3).
 - **Group checks are per user.** Every group check (approver groups, payroll groups, the R4 team group) asks which groups one account belongs to, with `GET /rest/api/3/user/groups?accountId=...` (scope `read:jira-user`, VERIFIED on the Jira users REST page, 2026-11-14), and compares the result with the groups set in admin settings. Safi never lists a group's members: `GET /rest/api/3/group/member` needs `manage:jira-configuration` (VERIFIED on the Jira groups REST page, 2026-11-14), which Safi does not request. The admin settings group picker uses `GET /rest/api/3/groups/picker` (scope `read:jira-user`, VERIFIED, same page).
+- **Group lookup failure fails closed** (decided by Eddy, 2026-11-14). If the groups lookup for an account throws, times out, returns a non-2xx status, or returns a body Safi can't read, that account is **not eligible** for the role being checked. For the R4 team-group rule, a failed lookup of the requester's or the candidate's groups counts as a conflict. Nothing moves: no assignment, callback, approval or release happens on that check. The user sees a clear message naming the person and the role (proposed wording, Eddy to confirm: "Safi couldn't check group membership for <name>, so they can't be <role> right now. Nothing was changed. Try again, or ask a Jira admin to check Safi's Health check."). Safi writes a `GROUP_LOOKUP_FAILED` ledger row on the case (`actor_kind` SYSTEM, `evidence_ref` = the role checked and the HTTP status or error class, never the response body). If that ledger write also fails, the check still returns not eligible.
+  - **Test plan** (`test/actor/group-lookup.test.js`, Jira client mocked):
+    1. Lookup throws (network error): not eligible, reason `GROUP_LOOKUP_FAILED`, one ledger row written.
+    2. Lookup returns 401, 403, 404, 429 and 500 (one case each): same result as test 1.
+    3. Lookup returns 200 with a body that isn't a list of groups: same result as test 1.
+    4. Control: lookup succeeds and the account is in the approver group: eligible, no `GROUP_LOOKUP_FAILED` row.
+    5. Lookup succeeds and the account is not in the group: not eligible with the not-in-group reason, no `GROUP_LOOKUP_FAILED` row.
+    6. R4: the requester's team-group lookup fails: the candidate verifier is not eligible (conflict assumed), one row written.
+    7. Payroll group lookup fails on a payroll case: not eligible, one row written.
+    8. Ledger append throws while recording the failure: the check still returns not eligible.
+    9. Gate level: the callback, approve and release resolvers each refuse to act when the eligibility check reports `GROUP_LOOKUP_FAILED`, and no state changes.
+    10. Static: no file under `src/` calls `/rest/api/3/group/member`.
+    11. Planted bug: make the failure path return eligible; tests 1, 2, 3, 6 and 7 must fail. Restore and rerun green.
+  - Live check: unit tests can't prove the real error shapes. On the demo site, run the check once against a deleted account id and record what `/rest/api/3/user/groups` actually returns (UNVERIFIED until then).
 
 ### 4.3 The remote-agent blind spot (documented)
 
@@ -276,7 +290,7 @@ Output: `decision` (`PAY` | `DO_NOT_PAY` | `UNKNOWN_VENDOR`), `reason_code` (`VE
 | `write:servicedesk-request` | add prior contact as participant / customer-visible notice (mechanism UNVERIFIED) | same |
 | `read:requesttype:jira-service-management`, `write:requesttype:jira-service-management` | setup wizard creates request types; the write scope is "required" for Create request type (VERIFIED) | JSM REST page |
 | `read:servicedesk:jira-service-management` | find the AP service desk id | JSM scopes list |
-| `read:chat:rovo` | `rovo:mcp` exposes Safi's read-only actions to customer-built agents in Rovo Studio. The Forge scopes page says this scope "Enables actions from your Forge app to be used by agents created by customers". The rovo-action, rovo-mcp and Rovo MCP hello world pages don't list it, so whether `rovo:mcp` tools work without it is UNVERIFIED; check in the spike | https://developer.atlassian.com/platform/forge/manifest-reference/scopes-forge/ (VERIFIED, 2026-11-14) |
+| `read:chat:rovo` | `rovo:mcp` exposes Safi's read-only actions to customer-built agents in Rovo Studio. The Forge scopes page says this scope "Enables actions from your Forge app to be used by agents created by customers". The rovo-action, rovo-mcp and Rovo MCP hello world pages don't list it, so whether `rovo:mcp` tools work without it is UNVERIFIED. Decided by Eddy (2026-11-14): keep it. Added to the spike (safi-spike 3.0.0, installed on the demo site) so the MCP tool test runs with it present | https://developer.atlassian.com/platform/forge/manifest-reference/scopes-forge/ (VERIFIED, 2026-11-14) |
 
 All scopes in this table are added before the first production deploy.
 
