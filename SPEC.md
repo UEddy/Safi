@@ -43,21 +43,23 @@ The one-line principle for the pitch: **"We don't detect fraud. We make it irrel
 |---|---|---|---|
 | Vendor bank-detail change | Supplier (JSM customer) or an internal buyer | AP agent who is not the requester | Most common BEC vector (FinCEN FIN-2019-A005, https://www.fincen.gov/sites/default/files/advisory/2019-07-16/Updated%20BEC%20Advisory%20FINAL%20508.pdf) |
 | Vendor contact change (phone, email) | Supplier or buyer | Same | Gated like a bank change (rule 4) |
-| New vendor | Buyer | Same | Creates a registry record with status *pending* |
+| New vendor | Buyer | Same | Creates a registry record with status *pending*. **Week 1:** not built; a request naming a vendor that is not in the registry opens a case in NEEDS_TRIAGE, which holds nothing and cannot release anything (section 7.1, F5) |
 | Payroll bank-detail change | Employee (internal Atlassian account) or an email claiming to be one | Payroll / HR agent who is not the employee | The FBI PSA describes payroll diversion with alert-suppression rules (https://ic3.gov/PSA/2018/PSA180918, VERIFIED) |
 | Dormant vendor reactivation | Buyer | Same | Full verification required |
 
 ### 2.2 Steps
 
 1. **Intake.** JSM request types "Change supplier bank details", "Change supplier contact", "New supplier", "Change my payroll bank account". They arrive by portal or by the JSM email channel. A `trigger` on `avi:jira:created:issue` opens a Safi **case** linked to the request.
+   - **Source of the requested values:** the JSM request form fields (`requestFieldValues` from the JSM request API, read by label: Vendor ID, Payee ID, New account number, Account scheme, Bank code, Bank country, New phone number, New email) are the primary source. The description is parsed (`Key: value` lines) **only** when the form has no values **and** the request arrived by email; the channel is read from the `request.channel.type` issue property (UNVERIFIED on a live site; check with a test request). For a portal, agent or API request with an empty form, the description is never read and the case opens with no requested values (it holds the payee if a vendor id is known, and cannot release). `cases.intake_source` records FORM, EMAIL_TEXT or NONE. Needs `read:servicedesk-request`.
+   - **Requested contacts** (a new phone or email in a contact-change request) are stored in `contacts` with status **REQUESTED**. A REQUESTED contact is never offered for a callback and never revealed, however old it is. On release it becomes ACTIVE with `on_file_since` set to the release time, so the cooling-off period still applies; on reject it becomes RETIRED. A number that only appears in a request body or signature never becomes a contact.
 2. **Automatic hold.** The vendor (or employee payee) moves to **HOLD** in the registry. Any payment-run item that includes that payee fails the gate. The hold is written by Safi code only.
 3. **Risk signals (advisory).** Computed in code (section 7). They add scrutiny and explanation. They can never release anything.
-4. **Callback task.** A sub-task assigned to a verifier the actor engine confirms is not the requester. The **guided callback screen** shows only contacts on file for at least N days. It never shows a number taken from the request, the email signature or an invoice. Script: introduce, ask the contact to read back the last known account's last four digits and the new account details, record the outcome.
+4. **Callback task.** A sub-task assigned to a verifier the actor engine confirms is not the requester. The assigner must also pass the verifier eligibility check, so a requester cannot pick an accomplice. Only the **assigned** verifier records the callback, on the callback screen. The **guided callback screen** shows only contacts on file for at least N days; contact values are revealed under the rules in section 7.2. It never shows a number taken from the request, the email signature or an invoice. Script: introduce, ask the contact to read back the last known account's last four digits and the new account details, record the outcome.
 5. **Evidence capture.** Who called (resolved human), which contact record and number, when (server timestamp), duration, person reached, outcome (confirmed / denied / unreachable), free-text notes, optional reference to a call recording. All of it is hashed into the ledger.
 6. **Separation of duties.** Requester, verifier, approver 1 and approver 2 must be four distinct humans after actor resolution. Enforced in code at every step (section 4).
 7. **Dual approval.** Two approvers sign with a meaning ("Approved bank change"). Each signature shows printed name, server time and meaning, and is linked to a hash of the case record (RESEARCH.md 8b.3).
 8. **Release.** When both approvals exist and the callback outcome is *confirmed*, Safi writes a new **verified account version**, bumps the registry version and lifts the hold.
-9. **Reject and fraud escalation.** An outcome of *denied*, or a reject by any approver, closes the case as *rejected*. The vendor stays on the old verified account. A "Fraud suspected" flag notifies the security group and opens a linked incident work item. The agent drafts the incident summary. A human files it.
+9. **Reject and fraud escalation.** An outcome of *denied*, or a reject by any approver, closes the case as *rejected*. The vendor stays on the old verified account. **Hold after a reject:** a denied callback, or a reject marked "fraud suspected", keeps the payee on HOLD and opens a fraud review (section 2.5); any other reject lifts the hold if no other case still holds the payee. A "Fraud suspected" flag notifies the security group and opens a linked incident work item. The agent drafts the incident summary. A human files it.
 10. **Payment block while on hold.** The payment-file gate (section 2.3) and the payment-run validator both refuse any line for a payee on hold.
 11. **First-payment watch.** For 30 days after release, the first payment-run line to the new account needs one extra confirmation.
 12. **Recovery clock.** If a payment to an unverified account is discovered after release, Safi starts a 72-hour clock and drafts the bank-recall and IC3 steps (section 2.4).
@@ -111,6 +113,10 @@ Trigger: someone marks a released payment line "Paid to unverified account". Thi
   2. IC3 complaint checklist with "all required data in provided fields, including banking information" (same brochure, VERIFIED).
   3. Internal notification list.
 - **Context figure for the video:** in 2025 the IC3 Recovery Asset Team handled 3,900 FFKC incidents, $1,163,919,846 attempted, $679,013,183 frozen, a 58% success rate (2025 IC3 report, VERIFIED).
+
+### 2.5 Fraud review (lifting a fraud hold)
+
+A fraud hold (`cases.fraud_suspected = 1`, `fraud_review_state = OPEN`) lifts only after **two** reviewers approve with the meaning "Cleared fraud hold" and a written reason each. Each reviewer is a resolved HUMAN who is **not the requester**, **not the original verifier**, not a conflicted filer, and not the other reviewer. An approver of the original case may review. Agents never can (R1, R2). Both approvals and the clearing are ledger rows (`FRAUD_REVIEW_APPROVED` x2, `FRAUD_HOLD_CLEARED`, then `HOLD_LIFTED`). While any fraud review on a payee is open, no other case on that payee can lift its hold (`HOLD_KEPT`). Table `fraud_reviews`; gate table row "Lift fraud hold".
 
 ---
 
@@ -195,7 +201,12 @@ A remote agent registered with `rovo:agentConnector` may write to Jira with an `
 
 ## 5. Attribution ledger
 
-**Storage:** Forge SQL table `ledger`, written only by insert, from one module (`src/ledger/append.js`). No code path issues `UPDATE` or `DELETE` on it (checked by test `ledger-insert-only.test`, which scans source for SQL statements against `ledger`).
+**Storage:** Forge SQL table `ledger`, written only by insert, from one module (`src/ledger/append.js`). No code path issues `UPDATE` or `DELETE` on it (checked by test `ledger-insert-only.test`, which scans source for SQL statements against `ledger` and `anchor_log`).
+
+**Two layers of chaining (decided in week 1):**
+- **Per-case chain.** `seq` runs 1..n per case (a case id, or a prefixed id such as `run:<issueKey>`, `vendor:<id>`, `selftest:<runId>`), and each row's `prev_hash` is the previous row of the same case. One global chain was rejected: every write in the app would serialize on a single row. A unique index on (`case_id`, `seq`) turns a race into a retry.
+- **Global anchor.** Every appended row also takes the next value of one monotonic counter across all cases, in insert-only `anchor_log` (`counter`, `case_id`, `seq`, `row_hash`, `prev_anchor_hash`, `anchor_hash`), and advances `case_heads` (`case_id`, `head_seq`, `head_hash`, `first_counter`, `last_counter`). `anchor_meta` keeps the highest counter and only moves forward. The next counter comes from the log, not the meta row, so a crash between writes cannot wedge later appends.
+- **What `verifyAnchor` detects:** a deleted case ledger, case head or case record; a deleted or replaced row (even when the whole case chain was recomputed); a forged row inserted outside `append.js` (unanchored); an edited anchor row; a gap in the counter; and a truncated tail (the counter is above the last anchor row). A crash between the ledger insert and the anchor shows as one unanchored row. Residual: someone who can rewrite the anchor log, the meta counter and the ledger consistently is not detected in-app; exporting the head hash (CSV export, week 3) closes that.
 
 | Column | Meaning |
 |---|---|
@@ -229,11 +240,11 @@ A remote agent registered with `rovo:agentConnector` may write to Jira with an `
 | Module | Purpose | Status | Source |
 |---|---|---|---|
 | `jira:issuePanel` | Case panel on JSM requests and payment runs: state, signals, callback launcher, approvals, timeline | Available; "can be used in Jira and Jira Service Management"; new issue view only | https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-issue-panel/ (VERIFIED) |
-| `jira:globalPage` | App home with sub-pages: Dashboard, Vendor registry, Payment runs, Callback screen, Setup wizard, Health check | Available; "only register a single jira:globalPage module per app"; `pages` / `sections` for subpages | https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-global-page/ (VERIFIED) |
-| `jira:adminPage` | Admin settings | Available (page fetched; details not re-read) | https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-admin-page/ |
+| `jira:globalPage` | App home with sub-pages: Dashboard, Vendor registry, Payment runs, Callback screen, Setup wizard, Health check. **Week 1:** key `safi-callback-screen`, bound to `callback-resolver`, the only resolver that can reveal contact values | Available; "only register a single jira:globalPage module per app"; `pages` / `sections` for subpages | https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-global-page/ (VERIFIED) |
+| `jira:adminPage` | Admin settings; **self-test** (`safi-admin`): runs migrations and the query shapes Safi relies on against the site's Forge SQL (TiDB) and verifies the whole ledger; Jira admins only (`ADMINISTER` checked again in the resolver) | Available (page fetched; details not re-read) | https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-admin-page/ |
 | `jira:workflowValidator` (lambda) | Payment run approve/release gate | **Preview**; company-managed projects; returns `result` + `errorMessage`; must be added to the workflow by an admin | https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-workflow-validator/ (VERIFIED) |
 | `jira:workflowCondition` | Hide "Release" while blocked | **Preview** | https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-workflow-condition/ (VERIFIED) |
-| In-code hold (backup gate) | `trigger` on `avi:jira:updated:issue`: if a payment run reaches Released without a Safi RELEASED ledger row, transition it back, flag, log | Uses `trigger` (events "may take up to 3 minutes", so this is a backstop, not the primary gate) | https://developer.atlassian.com/platform/forge/manifest-reference/modules/trigger/ (VERIFIED) |
+| In-code hold (backup gate) | `trigger` on `avi:jira:updated:issue`: if a payment run reaches Released without a Safi RELEASED ledger row, transition it back (to Approved if a Safi APPROVED row exists, else Draft), flag, log. **Approved needs an approval record too:** a run that reaches Approved without a Safi APPROVED row goes back to Draft. Until the validator lands, every such transition is reverted | Uses `trigger` (events "may take up to 3 minutes", so this is a backstop, not the primary gate) | https://developer.atlassian.com/platform/forge/manifest-reference/modules/trigger/ (VERIFIED) |
 | `trigger` | `avi:jira:created:issue` (open case), `avi:jira:updated:issue` (tamper and in-code hold), `avi:jira:created:attachment` (invoice and payment-file scan) | Available | https://developer.atlassian.com/platform/forge/events-reference/jira/ (event names VERIFIED) |
 | `scheduledTrigger` (`hour`) | Upcoming payment runs vs holds, cooling-off expiry, recovery clocks, first-payment watch | Available | scheduled-trigger page (VERIFIED) |
 | `rovo:agent` "Safi Analyst" | Explains signals, drafts packets, incident and recovery text, answers "why is this held?" | Available | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/ |
@@ -265,7 +276,7 @@ Output: `decision` (`PAY` | `DO_NOT_PAY` | `UNKNOWN_VENDOR`), `reason_code` (`VE
 | `read:requesttype:jira-service-management`, `write:requesttype:jira-service-management` | setup wizard creates request types; the write scope is "required" for Create request type (VERIFIED) | JSM REST page |
 | `read:servicedesk:jira-service-management` | find the AP service desk id | JSM scopes list |
 
-Deliberately **not** requested: any Confluence scope, any `read:graph:*` scope (context is never evidence; the TWG stretch would add `read:graph:user:atlassian`-style scopes only if built), `manage:jira-configuration` (validators are added by an admin by hand). Whether Forge SQL needs its own scope is UNVERIFIED.
+Deliberately **not** requested: any Confluence scope, any `read:graph:*` scope (context is never evidence; the TWG stretch would add `read:graph:user:atlassian`-style scopes only if built), `manage:jira-configuration` (validators are added by an admin by hand). Forge SQL needs no scope of its own: VERIFIED on 2026-11-14 (`forge lint` clean, deploy and install with no SQL scope, reads and writes work in the spike). `read:servicedesk-request` is in use from week 1 (form-field intake). `storage:app` is not requested until KVS settings exist. Adding a scope makes the next deploy a major version (`forge deploy --approve MAJOR_VERSION_RULE`, then `forge install --upgrade`).
 
 ### 6.4 Storage choice
 
@@ -297,23 +308,48 @@ Distinctive but native: a consistent state lozenge set (HOLD red, VERIFYING yell
 
 | Table | Key columns |
 |---|---|
-| `vendors` | `vendor_id`, `legal_name`, `country`, `status` (ACTIVE / HOLD / DORMANT / PENDING), `last_paid_at`, `created_at` |
-| `employees_payees` | `payee_id`, `account_id` (Atlassian), `status` |
+| `vendors` | `vendor_id`, `legal_name`, `country`, `status` (ACTIVE / HOLD / DORMANT / PENDING), `status_before_hold`, `last_paid_at`, `created_at` |
+| `employees_payees` | `payee_id`, `account_id` (Atlassian), `display_name`, `status`, `status_before_hold`, `created_at` |
 | `accounts` | `account_version_id`, `owner_type` (VENDOR / EMPLOYEE), `owner_id`, `scheme`, `account_hash`, `account_masked`, `bank_code`, `bank_country`, `status` (VERIFIED / PENDING / RETIRED), `verified_case_id`, `verified_at` |
-| `contacts` | `contact_id`, `owner_id`, `kind` (PHONE / EMAIL), `value_masked`, `value_hash`, `on_file_since`, `status` (ACTIVE / PENDING / RETIRED), `source_case_id` |
+| `contacts` | `contact_id`, `owner_type`, `owner_id`, `kind` (PHONE / EMAIL), `value_display`, `value_masked`, `value_hash`, `on_file_since`, `status` (ACTIVE / PENDING / REQUESTED / RETIRED), `source_case_id` |
 | `registry_meta` | `registry_version` (monotonic) |
-| `cases` | `case_id`, `issue_key`, `type`, `owner_id`, `state`, `requester_account_id`, `requested_values_masked`, `opened_at`, `closed_at` |
+| `cases` | `case_id`, `issue_key`, `type`, `owner_type`, `owner_id`, `state`, `requester_account_id`, `requester_kind`, `filer_account_id`, `requested_values_masked`, `requested_account_hash`, `requested_scheme`, `requested_bank_code`, `requested_bank_country`, `requested_contact_kind`, `requested_contact_hash`, `intake_source`, `fraud_suspected`, `fraud_review_state`, `opened_at`, `closed_at` |
 | `case_roles` | `case_id`, `role` (REQUESTER / VERIFIER / APPROVER1 / APPROVER2), `human_account_id` |
 | `callbacks` | `callback_id`, `case_id`, `contact_id`, `contact_age_days`, `called_by`, `started_at`, `duration_s`, `person_reached`, `outcome`, `notes_hash` |
-| `approvals` | `case_id`, `approver`, `meaning`, `ts`, `record_hash` |
+| `approvals` | `case_id`, `approver`, `slot` (APPROVER1 / APPROVER2), `meaning`, `ts`, `record_hash` |
+| `fraud_reviews` | `case_id`, `reviewer`, `slot` (REVIEWER1 / REVIEWER2), `reason`, `ts`, `record_hash` |
 | `signals` | `case_id`, `signal_code`, `detail`, `source` |
-| `payment_runs` | `run_id`, `issue_key`, `approved_file_hash`, `registry_version_at_approval`, `state`, `approved_by`, `released_by` |
-| `payment_run_lines` | `run_id`, `payment_id`, `vendor_id`, `account_hash_in_file`, `verified_account_version_at_approval`, `result_code` |
+| `payment_runs` | `run_id`, `issue_key`, `approved_file_hash`, `registry_version_at_approval`, `state`, `created_by`, `approved_by`, `released_by` |
+| `payment_run_lines` | `run_id`, `payment_id`, `vendor_id`, `account_hash_in_file`, `verified_account_version_at_approval`, `verified_account_hash_at_approval`, `result_code` |
 | `invoice_scans` | `issue_key`, `attachment_id`, `found_account_hash`, `matches_registry` |
-| `recovery_clocks` | `case_id`, `started_at`, `deadline`, `steps_done` |
+| `recovery_clocks` | `case_id`, `started_at`, `started_by`, `deadline`, `steps_done` |
 | `ledger` | section 5 |
+| `anchor_meta`, `anchor_log`, `case_heads` | global ledger anchor, section 5 |
+| `selftest_scratch` | scratch rows for the admin self-test only; never business data |
 
-Account numbers are stored as masked text (last 4 digits) plus a salted SHA-256 hash for matching. The full new number is shown to the verifier only during the callback step, read from the request, so it never needs persisting in clear (UNVERIFIED whether this is enough for real deployments; it is enough for the demo).
+Account numbers are stored as masked text (last 4 digits) plus a salted SHA-256 hash for matching. The full new number is shown to the verifier only during the callback step, read from the request, so it never needs persisting in clear (UNVERIFIED whether this is enough for real deployments; it is enough for the demo). The salt is an encrypted Forge variable, `SAFI_HASH_SALT`, per environment.
+
+**Migrations are append-only.** A migration that may have run on a site is never edited; changes are new migrations at the end (for example `ALTER TABLE ... ADD COLUMN`). A test freezes the week 1 set by hash.
+
+### 7.1 Week 1 findings (what the spec had wrong or left open)
+
+| # | Finding | Decision |
+|---|---|---|
+| F1 | `contacts` stored only masked and hashed values, but the callback screen needs a dialable number | Added `value_display`, guarded by section 7.2 |
+| F2 | Columns the rules need were missing: the filer (payroll R3), the requested scheme, bank code, bank country and contact, a fraud flag, the payee status before a hold, the run creator ("approver is not the creator"), the verified account hash at approval (B2 compares hashes), the approval slot, who started a recovery clock | Added (see the table above) |
+| F3 | The ledger chain's scope was not stated | Per-case chains plus a global anchor (section 5) |
+| F4 | The in-code hold only covered Released | Approved without a Safi APPROVED row also reverts, to Draft (section 6.1) |
+| F5 | "New vendor creates a pending registry record" had no actor or path | Week 1: NEEDS_TRIAGE, nothing held or released; a registry resolver creates the vendor later |
+| F6 | What happens to the hold after a reject was not stated, and nothing could lift a fraud hold | Section 2.2 step 9 and the fraud review in section 2.5 |
+| F7 | Which request fields carry the vendor id and new account was not stated, and the description was trusted | Form fields first; description for email only; requested contacts never callable (section 2.2 step 1) |
+| F8 | Whether Forge SQL needs a scope | It does not (section 6.3) |
+| F9 | Dialect behaviour of Forge SQL (BIGINT type, affectedRows, duplicate-key message) is unknown | Admin self-test page checks it on the live site (section 6.1) |
+
+### 7.2 Contact values (`value_display`)
+
+- Shown **only** on the callback screen (`jira:globalPage` `safi-callback-screen`, resolver `callback-resolver`), **only** to the case's **assigned verifier** (a resolved HUMAN), **only** while the case is HELD, and **only** for a contact that is selectable (ACTIVE and on file at least N days).
+- **Never** returned by any Rovo action, `rovo:skill` or MCP tool. Enforced by tests: only `src/reveal/contactReveal.js` selects `value_display`; agent functions must be served from `src/agent.js` and their import graph may not reach the reveal module or any file mentioning `value_display`; `callback-resolver` may be bound only to the callback screen. The issue panel and every other output carry masked values only.
+- **Every reveal is a ledger event** (`CONTACT_REVEALED`: who, which contact, which module), written **before** the value is read; if the ledger write fails, nothing is shown. Refused reveals are logged as `CONTACT_REVEAL_REFUSED`. The ledger never stores the value itself.
 
 ---
 
