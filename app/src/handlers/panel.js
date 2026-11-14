@@ -10,7 +10,8 @@ import { runCaseId } from '../gates/inCodeHold.js';
 import { loadDemoData } from '../registry/demo.js';
 import { progressStages, whyHeld, nextAction, actorBadge, actionText, formatWhen } from '../cases/view.js';
 import { CALLBACK_SCREEN_MODULE_KEY } from '../reveal/contactReveal.js';
-import { previewRun, approveRun, releaseRun, confirmFirstPayment, getRun } from '../payments/service.js';
+import { previewRun, approveRun, releaseRun, confirmFirstPayment, getRun, firstPaymentExclusions, registerRun } from '../payments/service.js';
+import { looksLikeRun } from '../gates/inCodeHold.js';
 import { CONFIG } from '../config.js';
 import { isFrozen } from '../controls/freeze.js';
 import { openAlarms } from '../controls/alarms.js';
@@ -44,8 +45,14 @@ export function panelHandlers(db, deps) {
   const issueKeyOf = (req) => req.context?.extension?.issue?.key;
   const isAdmin = async () => (deps.isJiraAdmin ? deps.isJiraAdmin().catch(() => false) : false);
   // Payment run panel (gate rows 10 to 12): the file check, the line table and one primary action.
+  // A payment run is a work item Safi holds a record for; the work type or the label only creates that record.
+  async function isRunItem(issueKey, info) {
+    if (looksLikeRun({ issuetype: { name: info.issueType }, labels: info.labels })) await registerRun(db, issueKey, { now: now(), source: 'work type or label in the panel' });
+    return Boolean(await getRun(db, issueKey));
+  }
   async function runView(issueKey, info, actor, runRows) {
-    const run = await getRun(db, issueKey);
+    const found = await getRun(db, issueKey);
+    const run = found && found.state !== 'DRAFT' ? found : null;
     const base = { isPaymentRun: true, timeline: timeline(runRows), state: run?.state ?? 'DRAFT', file: info.file ? { name: info.file.name, size: info.file.size, tooLarge: Boolean(info.file.tooLarge) } : null };
     if (!info.file || info.file.tooLarge) return { ...base, check: null, next: null };
     const check = await previewRun(db, issueKey, info.file.text, { now: now(), creatorAccountId: info.creatorAccountId });
@@ -54,16 +61,22 @@ export function panelHandlers(db, deps) {
     let next = null;
     if (!me) next = { primary: null, waiting: 'Only a named person can approve or release a payment run.' };
     else if (!run) next = isCreator ? { primary: null, waiting: 'You created this payment run, so someone else must approve it.' } : { primary: 'APPROVE_RUN', label: 'Approve payment run', disabled: !check.ok };
-    else if (run.state === 'APPROVED') next = { primary: 'RELEASE_RUN', label: 'Release payment run', disabled: !check.ok };
-    else next = { primary: null, waiting: 'Released. Upload exactly this file to the bank and match the control totals.' };
-    const needsConfirm = check.lines.filter((l) => l.blocks.some((b) => b.code === 'B7_FIRST_PAYMENT_UNCONFIRMED')).map((l) => l.payment_id);
-    return { ...base, check, next, canConfirmFirstPayments: Boolean(me) && !isCreator && needsConfirm.length > 0, needsConfirm, approvedHash: run?.approved_file_hash ?? null };
+    else if (run.state === 'APPROVED') {
+      // Initiator, approver and releaser are three different people.
+      next = me === run.created_by ? { primary: null, waiting: 'You created this payment run, so a third person must release it.' }
+        : me === run.approved_by ? { primary: null, waiting: 'You approved this payment run, so someone else must release it.' }
+        : { primary: 'RELEASE_RUN', label: 'Release payment run', disabled: !check.ok };
+    } else next = { primary: null, waiting: 'Released. Upload exactly this file to the bank and match the control totals.' };
+    const blockedOnFirst = check.lines.filter((l) => l.blocks.some((b) => b.code === 'B7_FIRST_PAYMENT_UNCONFIRMED')).map((l) => l.payment_id);
+    const needsConfirm = [];
+    for (const id of blockedOnFirst) if (me && !(await firstPaymentExclusions(db, issueKey, id, info.creatorAccountId)).excluded.has(me)) needsConfirm.push(id);
+    return { ...base, check, next, canConfirmFirstPayments: needsConfirm.length > 0, needsConfirm, approvedHash: run?.approved_file_hash ?? null };
   }
   const runAction = async (req, fn) => {
     const actor = await caller(req, deps);
     const key = issueKeyOf(req);
     const info = await deps.getRunFile(key);
-    if (info.issueType !== CONFIG.paymentRun.issueTypeName) throw Object.assign(new Error('This work item is not a payment run.'), { code: 'NOT_A_RUN' });
+    if (!(await isRunItem(key, info))) throw Object.assign(new Error('This work item is not a payment run.'), { code: 'NOT_A_RUN' });
     if (!info.file?.text) throw Object.assign(new Error('Attach the payment file (CSV) first.'), { code: 'NO_FILE' });
     return fn(actor, key, info);
   };
@@ -97,7 +110,7 @@ export function panelHandlers(db, deps) {
       if (!c) {
         const runRows = issueKey ? await readLedger(db, runCaseId(issueKey)) : [];
         const runInfo = issueKey && deps.getRunFile ? await deps.getRunFile(issueKey).catch(() => null) : null;
-        const isRun = runInfo?.issueType === CONFIG.paymentRun.issueTypeName;
+        const isRun = runInfo ? await isRunItem(issueKey, runInfo) : false;
         return {
           viewer, registry, controls, canLoadDemo: !isRun && registry.vendors === 0 && (await isAdmin()), case: null,
           run: isRun ? await runView(issueKey, runInfo, actor, runRows) : runRows.length ? { timeline: timeline(runRows) } : null

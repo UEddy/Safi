@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { appendLedger, appendIntent } from '../ledger/append.js';
 import { hashAccount, maskTail, saltedHash, normalizeContact, currentKeyVersion } from '../crypto/hash.js';
 import { KINDS } from '../actor/resolve.js';
+import { getControl } from '../controls/store.js';
 import {
   OWNER, PAYEE_STATUS, ACCOUNT_STATUS, CONTACT_STATUS, getPayee, insertVendor, insertEmployeePayee, insertAccount,
   insertContact, verifiedAccounts, listContacts, bumpRegistryVersion
@@ -95,6 +96,8 @@ export async function seedInitialContact(db, actor, { ownerType, ownerId, kind, 
  */
 export async function applyOnboardingRecord(db, actor, rec, authority, { now = Date.now() } = {}) {
   if (!authority || !['IMPORT', 'DEMO'].includes(authority.via)) throw fail('NO_AUTHORITY', 'Only an approved import or demo mode may onboard a payable payee.');
+  // Demo history (backdated dates without two admins) exists only while demo mode is on (Eddy's decision, 2026-11-14).
+  if (authority.via === 'DEMO' && (await getControl(db, 'demo_mode'))?.value !== 'ON') throw fail('DEMO_MODE_OFF', 'Demo data can only be written while demo mode is on.');
   const caseId = registryCaseId(rec.ownerType, rec.ownerId);
   const evidence = { via: authority.via, importId: authority.importId ?? null, source: rec.source ?? null };
   await appendIntent(db, caseId, actor, 'ONBOARD_PAYEE', evidence, { now });
@@ -108,7 +111,9 @@ export async function applyOnboardingRecord(db, actor, rec, authority, { now = D
     const a = rec.account;
     await insertAccount(db, {
       accountVersionId: randomUUID(), ownerType: rec.ownerType, ownerId: rec.ownerId, scheme: a.scheme, accountHash: a.accountHash, hashKeyVersion: a.hashKeyVersion ?? currentKeyVersion(),
-      accountMasked: a.accountMasked, bankCode: a.bankCode || null, bankCountry: a.bankCountry ?? null, status: ACCOUNT_STATUS.VERIFIED, verifiedCaseId: null, verifiedAt: a.verifiedAt ?? now, createdAt: now
+      accountMasked: a.accountMasked, bankCode: a.bankCode || null, bankCountry: a.bankCountry ?? null, status: ACCOUNT_STATUS.VERIFIED,
+      // Who verified it: the import (both its admins are excluded from confirming its first payment) or demo data.
+      verifiedCaseId: authority.via === 'IMPORT' ? `import:${authority.importId}` : 'demo', verifiedAt: a.verifiedAt ?? now, createdAt: now
     });
   }
   const contactIds = [];
@@ -122,7 +127,7 @@ export async function applyOnboardingRecord(db, actor, rec, authority, { now = D
   }
   const version = await bumpRegistryVersion(db);
   await appendLedger(db, caseId, {
-    actor, action: authority.via === 'DEMO' ? 'DEMO_PAYEE_LOADED' : 'IMPORT_APPLIED', newValue: status,
+    actor, action: authority.via === 'DEMO' ? 'DEMO_IMPORT' : 'IMPORT_APPLIED', newValue: status,
     reason: `${authority.via === 'DEMO' ? 'Demo data' : 'Approved import'}: ${rec.source ?? 'no source given'}`,
     evidenceRef: { ...evidence, account: rec.account?.accountMasked ?? null, accountVerifiedAt: rec.account?.verifiedAt ?? null, contacts: (rec.contacts ?? []).map((c) => ({ kind: c.kind, onFileSince: c.onFileSince ?? now })), registryVersion: version }
   }, { now });

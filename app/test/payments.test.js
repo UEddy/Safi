@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { makeDb, NOW, DAY, PEOPLE } from './helpers/db.js';
 import { seedAcme, importPayees, importRecord } from './helpers/fixtures.js';
 import { parseRunCsv, ibanValid, abaValid, splitCsvLine } from '../src/payments/csv.js';
-import { previewRun, approveRun, releaseRun, confirmFirstPayment, validateTransition, getRun } from '../src/payments/service.js';
+import { previewRun, approveRun, releaseRun, confirmFirstPayment, validateTransition, getRun, registerRun } from '../src/payments/service.js';
 import { decideInCodeHold } from '../src/gates/inCodeHold.js';
 import { hasAction, readLedger, verifyCaseChain } from '../src/ledger/read.js';
 import { createVendor, seedInitialAccount } from '../src/registry/service.js';
@@ -157,5 +157,78 @@ describe('approve and release (gate rows 10 and 11)', () => {
     assert.equal((await previewRun(db, 'PAY-D', clean, { now: NOW, creatorAccountId: creator })).ok, true);
     const dormant = file('P3,V-1004,Dormant Paper Co,UK_SORT,31926819,601613,90.00,GBP,2026-11-20');
     assert.deepEqual((await previewRun(db, 'PAY-E', dormant, { now: NOW, creatorAccountId: creator })).lines[0].blocks.map((b) => b.code), ['B8_PAYEE_NOT_ACTIVE']);
+  });
+});
+
+// Eddy's decisions (2026-11-14): initiator, approver and releaser are three different people; a first
+// payment is confirmed by anyone except the run's creator and whoever verified the payee's account
+// (the case verifier, or both admins of the import).
+import { openAcmeBankChange, verifyCall } from './helpers/fixtures.js';
+import { approve as approveCase, APPROVAL_MEANING } from '../src/cases/service.js';
+
+describe('payment-run separation of duties', () => {
+  test('the creator and the approver cannot release; a third person can; refusals are ledgered', async () => {
+    const db = await setup();
+    const f = file(ACME_OK);
+    await approveRun(db, 'PAY-SOD', PEOPLE.amara, f, { creatorAccountId: creator, now: NOW });
+    await assert.rejects(releaseRun(db, 'PAY-SOD', PEOPLE.ngozi, f, { now: NOW }), { code: 'RELEASER_IS_CREATOR' });
+    await assert.rejects(releaseRun(db, 'PAY-SOD', PEOPLE.amara, f, { now: NOW }), { code: 'RELEASER_IS_APPROVER' });
+    assert.equal((await getRun(db, 'PAY-SOD')).state, 'APPROVED');
+    const refused = (await readLedger(db, 'run:PAY-SOD')).filter((r) => r.action === 'RUN_BLOCKED').map((r) => JSON.parse(r.evidence_ref).codes[0]);
+    assert.deepEqual(refused, ['RELEASER_IS_CREATOR', 'RELEASER_IS_APPROVER']);
+    await releaseRun(db, 'PAY-SOD', PEOPLE.tunde, f, { now: NOW });
+    assert.equal((await getRun(db, 'PAY-SOD')).released_by, 'u-tunde');
+  });
+  test('a run whose creator is unknown cannot be approved (fail closed)', async () => {
+    const db = await setup();
+    await assert.rejects(approveRun(db, 'PAY-NC', PEOPLE.amara, file(ACME_OK), { creatorAccountId: null, now: NOW }), { code: 'CREATOR_UNKNOWN' });
+  });
+});
+
+describe('first-payment confirmation exclusions', () => {
+  test('imported account: the creator and both import admins are refused; anyone else may confirm', async () => {
+    const db = await setup();
+    // Ngozi proposed and Amara approved the import (helpers/fixtures.js importPayees).
+    await importPayees(db, [importRecord({ ownerId: 'V-5000', legalName: 'Fresh Co', country: 'US', account: { scheme: 'US_ABA', account: '000123456789', bankCode: '021000021', verifiedAt: NOW - 3 * DAY } })]);
+    const f = file('P5,V-5000,Fresh Co,US_ABA,000123456789,021000021,100.00,USD,2026-11-20');
+    await approveRun(db, 'PAY-FP', PEOPLE.tunde, f, { creatorAccountId: 'u-hr', now: NOW });
+    for (const who of [PEOPLE.hr, PEOPLE.ngozi, PEOPLE.amara]) {
+      await assert.rejects(confirmFirstPayment(db, 'PAY-FP', who, 'P5', { creatorAccountId: 'u-hr', reason: 'x', now: NOW }), { code: 'SELF_CONFIRM' }, who.humanAccountId);
+    }
+    assert.equal((await readLedger(db, 'run:PAY-FP')).filter((r) => r.action === 'FIRST_PAYMENT_REFUSED').length, 3);
+    await confirmFirstPayment(db, 'PAY-FP', PEOPLE.employee, 'P5', { creatorAccountId: 'u-hr', reason: 'Called the supplier on the contract number', now: NOW });
+    await releaseRun(db, 'PAY-FP', PEOPLE.ngozi, f, { now: NOW });
+    assert.equal((await getRun(db, 'PAY-FP')).state, 'RELEASED');
+  });
+  test("account verified through a bank-change case: that case's verifier is refused; the case's approver may confirm", async () => {
+    const db = await setup();
+    // setup() already imported Acme with its 400-day contact 'contact-old'.
+    const c = await openAcmeBankChange(db);
+    await verifyCall(db, c.case_id, PEOPLE.tunde, { contactId: 'contact-old', outcome: 'CONFIRMED', reason: 'ok' }, { now: NOW });
+    await approveCase(db, c.case_id, PEOPLE.ngozi, { reconfirm: true, meaning: APPROVAL_MEANING, reason: 'one' }, { now: NOW });
+    await approveCase(db, c.case_id, PEOPLE.amara, { reconfirm: true, meaning: APPROVAL_MEANING, reason: 'two' }, { now: NOW });
+    const f = file('P6,V-1001,Acme Supplies Ltd,IBAN,GB33 BUKB 2020 1555 5555 55,,1250.00,GBP,2026-11-20');
+    await approveRun(db, 'PAY-CV', PEOPLE.employee, f, { creatorAccountId: 'u-hr', now: NOW });
+    await assert.rejects(releaseRun(db, 'PAY-CV', PEOPLE.ngozi, f, { now: NOW }), (e) => /B7_FIRST_PAYMENT_UNCONFIRMED/.test(e.message));
+    await assert.rejects(confirmFirstPayment(db, 'PAY-CV', PEOPLE.tunde, 'P6', { creatorAccountId: 'u-hr', reason: 'x', now: NOW }), { code: 'SELF_CONFIRM' });
+    await confirmFirstPayment(db, 'PAY-CV', PEOPLE.ngozi, 'P6', { creatorAccountId: 'u-hr', reason: 'Matches the verified callback', now: NOW });
+    await releaseRun(db, 'PAY-CV', PEOPLE.amara, f, { now: NOW });
+    assert.equal((await getRun(db, 'PAY-CV')).state, 'RELEASED');
+  });
+  test('a first payment cannot be confirmed before the run is approved', async () => {
+    const db = await setup();
+    await assert.rejects(confirmFirstPayment(db, 'PAY-NONE', PEOPLE.tunde, 'P1', { creatorAccountId: 'u-hr', reason: 'x', now: NOW }), { code: 'NOT_APPROVED' });
+  });
+});
+
+describe('validator: no work-type check (decision 6)', () => {
+  test('a registered DRAFT record is not an approval: the validator refuses Approved and Released until Safi approves', async () => {
+    const db = await setup();
+    await registerRun(db, 'MC-20', { now: NOW });
+    for (const to of ['Approved', 'Released']) assert.equal((await validateTransition(db, 'MC-20', to, file(ACME_OK), { now: NOW })).result, false, to);
+    assert.equal((await previewRun(db, 'MC-20', file(ACME_OK), { now: NOW, creatorAccountId: creator })).stage, 'DRAFT');
+    await approveRun(db, 'MC-20', PEOPLE.amara, file(ACME_OK), { creatorAccountId: creator, now: NOW });
+    assert.equal((await getRun(db, 'MC-20')).state, 'APPROVED');
+    assert.equal((await validateTransition(db, 'MC-20', 'Approved', file(ACME_OK), { now: NOW })).result, true);
   });
 });

@@ -17,7 +17,7 @@ import { breakGlassFor, applyBreakGlass } from '../controls/breakGlass.js';
 import { raiseAlarm } from '../controls/alarms.js';
 
 const fail = (code, message, extra = {}) => Object.assign(new Error(message), { code, ...extra });
-export const RUN_STATES = Object.freeze({ APPROVED: 'APPROVED', RELEASED: 'RELEASED' });
+export const RUN_STATES = Object.freeze({ DRAFT: 'DRAFT', APPROVED: 'APPROVED', RELEASED: 'RELEASED' });
 export const FIRST_PAYMENT_CONFIRMED = 'FIRST_PAYMENT_CONFIRMED';
 
 /** Registry maps the pure gates expect. Vendors only (payroll runs are a later milestone). */
@@ -50,6 +50,21 @@ export async function getRun(db, issueKey) {
   const [r] = await db.query('SELECT * FROM payment_runs WHERE issue_key = ?', [issueKey]);
   return r ?? null;
 }
+const isApprovedRun = (run) => Boolean(run) && run.state !== RUN_STATES.DRAFT;
+
+/** Create Safi's payment-run record (state DRAFT) the first time Safi sees a work item as a payment run. Idempotent. */
+export async function registerRun(db, issueKey, { now = Date.now(), source = 'work type or label' } = {}) {
+  if (await getRun(db, issueKey)) return { registered: false };
+  try {
+    await db.exec('INSERT INTO payment_runs (run_id, issue_key, approved_file_hash, registry_version_at_approval, state, created_by, approved_by, released_by) VALUES (?, ?, NULL, NULL, ?, NULL, NULL, NULL)',
+      [runCaseId(issueKey), issueKey, RUN_STATES.DRAFT]);
+  } catch (e) {
+    if (/duplicate|unique/i.test(String(e?.message))) return { registered: false };
+    throw e;
+  }
+  await appendLedger(db, runCaseId(issueKey), { actor: SAFI_ACTOR, action: 'RUN_REGISTERED', reason: `Safi now holds a payment-run record for ${issueKey} (seen by ${source})`, evidenceRef: { source } }, { now });
+  return { registered: true };
+}
 
 async function firstPaymentContext(db, issueKey) {
   const rows = await readLedger(db, runCaseId(issueKey));
@@ -73,7 +88,8 @@ const lineResults = (lines, blocks) => lines.map((l) => {
 /** Read-only check for the panel: what Approve (or Release, once approved) would say right now. */
 export async function previewRun(db, issueKey, fileText, { now = Date.now(), creatorAccountId = null } = {}) {
   const f = readFile(fileText);
-  const run = await getRun(db, issueKey);
+  const found = await getRun(db, issueKey);
+  const run = isApprovedRun(found) ? found : null;
   if (f.errors.length) return { stage: run?.state ?? 'DRAFT', parseErrors: f.errors, lines: [], runBlocks: [], fileHash: f.fileHash, totals: f.totals, ok: false };
   const registry = await registrySnapshot(db);
   let res;
@@ -95,9 +111,11 @@ async function block(db, issueKey, actor, step, blocks, now) {
 /** Gate row 10: Draft -> Approved, by a human who is not the run's creator. */
 export async function approveRun(db, issueKey, actor, fileText, { creatorAccountId, now = Date.now() } = {}) {
   const auth = authorize('RUN_APPROVE', actor);
+  if (!creatorAccountId) throw fail('CREATOR_UNKNOWN', "Safi couldn't tell who created this payment run, so it can't check that the approver is someone else.");
   if (!auth.ok) { await appendLedger(db, runCaseId(issueKey), { actor, action: 'RUN_BLOCKED', reason: auth.message, evidenceRef: { step: 'Approve', codes: [auth.code] } }, { now }); throw fail(auth.code, auth.message); }
   if (await isFrozen(db)) return block(db, issueKey, actor, 'Approve', [{ code: 'FROZEN', paymentId: null, detail: 'Safi has frozen all releases while an alarm is investigated' }], now);
-  if (await getRun(db, issueKey)) throw fail('ALREADY_APPROVED', 'This payment run was already approved. A changed file needs a new payment run.');
+  const existing = await getRun(db, issueKey);
+  if (isApprovedRun(existing)) throw fail('ALREADY_APPROVED', 'This payment run was already approved. A changed file needs a new payment run.');
   const f = readFile(fileText);
   if (f.errors.length) throw fail('FILE_INVALID', `The payment file has ${f.errors.length} problem${f.errors.length === 1 ? '' : 's'}; fix them and attach it again.`, { parseErrors: f.errors });
   const registryVersion = await getRegistryVersion(db);
@@ -105,8 +123,14 @@ export async function approveRun(db, issueKey, actor, fileText, { creatorAccount
   if (!r.ok) return block(db, issueKey, actor, 'Approve', r.blocks, now);
   const runId = runCaseId(issueKey);
   await appendIntent(db, runId, actor, 'APPROVE_RUN', { fileHash: f.fileHash }, { now });
-  await db.exec('INSERT INTO payment_runs (run_id, issue_key, approved_file_hash, registry_version_at_approval, state, created_by, approved_by, released_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    [runId, issueKey, f.fileHash, registryVersion, RUN_STATES.APPROVED, creatorAccountId ?? null, accountableHuman(actor), null]);
+  if (existing) {
+    const res = await db.exec('UPDATE payment_runs SET approved_file_hash = ?, registry_version_at_approval = ?, state = ?, created_by = ?, approved_by = ? WHERE run_id = ? AND state = ?',
+      [f.fileHash, registryVersion, RUN_STATES.APPROVED, creatorAccountId, accountableHuman(actor), runId, RUN_STATES.DRAFT]);
+    if (res.affectedRows !== 1) throw fail('CONCURRENT_UPDATE', 'The payment run changed while you were working on it.');
+  } else {
+    await db.exec('INSERT INTO payment_runs (run_id, issue_key, approved_file_hash, registry_version_at_approval, state, created_by, approved_by, released_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [runId, issueKey, f.fileHash, registryVersion, RUN_STATES.APPROVED, creatorAccountId ?? null, accountableHuman(actor), null]);
+  }
   for (const s of r.snapshot) {
     await db.exec(`INSERT INTO payment_run_lines (run_id, payment_id, vendor_id, account_hash_in_file, verified_account_version_at_approval, verified_account_hash_at_approval, result_code, hash_key_version)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [runId, s.payment_id, s.vendor_id, s.account_hash_in_file, s.verified_account_version_at_approval, s.verified_account_hash_at_approval, 'APPROVED', s.hash_key_version]);
@@ -122,6 +146,14 @@ export async function releaseRun(db, issueKey, actor, fileText, { now = Date.now
   if (!auth.ok) { await appendLedger(db, runCaseId(issueKey), { actor, action: 'RUN_BLOCKED', reason: auth.message, evidenceRef: { step: 'Release', codes: [auth.code] } }, { now }); throw fail(auth.code, auth.message); }
   const run = await getRun(db, issueKey);
   if (!run || run.state !== RUN_STATES.APPROVED) throw fail('NOT_APPROVED', 'Only an approved payment run can be released.');
+  // Eddy's decision (2026-11-14): initiator, approver and releaser are three different people.
+  const me = accountableHuman(actor);
+  if (me === run.created_by || me === run.approved_by) {
+    const code = me === run.created_by ? 'RELEASER_IS_CREATOR' : 'RELEASER_IS_APPROVER';
+    const msg = me === run.created_by ? 'The person who created this payment run cannot release it.' : 'The person who approved this payment run cannot also release it.';
+    await appendLedger(db, runCaseId(issueKey), { actor, action: 'RUN_BLOCKED', reason: msg, evidenceRef: { step: 'Release', codes: [code] } }, { now });
+    throw fail(code, msg);
+  }
   if (await isFrozen(db)) return block(db, issueKey, actor, 'Release', [{ code: 'FROZEN', paymentId: null, detail: 'Safi has frozen all releases while an alarm is investigated' }], now);
   const f = readFile(fileText);
   if (f.errors.length) return block(db, issueKey, actor, 'Release', [{ code: BLOCKS.B1, paymentId: null, detail: 'the attached file no longer parses' }], now);
@@ -143,10 +175,35 @@ export async function releaseRun(db, issueKey, actor, fileText, { now = Date.now
 }
 
 /** B7: the first payment to a newly verified account needs one extra confirmation by a human who is not the run's creator. */
+/**
+ * Who may not confirm the first payment on a line (Eddy's decision, 2026-11-14): the run's creator, the
+ * verifier of the case that verified the payee's account, and for an imported account both import admins.
+ */
+export async function firstPaymentExclusions(db, issueKey, paymentId, creatorAccountId) {
+  const out = new Set(creatorAccountId ? [creatorAccountId] : []);
+  const run = await getRun(db, issueKey);
+  const [line] = run ? await db.query('SELECT verified_account_version_at_approval AS v FROM payment_run_lines WHERE run_id = ? AND payment_id = ?', [run.run_id, paymentId]) : [];
+  const [acct] = line?.v ? await db.query('SELECT verified_case_id FROM accounts WHERE account_version_id = ?', [line.v]) : [];
+  const source = acct?.verified_case_id ?? null;
+  if (source?.startsWith('import:')) {
+    const [imp] = await db.query('SELECT proposed_by, approved_by FROM imports WHERE import_id = ?', [source.slice(7)]);
+    for (const id of [imp?.proposed_by, imp?.approved_by]) if (id) out.add(id);
+  } else if (source && source !== 'demo') {
+    for (const r of await db.query("SELECT human_account_id FROM case_roles WHERE case_id = ? AND role = 'VERIFIER'", [source])) out.add(r.human_account_id);
+  }
+  return { excluded: out, found: Boolean(line) };
+}
+
 export async function confirmFirstPayment(db, issueKey, actor, paymentId, { creatorAccountId, reason, now = Date.now() } = {}) {
   const auth = authorize('RUN_RELEASE', actor);
   if (!auth.ok) throw fail(auth.code, auth.message);
-  if (accountableHuman(actor) === creatorAccountId) throw fail('SELF_CONFIRM', 'The person who created the payment run cannot confirm its first payments.');
+  const { excluded, found } = await firstPaymentExclusions(db, issueKey, paymentId, creatorAccountId);
+  if (!found) throw fail('NOT_APPROVED', 'Approve the payment run first; a first payment is confirmed on an approved line.');
+  if (excluded.has(accountableHuman(actor))) {
+    const msg = accountableHuman(actor) === creatorAccountId ? 'The person who created the payment run cannot confirm its first payments.' : "Whoever verified this payee's account cannot also confirm its first payment.";
+    await appendLedger(db, runCaseId(issueKey), { actor, action: 'FIRST_PAYMENT_REFUSED', reason: msg, evidenceRef: { paymentId } }, { now });
+    throw fail('SELF_CONFIRM', msg);
+  }
   if (!String(reason ?? '').trim()) throw fail('REASON_REQUIRED', 'A reason is required, for example how the new account was checked.');
   await appendLedger(db, runCaseId(issueKey), { actor, action: FIRST_PAYMENT_CONFIRMED, meaning: 'Confirmed first payment', reason, evidenceRef: { paymentId } }, { now });
   return { paymentId };
@@ -163,7 +220,7 @@ export async function validateTransition(db, issueKey, toStatus, fileText, { now
     if (await isFrozen(db)) return { result: false, errorMessage: 'Safi has frozen all releases while an alarm is investigated. Nothing can be approved or released until two admins lift the freeze.' };
     const run = await getRun(db, issueKey);
     const f = readFile(fileText);
-    if (!run) return { result: false, errorMessage: 'Safi: approve this payment run in the Safi panel first. Only Safi can approve a run.' };
+    if (!isApprovedRun(run)) return { result: false, errorMessage: 'Safi: approve this payment run in the Safi panel first. Only Safi can approve a run.' };
     if (f.fileHash !== run.approved_file_hash) return { result: false, errorMessage: 'Safi: the attached payment file is not the file that was approved (B1). Do not send it to the bank.' };
     if (toStatus === statuses.approved) return { result: true };
     if (run.state !== RUN_STATES.RELEASED) return { result: false, errorMessage: 'Safi: release this payment run in the Safi panel first. Only Safi can release a run.' };
