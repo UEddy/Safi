@@ -1,6 +1,7 @@
 // avi:jira:updated:issue -> in-code hold for payment runs (backstop behind the validator).
 // deps: { getIssue(key), lookupUser(accountId), transitionTo(key, status), addComment(key, text), now }
-import { decideInCodeHold, statusChange, runCaseId, RUN_ACTIONS } from '../gates/inCodeHold.js';
+import { decideInCodeHold, statusChange, runCaseId, RUN_ACTIONS, looksLikeRun } from '../gates/inCodeHold.js';
+import { registerRun, getRun } from '../payments/service.js';
 import { hasAction } from '../ledger/read.js';
 import { appendLedger, appendIntent } from '../ledger/append.js';
 import { resolveActor, SOURCES, describeActor } from '../actor/resolve.js';
@@ -9,15 +10,21 @@ import { raiseAlarm } from '../controls/alarms.js';
 
 export async function handleIssueUpdated(db, event, deps) {
   const key = event?.issue?.key;
+  if (!key) return { action: 'NONE' };
+  const now0 = deps.now ?? Date.now();
+  // Register the payment-run record whenever the work type or label says "payment run" (event fields, no extra call).
+  if (looksLikeRun(event.issue.fields)) await registerRun(db, key, { now: now0, source: 'work type or label on update' });
   const change = statusChange(event?.changelog);
-  if (!key || !change) return { action: 'NONE' };
-  const issueTypeName = event.issue.fields?.issuetype?.name ?? (await deps.getIssue(key)).fields?.issuetype?.name;
+  if (!change) return { action: 'NONE' };
+  if (!event.issue.fields && looksLikeRun((await deps.getIssue(key)).fields)) await registerRun(db, key, { now: now0, source: 'work type or label' });
+  // Gated because Safi holds a record, not because of the current type or label (they can be changed).
+  const isRun = Boolean(await getRun(db, key));
   const caseId = runCaseId(key);
   const ledger = {
     hasApproved: await hasAction(db, caseId, RUN_ACTIONS.APPROVED),
     hasReleased: await hasAction(db, caseId, RUN_ACTIONS.RELEASED)
   };
-  const decision = decideInCodeHold({ issueTypeName, change, ledger });
+  const decision = decideInCodeHold({ isRun, change, ledger });
   if (decision.action !== 'REVERT') return decision;
 
   const changedBy = await resolveActor({ type: SOURCES.EVENT, accountId: event.atlassianId }, deps.lookupUser);

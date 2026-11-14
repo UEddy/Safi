@@ -99,9 +99,9 @@ describe('issue updated trigger: in-code hold (F26)', () => {
     assert.equal(r.action, 'REVERT');
     assert.deepEqual(calls.transitions, [['PAY-1', 'Draft']]);
     assert.match(calls.comments[0][1], /Changed by Automation for Jira/);
-    const rows = await readLedger(db, 'run:PAY-1');
-    assert.equal(rows[0].action, 'INTENT_REVERT_RUN'); // intent before the Jira transition (backlog #6)
-    const row = rows[1];
+    const rows = (await readLedger(db, 'run:PAY-1')).map((x) => x);
+    assert.deepEqual(rows.map((x) => x.action).slice(0, 3), ['RUN_REGISTERED', 'INTENT_REVERT_RUN', 'INCODE_HOLD_REVERTED']); // record, then intent before the Jira transition (#6)
+    const row = rows[2];
     assert.equal(row.action, 'INCODE_HOLD_REVERTED');
     assert.match(row.evidence_ref, /"changedByKind":"SYSTEM"/);
   });
@@ -128,12 +128,40 @@ describe('issue updated trigger: in-code hold (F26)', () => {
     assert.equal((await handleIssueUpdated(db, other, deps)).action, 'NONE');
     assert.equal(calls.transitions.length, 0);
   });
+  test("removing the label can't take a payment run out of the gate (Eddy's decision 6)", async () => {
+    const db = makeDb();
+    const { calls, deps } = fakeJira();
+    const labelled = { issue: { key: 'MC-9', fields: { issuetype: { name: 'Task' }, labels: ['safi-payment-run'] } }, atlassianId: 'app-auto' };
+    await handleIssueUpdated(db, labelled, deps); // Safi sees the label: record created
+    const unlabelled = { issue: { key: 'MC-9', fields: { issuetype: { name: 'Task' }, labels: [] } }, atlassianId: 'u-ngozi',
+      changelog: { items: [{ field: 'status', fieldId: 'status', fromString: 'Draft', toString: 'Approved' }] } };
+    const r = await handleIssueUpdated(db, unlabelled, deps);
+    assert.equal(r.action, 'REVERT');
+    assert.deepEqual(calls.transitions, [['MC-9', 'Draft']]);
+  });
+  test("changing the work type can't take a payment run out of the gate", async () => {
+    const db = makeDb();
+    const { calls, deps } = fakeJira();
+    // Created as a Payment run: the creation trigger records it.
+    await handleIssueCreated(db, { issue: { key: 'MC-10' } }, { getIssue: async () => ({ key: 'MC-10', fields: { issuetype: { name: 'Payment run' }, labels: [] } }), lookupUser, now: NOW });
+    const asTask = { issue: { key: 'MC-10', fields: { issuetype: { name: 'Task' }, labels: [] } }, atlassianId: 'u-ngozi',
+      changelog: { items: [{ field: 'status', fieldId: 'status', fromString: 'Approved', toString: 'Released' }] } };
+    assert.equal((await handleIssueUpdated(db, asTask, deps)).action, 'REVERT');
+    assert.deepEqual(calls.transitions, [['MC-10', 'Draft']]);
+  });
+  test('a work item Safi never saw as a payment run is not touched', async () => {
+    const db = makeDb();
+    const { calls, deps } = fakeJira();
+    const task = { issue: { key: 'MC-11', fields: { issuetype: { name: 'Task' }, labels: [] } }, changelog: { items: [{ field: 'status', fieldId: 'status', fromString: 'To Do', toString: 'Approved' }] } };
+    assert.equal((await handleIssueUpdated(db, task, deps)).action, 'NONE');
+    assert.equal(calls.transitions.length, 0);
+  });
   test('a failed revert is logged and the comment says not to pay', async () => {
     const db = makeDb();
     const { calls, deps } = fakeJira();
     deps.transitionTo = async () => ({ ok: false, reason: 'no transition to Draft' });
     await handleIssueUpdated(db, run('Released'), deps);
-    assert.equal((await readLedger(db, 'run:PAY-1'))[1].action, 'INCODE_HOLD_REVERT_FAILED');
+    assert.ok((await readLedger(db, 'run:PAY-1')).some((x) => x.action === 'INCODE_HOLD_REVERT_FAILED'));
     assert.match(calls.comments[0][1], /Do not send this run to the bank/);
   });
 });

@@ -71,9 +71,9 @@ export async function getStatusName(statusId) {
 // The payment file: the newest .csv attachment on the work item, read as text.
 // Attachment content needs read:jira-work (getAttachmentContent, VERIFIED). Max 1 MiB for a run file.
 export async function getRunFile(issueKey) {
-  const issue = await json(await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}?fields=attachment,issuetype,creator,reporter`), `Read ${issueKey}`);
+  const issue = await json(await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}?fields=attachment,issuetype,creator,reporter,labels`), `Read ${issueKey}`);
   const csv = (issue.fields?.attachment ?? []).filter((a) => /\.csv$/i.test(a.filename ?? '')).sort((a, b) => Date.parse(b.created) - Date.parse(a.created))[0];
-  const meta = { issueType: issue.fields?.issuetype?.name ?? null, creatorAccountId: issue.fields?.creator?.accountId ?? issue.fields?.reporter?.accountId ?? null };
+  const meta = { issueType: issue.fields?.issuetype?.name ?? null, labels: issue.fields?.labels ?? [], creatorAccountId: issue.fields?.creator?.accountId ?? issue.fields?.reporter?.accountId ?? null };
   if (!csv) return { ...meta, file: null };
   if (Number(csv.size) > 1024 * 1024) return { ...meta, file: { name: csv.filename, size: Number(csv.size), text: null, tooLarge: true } };
   const res = await api.asApp().requestJira(route`/rest/api/3/attachment/content/${csv.id}`);

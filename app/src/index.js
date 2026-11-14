@@ -68,7 +68,8 @@ export const validatePaymentRun = async (args) => {
     const key = args?.issue?.key;
     const to = await getStatusName(args?.transition?.to?.id);
     const info = await getRunFile(key);
-    if (info.issueType !== CONFIG.paymentRun.issueTypeName) return { result: true };
+    // No work-type check: wherever an admin attached the validator, a transition to Approved or Released
+    // needs Safi's matching payment-run record (fail closed).
     const r = await validateTransition(forgeDb, key, to, info.file?.text ?? '');
     if (!r.result) console.log('Safi validator refused', JSON.stringify({ key, to }));
     return r;

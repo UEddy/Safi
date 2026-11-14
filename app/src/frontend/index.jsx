@@ -299,7 +299,7 @@ const App = () => {
       <Stack space="space.100">
         <Inline space="space.100" alignBlock="center" shouldWrap>
           <Lozenge appearance={st.lozenge} isBold>{st.label}</Lozenge>
-          {c.payee?.isDemo && <Lozenge appearance="new">Demo</Lozenge>}
+          {c.payee?.isDemo && <Lozenge appearance="new">Demo data</Lozenge>}
           {c.fraudSuspected && <Lozenge appearance="removed">Fraud suspected</Lozenge>}
           <Text size="small" color="color.text.subtle">{TYPE[c.type] ?? c.type}</Text>
         </Inline>
@@ -309,10 +309,10 @@ const App = () => {
       <ProgressTracker items={c.stages} label="Verification steps" />
       <Box xcss={card}>
         <Stack space="space.150">
-          <Row name="Paid today">{verified ? <Text>{verified.scheme} {verified.masked}, verified {verified.verifiedAt}</Text> : <Text color="color.text.subtlest">No verified account</Text>}</Row>
+          <Row name="Paid today">{verified ? <Text>{verified.scheme} {verified.masked}, verified {verified.verifiedAt}{c.payee?.isDemo ? ' (demo history)' : ''}</Text> : <Text color="color.text.subtlest">No verified account</Text>}</Row>
           <Row name="Requested">{c.requested.account ? <Text weight="semibold">{c.requested.scheme ?? ''} {c.requested.account}</Text> : c.requested.contact ? <Text weight="semibold">{c.requested.contact}</Text> : <Text color="color.text.subtlest">Nothing readable in the request</Text>}</Row>
           <Row name="Payee status">{c.payee ? <Lozenge appearance={c.payee.status === 'HOLD' ? 'removed' : 'success'}>{c.payee.status === 'HOLD' ? 'On hold' : c.payee.status.toLowerCase()}</Lozenge> : <Text>n/a</Text>}</Row>
-          <Row name="Contacts on file"><Contacts contacts={c.contacts} /></Row>
+          <Row name="Contacts on file"><Stack space="space.050"><Contacts contacts={c.contacts} />{c.payee?.isDemo && <Text size="small" color="color.text.subtlest">Demo history: these on-file ages were set by Load demo data, not by real time.</Text>}</Stack></Row>
         </Stack>
       </Box>
       <Stack space="space.100">

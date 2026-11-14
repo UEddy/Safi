@@ -52,7 +52,7 @@ export function callbackHandlers(db, deps) {
       const contacts = c.owner_type ? callbackOptions(await listContacts(db, c.owner_type, c.owner_id), now()) : [];
       const accounts = c.owner_type ? (await verifiedAccounts(db, c.owner_type, c.owner_id)).map((a) => a.account_masked) : [];
       return {
-        case: { caseId: c.case_id, issueKey: c.issue_key, state: c.state, type: c.type, payee: payeeName(payee) ?? c.owner_id, requested: JSON.parse(c.requested_values_masked ?? '{}'), currentAccount: accounts[0] ?? null },
+        case: { caseId: c.case_id, issueKey: c.issue_key, state: c.state, type: c.type, payee: payeeName(payee) ?? c.owner_id, isDemo: Number(payee?.is_demo) === 1, requested: JSON.parse(c.requested_values_masked ?? '{}'), currentAccount: accounts[0] ?? null },
         isAssignedVerifier: isVerifier, contacts, script: CALLBACK_SCRIPT, minAgeDays: CONFIG.contactMinAgeDays, outcomes: Object.values(OUTCOMES)
       };
     },

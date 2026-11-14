@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeDb, NOW, DAY, PEOPLE } from './helpers/db.js';
-import { createVendor, createEmployeePayee, seedInitialAccount, seedInitialContact } from '../src/registry/service.js';
+import { createVendor, createEmployeePayee, seedInitialAccount, seedInitialContact, applyOnboardingRecord } from '../src/registry/service.js';
 import { proposeImport, approveImport, rejectImport, listImports, parseImportCsv } from '../src/registry/import.js';
 import { loadDemoData, demoModeState } from '../src/registry/demo.js';
 import { getPayee, listContacts, OWNER } from '../src/registry/repo.js';
@@ -97,7 +97,9 @@ describe('demo mode (B10, F57, backlog #4)', () => {
     await loadDemoData(db, PEOPLE.ngozi, admin);
     assert.equal((await demoModeState(db)).on, true);
     assert.ok((await db.query('SELECT is_demo FROM vendors')).every((v) => Number(v.is_demo) === 1));
-    assert.match((await readLedger(db, 'vendor:V-1001')).at(-1).reason, /^Demo data/);
+    const last = (await readLedger(db, 'vendor:V-1001')).at(-1);
+    assert.equal(last.action, 'DEMO_IMPORT');
+    assert.match(last.reason, /^Demo data/);
     const { importId } = await proposeImport(db, PEOPLE.ngozi, { text: csv(ACME) }, admin);
     await approveImport(db, PEOPLE.amara, importId, { ...admin, reason: 'ok' });
     assert.equal((await getControl(db, 'demo_mode')).value, 'ENDED');
@@ -111,9 +113,10 @@ describe('demo mode (B10, F57, backlog #4)', () => {
   });
 });
 
+const files = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : f.endsWith('.js') ? [join(d, f)] : []));
 describe('only the import and the demo loader can write a payable payee (static check)', () => {
   const SRC = new URL('../src/', import.meta.url).pathname;
-  const files = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : f.endsWith('.js') ? [join(d, f)] : []));
+  const _files = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : f.endsWith('.js') ? [join(d, f)] : []));
   test('applyOnboardingRecord is called only from registry/import.js and registry/demo.js', () => {
     const callers = files(SRC).filter((f) => /applyOnboardingRecord\(/.test(readFileSync(f, 'utf8')) && !f.endsWith(join('registry', 'service.js')));
     assert.deepEqual(callers.map((f) => f.slice(SRC.length)).sort(), ['registry/demo.js', 'registry/import.js']);
@@ -121,5 +124,14 @@ describe('only the import and the demo loader can write a payable payee (static 
   test('no other module inserts a VERIFIED account or an ACTIVE vendor', () => {
     const bad = files(SRC).filter((f) => /INSERT INTO (accounts|vendors|employees_payees)/.test(readFileSync(f, 'utf8')) && !f.endsWith(join('registry', 'repo.js')));
     assert.deepEqual(bad, []);
+  });
+  test('demo history can only be written while demo mode is on, and only the demo loader asks for it', async () => {
+    const db = makeDb();
+    const rec = { ownerType: OWNER.VENDOR, ownerId: 'V-X', legalName: 'X', country: 'GB', status: 'ACTIVE', contacts: [{ kind: 'PHONE', display: '+441', onFileSince: NOW - 400 * DAY }], source: 'x' };
+    await assert.rejects(applyOnboardingRecord(db, PEOPLE.ngozi, rec, { via: 'DEMO' }, { now: NOW }), { code: 'DEMO_MODE_OFF' });
+    assert.equal(await getPayee(db, OWNER.VENDOR, 'V-X'), null);
+    const SRC = new URL('../src/', import.meta.url).pathname;
+    const users = files(SRC).filter((f) => /via: 'DEMO'/.test(readFileSync(f, 'utf8')));
+    assert.deepEqual(users.map((f) => f.slice(SRC.length)), ['registry/demo.js']);
   });
 });

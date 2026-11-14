@@ -5,6 +5,8 @@ import { resolveActor, SOURCES } from '../actor/resolve.js';
 import { openCase, CASE_TYPES } from '../cases/service.js';
 import { hashAccount } from '../crypto/hash.js';
 import { OWNER } from '../registry/repo.js';
+import { looksLikeRun } from '../gates/inCodeHold.js';
+import { registerRun } from '../payments/service.js';
 
 async function employeePayeeFor(db, accountId) {
   if (!accountId) return null;
@@ -16,6 +18,8 @@ export async function handleIssueCreated(db, event, deps) {
   const key = event?.issue?.key;
   if (!key) return { skipped: 'no issue key' };
   const issue = await deps.getIssue(key);
+  // A work item created as a payment run (work type or label): Safi records it now, so it stays gated.
+  if (looksLikeRun(issue.fields)) return { ...(await registerRun(db, key, { now: deps.now ?? Date.now(), source: 'work type or label at creation' })), paymentRun: true };
   const type = classifyIssue(issue);
   if (!type) return { skipped: 'not a Safi request' };
 
