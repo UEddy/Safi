@@ -86,6 +86,20 @@ test('ledger-insert-only: no UPDATE, DELETE, TRUNCATE, DROP or ALTER on ledger a
   assert.deepEqual(offenders, []);
 });
 
+test('ledger-insert-only: anchor_log is insert-only; anchor_meta and case_heads are written only by append.js', () => {
+  const offenders = [];
+  for (const file of sourceFiles(new URL('../src', import.meta.url).pathname)) {
+    const text = readFileSync(file, 'utf8');
+    if (/\b(UPDATE|DELETE\s+FROM|TRUNCATE(\s+TABLE)?|DROP\s+TABLE|ALTER\s+TABLE|REPLACE\s+INTO)\s+`?anchor_log\b/i.test(text)) offenders.push(`${file} (anchor_log)`);
+    const writes = /\b(UPDATE|DELETE\s+FROM)\s+`?(anchor_log|anchor_meta|case_heads)\b/i.test(text)
+      // The one-time seed row in the migrations is the only insert allowed outside append.js.
+      || (/\bINSERT\s+INTO\s+`?(anchor_log|anchor_meta|case_heads)\b/i.test(text) && !file.endsWith(join('db', 'schema.js')));
+    if (writes && !file.endsWith(join('ledger', 'append.js'))) offenders.push(`${file} (anchor write outside append.js)`);
+    if (/\bDELETE\s+FROM\s+`?(anchor_meta|case_heads)\b/i.test(text)) offenders.push(`${file} (anchor delete)`);
+  }
+  assert.deepEqual(offenders, []);
+});
+
 test('ledger-insert-only: the scan catches a planted UPDATE (negative control)', () => {
   assert.match('await db.exec("UPDATE ledger SET reason = ?")', /\bUPDATE\s+`?ledger\b/i);
   assert.match('DELETE FROM ledger WHERE 1', /\bDELETE\s+FROM\s+`?ledger\b/i);
