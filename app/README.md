@@ -18,8 +18,13 @@ The Forge app, week 1. `spike/` stays as it was. Spec: [../SPEC.md](../SPEC.md).
 | In-code hold | `src/handlers/issueUpdated.js` | Moves back any payment run that reaches Approved or Released without the Safi ledger row |
 | Safi Analyst | `src/agent.js`, `src/agent/`, `resources/agent/`, `skills/sod-actor-check/` | `rovo:agent` with 4 GET actions (case status, role eligibility, vendor status, is-safe-to-pay) and the `sod-actor-check` skill. Answers only for a person who can see the work item |
 | Demo payment files | `demo/` | Clean, change-and-revert, and a file with errors |
+| Onboarding | `src/registry/service.js`, `src/registry/import.js` | Pending-only: one person can only create PENDING payees, accounts and contacts. A dual-approved admin import (two different Jira admins, a source per record) is the only path to a payable payee and to an earlier on-file date |
+| Demo mode | `src/registry/demo.js` | Admin only, empty registry only, ends for good after a real import; demo payees are marked |
+| Keyed hashing | `src/crypto/hash.js` | HMAC-SHA-256 with key versions (`hash_key_version` on every hash); legacy rows still match |
+| Intent rows | `src/ledger/append.js` `appendIntent` | Written before every account, status, state, role, approval and payment-run change; no intent, no change |
+| Release freeze, break-glass, alarms | `src/controls/`, admin page | One admin freezes, two unfreeze; automatic freeze on a failed hourly ledger check; break-glass for one run by two admins (B4 and B7 only); alarms closed by two admins |
 
-Not built yet: `rovo:mcp`, invoice scan, risk signals, admin settings and groups, prior-contact notice, setup wizard, health check, export, kill switch and break-glass.
+Not built yet: `rovo:mcp`, invoice scan, risk signals, admin settings and groups, prior-contact notice, setup wizard, health check, ledger export, reconciler, request-flood handling.
 
 ## Tests
 
@@ -28,13 +33,13 @@ npm install
 npm test
 ```
 
-`node --test` with Node's built-in SQLite as a stand-in for Forge SQL, running the real migrations. The only dialect change is `AUTO_INCREMENT` (see `test/helpers/db.js`). 187 tests, including one block per gate-table row (`test/gate-table.test.js`, which also checks the table still matches SPEC.md), `manifest-authority`, `resolver-authority` (UI-only contexts) and `ledger-insert-only`, the contact-reveal rules, the global ledger anchor tamper tests, fraud review, form-first intake and the admin self-test (run against SQLite).
+`node --test` with Node's built-in SQLite as a stand-in for Forge SQL, running the real migrations. The only dialect change is `AUTO_INCREMENT` (see `test/helpers/db.js`). 220 tests, including one block per gate-table row (`test/gate-table.test.js`, which also checks the table still matches SPEC.md), `manifest-authority`, `resolver-authority` (UI-only contexts) and `ledger-insert-only`, the contact-reveal rules, the global ledger anchor tamper tests, fraud review, form-first intake and the admin self-test (run against SQLite).
 
 ## Deployed (2026-11-14)
 
 - Registered as `safi` in the Safi Developer Space. App id in `manifest.yml`.
 - Encrypted Forge variable `SAFI_HASH_SALT` set on `development` (random, never printed or stored anywhere else). Hashes on this site depend on it: if it is lost, hashed values cannot be matched again and the demo data must be reloaded. Set a new one per environment with `forge variables set --encrypt -e <env> SAFI_HASH_SALT <value>`.
-- `forge lint`: no issues. Deployed to `development`, now version 3.6.0 (2026-11-14, week 2: panel, global page, payment-run gate and validator, Safi Analyst), on the major version 3 install in Jira on one-atlas-huex.atlassian.net. `forge eligibility`: eligible for Runs on Atlassian.
+- `forge lint`: no issues. Deployed to `development`, now version 3.7.0 (2026-11-14: week 2 plus onboarding import, demo mode, HMAC, intent rows, freeze, break-glass, alarms), on the major version 3 install in Jira on one-atlas-huex.atlassian.net. `forge eligibility`: eligible for Runs on Atlassian.
 - Modules: issue panel `safi-case-panel`, callback screen `safi-callback-screen` (global page), admin self-test `safi-admin`, two triggers, hourly scheduled trigger, Forge SQL.
 
 ## Browser checks (desktop browser; written so Claude in Chrome can follow them)
@@ -137,3 +142,35 @@ If you only have three users: steps 1 to 3 still show the separation of duties; 
 7. The request's Safi panel activity doesn't change: is-safe-to-pay checks are recorded on the vendor's own ledger (`vendor:V-1003`), not on the case.
 8. Open **Rovo > Studio > Agents > Safi Analyst** (or the agent's details). Expect the skill **sod-actor-check** listed. (UNVERIFIED: where Studio shows a Forge agent's skills.)
 9. If any answer says "I can't see AP-7 as you", the browse check (THREAT-MODEL.md D8) refused it. If that happens for a user who can open the work item, tell Claude: it means `asUser()` isn't available inside Rovo actions and the check needs another approach.
+
+### Check 13: admin page and the release freeze (SPEC.md 6.7, backlog #3)
+1. As a Jira admin: Jira settings (cog) > **Apps** > left sidebar **Safi**. Expect the heading "Safi", a card **Release freeze** with a green **Releases allowed** lozenge, and tabs **Alarms (0)**, **Break-glass**, **Import payees**, **Self-test**.
+2. Type a reason and press **Freeze all releases**. Expect a red **Frozen** lozenge, "Frozen since ... by <you>", "0 of 2 so far", and **Alarms (1)** with `freeze engaged`.
+3. Open a held request's Safi panel: a red banner "All releases are frozen". As a user eligible for the second approval, pressing **Approve (2 of 2)** fails with "Safi has frozen all releases...". In Rovo, ask Safi Analyst "Is it safe to pay V-1003 account 000123456789 routing 021000021?": expect **DO_NOT_PAY**, reason FROZEN.
+4. Back on the admin page, press **Approve unfreezing (1 of 2)** with a reason. Expect "You approved. A second admin must approve." Still **Frozen**.
+5. As a **second** Jira admin, press **Unfreeze (2 of 2)**. Expect **Releases allowed**, and an alarm `freeze lifted`.
+
+### Check 14: alarms need two people (backlog #7)
+1. Admin page, tab **Alarms**. For each alarm, as admin A type a note and press **Acknowledge (1 of 2)**. Expect "Acknowledged by A. A second admin closes it." and no button for A.
+2. As admin B, press **Close (2 of 2)**. The alarm disappears and the panel banner goes away once no alarm is open.
+3. The automatic freeze on a failed hourly ledger check can't be triggered safely on a live site (it needs a tampered ledger); it is covered by `test/controls.test.js` (F72).
+
+### Check 15: break-glass for one run (backlog #3, F68)
+1. Approve a payment run with `payment-run-clean.csv` (check 8). Then raise a bank-change request for `V-1002` so Lagos Freight Services goes on hold. The run's panel now shows P-1001 **Payee on hold** and **Release payment run** disabled.
+2. Admin page, tab **Break-glass**: as an admin who didn't create the run, enter the run key and a reason, press **Request break-glass**. Expect a row in state "requested".
+3. As a **different** admin, press **Approve (2 of 2)** with a reason. Expect state "active" with an expiry 24 hours later.
+4. On the run's panel, press **Release payment run**. Expect **Released**, and a `break glass used` alarm on the admin page.
+
+### Check 16: dual-approved import (SPEC.md 7.3, backlog #1)
+1. Only on a site where you no longer need demo mode: admin page, tab **Import payees**. Paste:
+   ```
+   vendor_id,legal_name,country,status,account_scheme,account,bank_code,account_verified_on,phone,phone_on_file_since,email,email_on_file_since,source
+   V-2001,Kola Ltd,GB,active,IBAN,GB33BUKB20201555555555,,2025-03-01,+44 20 7946 0101,2025-03-01,,,Contract 2025-031
+   ```
+   Press **Propose import**. Expect a row "proposed, 1 payee, proposed by <you>" with `****5555` and "phone ****0101 since 1 Mar 2025", and "Waiting for a different admin to approve."
+2. As a **different** admin, give a reason and press **Approve import**. Expect "applied". The Safi page's **Registry** tab shows Kola Ltd **Active** with "IBAN ****5555", and demo mode now reads "ended (real payees were imported)".
+3. A wrong IBAN check digit in the CSV is refused with "line 2, account: IBAN check digits are wrong".
+
+### Check 17: demo mode marks (backlog #4)
+1. After **Load demo data**, the Registry tab and the case panel show a blue **Demo** tag next to each demo payee.
+2. After a real import is approved (check 16), **Load demo data** is no longer offered and the loader refuses with "Demo mode has ended on this site".
