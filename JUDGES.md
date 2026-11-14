@@ -9,6 +9,23 @@
 3. As a Jira admin, open any work item, open the **Safi** panel and press **Load demo data**. Demo data loads only in demo mode: into a registry with no real payees, and never after a real import was approved. Demo payees are marked **Demo**.
 4. Follow the browser checks in [app/README.md](app/README.md).
 
+## Judge path, under 5 minutes (design, pending Eddy's approval; SPEC.md section 16)
+
+1. **Install** from the link (production, later) on any Jira site with a company-managed project. Use a desktop browser.
+2. **Set up (30 seconds):** Jira settings > Apps > **Safi** > **Set up judge demo**, pick a project. Safi creates seven "[Safi demo]" work items and shows a checklist.
+3. **Moment 1, the planted number (60 seconds):** open item 1, **Assign me as verifier**, **Open callback screen**. The 10-day number is greyed out; call the 400-day number, record **Confirmed**.
+4. **Core path (30 seconds):** open item 2, **Approve (2 of 2)**. Released; the activity shows four different people.
+5. **Moment 2, the agent for the requester (45 seconds):** open item 5 (you are its requester), open Rovo, pick **Safi Analyst**, ask "Can I be the verifier on this case?". It refuses: it counts as you, the requester.
+6. **Moment 3, change and revert (30 seconds):** open item 7. Line P-1002 is blocked; Approve is disabled. Open item 6 and release the clean run as the third person.
+7. **Moment 4, ask before paying (30 seconds):** in Rovo, "Is it safe to pay V-1001 account GB33 BUKB 2020 1555 5555 55?": **DO_NOT_PAY, ON_HOLD**.
+8. **Moment 5, the blocked fraud attempt and the freeze (45 seconds):** open item 4 (fraud suspected, payee held). On the admin page press **Freeze all releases**; every panel shows the banner.
+
+### Optional: see Jira itself refuse a transition (the workflow validator, 3 steps)
+
+1. In the demo project, open **Project settings > Workflows** and edit the workflow in the **new workflow editor**. Add the statuses **Approved** and **Released** with a transition into each, if the workflow doesn't have them.
+2. Select the transition into **Approved**, add the rule **Safi payment run check**; do the same for the transition into **Released**.
+3. **Publish** the workflow. Moving a payment run to Approved with Jira's own status button now fails with "Safi: approve this payment run in the Safi panel first."
+
 ## Incident runbook: what an admin does when Safi raises an alarm
 
 Safi shows alarms as a red banner on every Safi panel and on the Safi admin page (**Jira settings > Apps > Safi**). An alarm stays until **two different Jira admins** acknowledge it there, each saying what they checked.

@@ -20,12 +20,12 @@ Stage Two judges score "the following equally weighted criteria" (Codegeist 2026
 
 | Criterion | Target | Now | Last update | Evidence for "now" |
 |---|---|---|---|---|
-| Technological Implementation | 9.5 | 6.8 (was 6.5) | 2026-11-14, threat-model backlog build | Everything in the week 2 row, plus pending-only onboarding with a dual-approved import, demo mode, HMAC key versioning, intent rows before every change, release freeze with automatic engage on a failed hourly ledger check, break-glass, alarms, and seeded property tests for INV1, INV2 and INV4. 220 tests; 26 planted-bug checks this milestone and last, each failed as expected. Deployed 3.7.0, Runs on Atlassian eligible. **Still not seen working in a browser** (app/README.md checks 0 to 17), so capped below 7 |
-| Design | 9.5 | 5.3 (was 5.0) | 2026-11-14 | Admin page rebuilt (freeze card, alarms, break-glass, import, self-test tabs, every action with a reason); freeze and alarm banner on every panel; Demo tags. No screenshot review yet |
-| Potential Impact | 9.5 | 7.3 (was 7.0) | 2026-11-14 | Answers the two objections a finance buyer raises first: "can one insider add a fake vendor?" (no: two admins and a source per record) and "what if it blocks payroll?" (break-glass by two admins that can only pay already verified accounts). Not yet shown in a README or video |
-| Innovation | 9.5 | 7.8 (was 7.5) | 2026-11-14 | A tampered ledger freezes all releases by itself; property tests try random attack sequences against the invariants; the agent still counts as the person it acts for. Nothing on video yet |
-| Presentation | 9.5 | 1.3 (was 1.0) | 2026-11-14 | JUDGES.md draft with the incident runbook, break-glass, key rotation and rollback. Still no root README, video or Devpost page |
-| **Total** | **95%** | **57%** (was 54%) | | average of the five |
+| Technological Implementation | 9.5 | 6.9 (was 6.8) | 2026-11-14, decisions 2 to 6 | Initiator, approver and releaser now three different people; first-payment confirmation excludes the creator, the account's verifier and both import admins; a payment run is gated by Safi's record, so removing a label or changing the work type can't bypass it; demo history only while demo mode is on. 230 tests; 6 more planted-bug checks, each failed as expected. Deployed 3.8.0. Still not seen in a browser, so capped below 7 |
+| Design | 9.5 | 5.4 (was 5.3) | 2026-11-14 | "Demo data" badges and demo-history notes on the panel, callback screen and registry; Release and Confirm offered only to people the gate allows. Judge mode designed (SPEC.md 16), not built |
+| Potential Impact | 9.5 | 7.7 (was 7.3) | 2026-11-14 | The root README makes the case with sourced numbers (IC3 2025, FinCEN), names where the user already works (JSM AP desks) and states the limits plainly. No screenshots or video yet |
+| Innovation | 9.5 | 7.9 (was 7.8) | 2026-11-14 | The README states the four ideas ("make it irrelevant", the agent without authority, agent for X counts as X, a ledger that freezes releases when tampered with). Not yet shown on video |
+| Presentation | 9.5 | 2.8 (was 1.3) | 2026-11-14 | Root README for judges (pitch, how it works, the five moments, architecture, security, known limitations); JUDGES.md with the 5-minute judge path design and the 3-step validator guide. No screenshots, video, install link or Devpost page yet |
+| **Total** | **95%** | **61%** (was 57%) | | average of the five |
 
 **Top gaps now, by points per hour** (one criterion point = 2 percentage points of the total):
 
@@ -127,3 +127,4 @@ One point on one criterion is worth 2 percentage points of the total (each crite
 | 2026-11-14 | Baseline before week 2 | First scores: 45% |
 | 2026-11-14 | Week 2 milestone (core path, screens, payment gate, Safi Analyst) | Tech 5.0 to 6.5, Design 3.0 to 5.0, Impact 6.5 to 7.0, Innovation 7.0 to 7.5, Presentation 1.0. Total 54% |
 | 2026-11-14 | Threat-model backlog (#1, #2, #3, #4, #5, #6 minimal, #7, #8) | Tech 6.5 to 6.8, Design 5.0 to 5.3, Impact 7.0 to 7.3, Innovation 7.5 to 7.8, Presentation 1.0 to 1.3. Total 57% |
+| 2026-11-14 | Decisions 2 to 6, root README, judge mode design | Tech 6.8 to 6.9, Design 5.3 to 5.4, Impact 7.3 to 7.7, Innovation 7.8 to 7.9, Presentation 1.3 to 2.8. Total 61% |

@@ -600,3 +600,66 @@ These cuts make room for backlog #9 (Nov 23), #10 (Nov 24 to 25) and the reconci
 | Presentation | 9 (up from 8) | The video must hit all five moments plus the honest slide inside 3:00; rehearse twice |
 | Gate theme | 10 | |
 | Attribution theme | 10 | |
+
+---
+
+## 16. Judge mode (design, pending Eddy's approval; nothing built)
+
+**Goal (Eddy, 2026-11-14):** a judge experiences every core moment alone, in under 5 minutes, on a fresh site. Parts: (a) seeded demo cases at every stage, (b) demo personas (designed separately, shown to Eddy before it is built), (c) every setup step Forge allows is automated, with a 3-step guide for the one manual step, the workflow validator.
+
+### 16.1 What Forge allows with the frozen scopes (checked 2026-11-14 on the Jira and JSM REST pages)
+
+| Setup step | API (operation) | Scope it needs | Automatable? |
+|---|---|---|---|
+| List the projects the judge can use | `searchProjects` | `read:jira-work` | Yes |
+| Create demo work items | `createIssue` | `write:jira-work` | Yes |
+| Attach the demo payment files | `addAttachment` | `write:jira-work` | Yes (multipart upload from a Forge function is UNVERIFIED until tried) |
+| Create a JSM customer request | `createCustomerRequest` | `write:servicedesk-request` (in the frozen list, not yet in the manifest) | Only if the site already has a service desk with Safi's request types; not on the 5-minute path |
+| Create a project | `createProject` | `manage:jira-configuration` | No: scope kept out (Eddy) |
+| Create the "Payment run" work type and its statuses | `createIssueType`, workflows | `manage:jira-configuration` | No: scope kept out |
+| Add the Safi validator to a transition | workflow editor | admin, by hand | No: the one manual step |
+
+So judge mode needs no new scope. Payment runs in judge mode are ordinary work items with the label `safi-payment-run` (display only); Safi holds their payment-run record (section 2.3), and approve and release happen in the Safi panel as always.
+
+### 16.2 (a) Seeded demo cases
+
+One admin action, **Set up judge demo** on the Safi admin page, available only in demo mode (section 7.3; never on a site with real Safi data). The judge picks one project from a list. Safi then:
+1. loads the demo registry (Load demo data, `DEMO_IMPORT`);
+2. creates seven work items in that project, each with the summary prefix "[Safi demo]" and the label `safi-demo`;
+3. writes the Safi records for each, at the stage below, with the steps before that stage carried out by **demo people** (fixed ids such as `demo-person:ngozi`, display names ending "(demo person)"; they are records, not Atlassian accounts, and exist only in demo mode);
+4. attaches the demo payment files to the two payment runs;
+5. shows a checklist with a link to each work item.
+
+| # | Work item | Stage after seeding | What the judge does alone, as themselves | Moment |
+|---|---|---|---|---|
+| 1 | Acme Supplies: change bank details (planted phone 10 days ago) | HELD, no verifier | Assign themselves, open the callback screen, see the 10-day number greyed out, call the 400-day number, record "Confirmed" | 1 |
+| 2 | Lagos Freight: change bank details | AWAITING APPROVAL, 1 of 2 (verifier and approver 1 are demo people) | Approve (2 of 2): the case is released, the new account is verified | core path |
+| 3 | Northwind: change bank details | RELEASED, full history | Read the ledger, press Verify ledger | attribution |
+| 4 | Dormant Paper: bank change, callback denied ("we never asked") | REJECTED, fraud suspected, payee held, fraud review open | See the blocked fraud attempt; give fraud review 1 of 2 | blocked fraud |
+| 5 | A change requested **by the judge** | HELD, requester = the judge | Ask Safi Analyst "Can I be the verifier on this case?": refused, "counts as the requester" | 2 |
+| 6 | Payment run: tomorrow's suppliers (clean file) | Approved by a demo person, created by another | Release it as the third person | gate |
+| 7 | Payment run: change and revert | DRAFT with the change-and-revert file | See line P-1002 blocked, Approve disabled | 3 |
+
+Moment 4 (`is_safe_to_pay`) is asked in Rovo chat against the seeded vendors. Moment 5 (freeze) is one button on the admin page and two people to undo; in judge mode the second unfreeze approval can come from a demo person only through part (b).
+
+**Rules for seeded data:**
+- Every seeded ledger row is marked demo (how exactly is part of the persona design, 16.4) and every Safi screen shows the Demo data badge and a persistent judge-mode banner.
+- Demo people can never hold a role on a non-demo case, and seeding refuses to run outside demo mode.
+- Seeding is idempotent: running it twice doesn't duplicate work items (it checks the `safi-demo` label).
+- Seeding writes through the same services as real use where a real path exists (cases, approvals, runs), so the gates are exercised, not bypassed; only the demo people's identities are synthetic.
+
+### 16.3 (c) Setup automation and the one manual step
+
+Automated on install or on first open: migrations, the hourly ledger check, the self-test, demo mode detection. Automated by **Set up judge demo**: everything in 16.2.
+
+**Manual, optional for the 5-minute path:** the workflow validator. The blocked payment run (moment 3) is shown in the Safi panel without it. A judge who wants to see Jira itself refuse a transition follows the 3-step guide in JUDGES.md.
+
+### 16.4 (b) Demo personas
+
+Designed next and shown to Eddy before it is built. Constraints already fixed: only in demo mode; a persistent banner; a DEMO mark on every ledger row; demo mode impossible on a site with real Safi data (section 7.3).
+
+### 16.5 Open questions for Eddy
+
+1. Seeded steps by demo people (16.2 step 3) mean ledger rows whose actor is a synthetic id. Mark them as `actor_kind` HUMAN with a demo flag, or as a new kind `DEMO_PERSON`? A new kind keeps them clearly apart from real people (recommended), but every rule that requires HUMAN must then accept DEMO_PERSON only on demo cases.
+2. Should **Set up judge demo** live on the admin page (admins only, recommended) or the Safi page?
+3. Judge-mode banner text, recommended: "Judge mode. Demo data on this site. Real payees can't be added until demo mode ends."
