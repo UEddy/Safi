@@ -7,7 +7,7 @@ import ForgeReconciler, {
   Box, Button, DynamicTable, EmptyState, Heading, Inline, Lozenge, List, ListItem, RadioGroup, SectionMessage, Spinner, Stack, Tab, TabList,
   TabPanel, Tabs, Text, TextArea, Textfield, xcss
 } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import { invoke, router } from '@forge/bridge';
 
 const call = async (name, payload) => {
   const r = await invoke(name, payload);
@@ -154,12 +154,32 @@ const Registry = () => {
   );
 };
 
+const DemoBar = () => {
+  const [d, setD] = useState(null);
+  useEffect(() => { call('getDemoState').then(setD).catch(() => setD(null)); }, []);
+  if (!d) return null;
+  return (
+    <Stack space="space.100">
+      {d.banner && <SectionMessage appearance="discovery" title="Demo mode"><Text>{d.banner.replace(/^Demo mode\. /, '')}</Text></SectionMessage>}
+      {d.judgeDemoAvailable && !d.judgeDemoSetUp && (
+        <SectionMessage appearance="information" title="Judging Safi?">
+          <Stack space="space.100">
+            <Text>Step 1: a Jira admin opens Jira settings, Apps, Safi, and presses Set up judge demo. It creates seven sample cases to try, alone, in under 5 minutes.</Text>
+            <Inline><Button onClick={() => router.navigate({ target: 'module', moduleKey: 'safi-admin' })}>Open the Safi admin page</Button></Inline>
+          </Stack>
+        </SectionMessage>
+      )}
+    </Stack>
+  );
+};
+
 const App = () => (
   <Stack space="space.200">
     <Stack space="space.050">
       <Heading size="large">Safi</Heading>
       <Text color="color.text.subtle">Payment verification. Every change to a payee is held until people other than the requester verify it.</Text>
     </Stack>
+    <DemoBar />
     <Tabs id="safi-tabs">
       <TabList>
         <Tab>My callbacks</Tab>

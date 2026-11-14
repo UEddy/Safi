@@ -2,7 +2,7 @@
 // state first. Sections: release freeze (kill switch), alarms, break-glass, payee import, self-test.
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Box, Button, DynamicTable, EmptyState, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Tab, TabList, TabPanel, Tabs, Text,
+  Box, Button, DynamicTable, EmptyState, Heading, Inline, Link, Lozenge, SectionMessage, Select, Spinner, Stack, Tab, TabList, TabPanel, Tabs, Text,
   TextArea, Textfield, xcss
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
@@ -24,6 +24,41 @@ const ReasonAction = ({ label, placeholder, appearance = 'primary', onSubmit, di
       <Textfield name={label} placeholder={placeholder} onChange={(e) => setReason(e.target.value)} />
       <Button appearance={appearance} isDisabled={disabled || busy || !reason.trim()} onClick={() => { setBusy(true); onSubmit(reason).finally(() => setBusy(false)); }}>{busy ? 'Saving...' : label}</Button>
     </Inline>
+  );
+};
+
+// Judge mode (SPEC.md 16): step 1 of the judge path. One primary action, then the checklist.
+const JudgeDemo = ({ c, act }) => {
+  const [projects, setProjects] = useState(null);
+  const [project, setProject] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (!c.judgeDemo && c.demo.available) call('listProjects').then(setProjects).catch(() => setProjects([])); }, []);
+  if (!c.judgeDemo && !c.demo.available) return null;
+  return (
+    <Box xcss={card}>
+      <Stack space="space.150">
+        <Inline space="space.100" alignBlock="center"><Heading size="small">Judge demo</Heading>{c.judgeDemo && <Lozenge appearance="success">Set up</Lozenge>}</Inline>
+        {c.judgeDemo ? (
+          <Stack space="space.100">
+            <Text color="color.text.subtle">Seven sample items in {c.judgeDemo.projectKey}. Do each step yourself, in this order. Sample people did the steps before yours.</Text>
+            {c.judgeDemo.items.map((i) => (
+              <Stack key={i.key} space="space.0">
+                <Inline space="space.100" alignBlock="center"><Text weight="semibold">{i.n}.</Text><Link href={`/browse/${i.key}`}>{`${i.key} ${i.title}`}</Link></Inline>
+                <Text size="small" color="color.text.subtle">{i.does}</Text>
+              </Stack>
+            ))}
+          </Stack>
+        ) : (
+          <Stack space="space.100">
+            <Text color="color.text.subtle">Creates seven sample cases and payment runs, at every stage, in a project you pick, so you can try every Safi moment alone in under 5 minutes. Only possible while this site has no real Safi data.</Text>
+            {projects === null ? <Spinner size="small" label="Loading projects" /> : projects.length === 0 ? <Text>No project found. Create a company-managed project first.</Text> : (
+              <Select name="project" placeholder="Pick a project" options={projects.map((p) => ({ label: `${p.name} (${p.key})`, value: p.key }))} onChange={(o) => setProject(o?.value ?? null)} />
+            )}
+            <Inline><Button appearance="primary" isDisabled={!project || busy} onClick={() => { setBusy(true); act('setUpJudgeDemo', { projectKey: project }).finally(() => setBusy(false)); }}>{busy ? 'Setting up...' : 'Set up judge demo'}</Button></Inline>
+          </Stack>
+        )}
+      </Stack>
+    </Box>
   );
 };
 
@@ -161,6 +196,8 @@ const App = () => {
       <Stack space="space.050"><Heading size="large">Safi</Heading><Text color="color.text.subtle">Controls for Jira admins. Every action here needs a reason and is recorded in Safi's ledger.</Text></Stack>
       {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
       {notice && !error && <SectionMessage appearance="success"><Text>{notice}</Text></SectionMessage>}
+      {c.demo.on && <SectionMessage appearance="discovery" title="Demo mode"><Text>{c.demoBanner.replace(/^Demo mode\. /, '')}</Text></SectionMessage>}
+      <JudgeDemo c={c} act={act} />
       <Freeze c={c} act={act} />
       <Tabs id="safi-admin-tabs">
         <TabList>

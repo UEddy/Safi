@@ -36,6 +36,7 @@ const Row = ({ name, children }) => (
 const Person = ({ p }) => {
   if (!p.accountId) return <Text color="color.text.subtlest">Not yet</Text>;
   if (p.isCustomer) return <Text>{p.displayName ?? 'Customer'} (customer)</Text>;
+  if (p.isDemoPerson) return <Inline space="space.050" alignBlock="center"><Text>{p.displayName}</Text><Lozenge appearance="new">Demo data</Lozenge></Inline>;
   return <User accountId={p.accountId} />;
 };
 
@@ -261,6 +262,7 @@ const App = () => {
   if (!data) return <SectionMessage appearance="error" title="Safi could not load this case"><Text>{error} Nothing was changed. Reload the page to try again.</Text></SectionMessage>;
   const c = data.case;
   // Kill switch and open alarms (SPEC.md 6.7): shown on every Safi panel.
+  const demoBanner = data.controls?.demoBanner ? <SectionMessage appearance="discovery" title="Demo mode"><Text>{data.controls.demoBanner.replace(/^Demo mode\. /, '')}</Text></SectionMessage> : null;
   const controlBanner = (data.controls?.frozen || data.controls?.alarms?.length) ? (
     <SectionMessage appearance="error" title={data.controls.frozen ? 'All releases are frozen' : 'Safi alarm'}>
       <Stack space="space.050">
@@ -273,6 +275,7 @@ const App = () => {
   if (!c) {
     return (
       <Stack space="space.200">
+        {demoBanner}
         {controlBanner}
         {error && <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>}
         {data.run?.isPaymentRun
@@ -294,6 +297,7 @@ const App = () => {
   const verified = c.accounts[0];
   return (
     <Stack space="space.250">
+      {demoBanner}
       {controlBanner}
       {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
       <Stack space="space.100">

@@ -9,6 +9,8 @@ import { callbackOptions } from '../gates/contacts.js';
 import { assertCallbackScreen, revealContactForCallback } from '../reveal/contactReveal.js';
 import { formatWhen } from '../cases/view.js';
 import { CONFIG, DAY_MS } from '../config.js';
+import { getControl } from '../controls/store.js';
+import { demoModeState } from '../registry/demo.js';
 
 // The guided script (SPEC.md 2.2 step 4). Asking for the current account's last four digits before
 // anything is revealed follows the Bitdefender template cited in THREAT-MODEL.md A8.
@@ -63,6 +65,12 @@ export function callbackHandlers(db, deps) {
     async recordCallback(req) {
       const actor = await caller(req);
       return recordCallback(db, req.payload.caseId, actor, req.payload, { now: now() });
+    },
+    // Judge mode banner and the link to set up the judge demo (SPEC.md 16).
+    async getDemoState(req) {
+      await caller(req);
+      const on = (await getControl(db, 'demo_mode'))?.value === 'ON';
+      return { banner: on ? CONFIG.demoBanner : null, judgeDemoAvailable: (await demoModeState(db)).available, judgeDemoSetUp: Boolean(await getControl(db, 'judge_demo')) };
     },
     // Read-only registry view: statuses, masked accounts, contact ages. Never contact values.
     async listRegistry(req) {

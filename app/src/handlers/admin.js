@@ -14,6 +14,8 @@ import { requestBreakGlass, approveBreakGlass, listBreakGlass } from '../control
 import { proposeImport, approveImport, rejectImport, listImports, IMPORT_COLUMNS } from '../registry/import.js';
 import { demoModeState } from '../registry/demo.js';
 import { formatWhen } from '../cases/view.js';
+import { setUpJudgeDemo, judgeDemoChecklist } from '../judge/seed.js';
+import { CONFIG } from '../config.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 
@@ -53,7 +55,9 @@ export function adminHandlers(db, deps) {
         breakGlass: await Promise.all(bg.slice(0, 20).map(async (b) => ({ ...b, requestedAt: formatWhen(b.requestedAt), expiresAt: b.expiresAt ? formatWhen(b.expiresAt) : null, requestedByName: await name(b.requestedBy), mine: b.requestedBy === actor.humanAccountId }))),
         imports: await Promise.all(imports.slice(0, 20).map(async (i) => ({ ...i, proposedAt: formatWhen(i.proposedAt), proposedByName: await name(i.proposedBy), mine: i.proposedBy === actor.humanAccountId, records: i.records.map((r) => ({ ...r, accountVerifiedOn: r.accountVerifiedOn ? formatWhen(r.accountVerifiedOn).split(',')[0] : null, contacts: r.contacts.map((c) => ({ ...c, onFileSince: formatWhen(c.onFileSince).split(',')[0] })) })) }))),
         importColumns: IMPORT_COLUMNS,
-        demo: await demoModeState(db)
+        demo: await demoModeState(db),
+        demoBanner: CONFIG.demoBanner,
+        judgeDemo: await judgeDemoChecklist(db)
       };
     },
     async engageFreeze(req) { return engageFreeze(db, await admin(req), opts({ reason: req.payload?.reason })); },
@@ -69,6 +73,15 @@ export function adminHandlers(db, deps) {
       const actor = await admin(req);
       const [bg] = await db.query('SELECT issue_key FROM break_glass WHERE bg_id = ?', [req.payload?.bgId]);
       return approveBreakGlass(db, actor, req.payload?.bgId, opts({ reason: req.payload?.reason, creatorAccountId: bg ? await creatorOf(bg.issue_key) : null }));
+    },
+    async listProjects(req) {
+      await admin(req);
+      return deps.listProjects ? deps.listProjects() : [];
+    },
+    async setUpJudgeDemo(req) {
+      const actor = await admin(req);
+      return setUpJudgeDemo(db, actor, { projectKey: String(req.payload?.projectKey ?? '').trim().toUpperCase() },
+        { isAdmin: true, now: now(), getProjectIssueTypes: deps.getProjectIssueTypes, createWorkItem: deps.createWorkItem, addAttachment: deps.addAttachment });
     },
     async proposeImport(req) { return proposeImport(db, await admin(req), { text: req.payload?.text, source: req.payload?.source }, opts()); },
     async approveImport(req) { return approveImport(db, await admin(req), req.payload?.importId, opts({ reason: req.payload?.reason })); },

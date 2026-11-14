@@ -13,8 +13,10 @@ import { CALLBACK_SCREEN_MODULE_KEY } from '../reveal/contactReveal.js';
 import { previewRun, approveRun, releaseRun, confirmFirstPayment, getRun, firstPaymentExclusions, registerRun } from '../payments/service.js';
 import { looksLikeRun } from '../gates/inCodeHold.js';
 import { CONFIG } from '../config.js';
+import { isDemoPersonId, demoPersonName } from '../actor/demoPeople.js';
 import { isFrozen } from '../controls/freeze.js';
 import { openAlarms } from '../controls/alarms.js';
+import { getControl } from '../controls/store.js';
 
 // Ledger rows as timeline entries: newest first, with a kind badge so people and agents differ.
 // Intent rows (backlog #6) stay in the ledger and its hash chain but are not shown as separate events.
@@ -34,6 +36,7 @@ async function caller(req, deps) {
 async function namesFor(ids, lookupUser) {
   const out = {};
   for (const id of new Set(ids.filter(Boolean))) {
+    if (isDemoPersonId(id)) { out[id] = { accountId: id, displayName: demoPersonName(id), kind: 'demo' }; continue; }
     const u = await lookupUser(id).catch(() => null);
     out[id] = { accountId: id, displayName: u?.displayName ?? null, kind: u?.accountType === 'customer' ? 'customer' : 'person' };
   }
@@ -106,7 +109,7 @@ export function panelHandlers(db, deps) {
       const registry = { version: await getRegistryVersion(db), vendors: (await listVendors(db)).length };
       const viewer = { label: describeActor(actor), kind: actor.kind, accountId: actor.humanAccountId ?? null };
       // Kill switch and alarms show on every Safi panel until two admins deal with them (SPEC.md 6.7).
-      const controls = { frozen: await isFrozen(db), alarms: (await openAlarms(db)).map((a) => a.text) };
+      const controls = { frozen: await isFrozen(db), alarms: (await openAlarms(db)).map((a) => a.text), demoBanner: (await getControl(db, 'demo_mode'))?.value === 'ON' ? CONFIG.demoBanner : null };
       if (!c) {
         const runRows = issueKey ? await readLedger(db, runCaseId(issueKey)) : [];
         const runInfo = issueKey && deps.getRunFile ? await deps.getRunFile(issueKey).catch(() => null) : null;
@@ -128,7 +131,7 @@ export function panelHandlers(db, deps) {
         { role: 'Verifier', id: roles.VERIFIER },
         { role: 'Approver 1', id: roles.APPROVER1 },
         { role: 'Approver 2', id: roles.APPROVER2 }
-      ].map((p) => ({ role: p.role, accountId: p.id ?? null, displayName: p.id ? people[p.id]?.displayName : null, isCustomer: p.id ? people[p.id]?.kind === 'customer' : false }));
+      ].map((p) => ({ role: p.role, accountId: p.id ?? null, displayName: p.id ? people[p.id]?.displayName : null, isCustomer: p.id ? people[p.id]?.kind === 'customer' : false, isDemoPerson: p.id ? people[p.id]?.kind === 'demo' : false }));
       return {
         viewer, registry, controls,
         case: {
