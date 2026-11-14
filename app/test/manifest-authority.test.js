@@ -60,7 +60,7 @@ describe('runs on Atlassian shape (rule 8, gate row 16)', () => {
     assert.doesNotMatch(text, /"llm"|rovo:agentConnector|"remotes"/);
   });
   test('scopes are the current minimum', () => {
-    assert.deepEqual(manifest.permissions.scopes, ['read:jira-work', 'write:jira-work', 'read:jira-user', 'read:servicedesk-request']);
+    assert.deepEqual(manifest.permissions.scopes, ['read:jira-work', 'write:jira-work', 'read:jira-user', 'read:servicedesk-request', 'read:chat:rovo']);
   });
   test('every module function exists: agent action functions in src/agent.js (SPEC.md 7.2), all others in src/index.js', () => {
     const actionFns = new Set((manifest.modules.action ?? []).map((a) => a.function));

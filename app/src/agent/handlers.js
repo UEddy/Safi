@@ -43,6 +43,8 @@ export function agentHandlers(db, deps) {
     /** get-case-status: state, the reason, the steps, the people and the latest activity. */
     async getCaseStatus(payload, context) {
       const { actor, key, c } = await loadCase(payload, context);
+      // Every call is ledgered (SPEC.md 6.2): who asked, as the agent for whom, about which work item.
+      await appendLedger(db, c ? c.case_id : `issue:${key}`, { actor, action: 'CASE_STATUS_READ', reason: `Case status read for ${key}`, evidenceRef: { tool: 'get-case-status', issueKey: key } }, { now: now() });
       if (!c) return { issueKey: key, hasCase: false, answer: `${key} has no Safi case. Safi opens one automatically when a change to payment details is requested.` };
       const roles = await R.rolesOf(db, c);
       const cnt = await R.counts(db, c.case_id);

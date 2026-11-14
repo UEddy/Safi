@@ -47,9 +47,10 @@ Every step, by every person or agent, is written to an **insert-only, hash-chain
 | Intake and tamper | `trigger` on created and updated work items | Opens cases, registers payment runs, reverts unrecorded transitions |
 | Hourly check | `scheduledTrigger` | Verifies the whole ledger; a failure raises an alarm and freezes releases |
 | Safi Analyst | `rovo:agent`, 4 GET `action`s, `rovo:skill` `sod-actor-check` | Explains and checks; never decides |
+| MCP tools | `rovo:mcp` (`is-safe-to-pay`, `get-case-status`) | Read-only tools for Rovo Studio agents and external AI clients; descriptions pinned by a test |
 | Storage | Forge SQL | Registry, cases, payment runs, the ledger and its anchor |
 
-Scopes: `read:jira-work`, `write:jira-work`, `read:jira-user`, `read:servicedesk-request` today; the full frozen list is in [SPEC.md](SPEC.md) section 6.3. No Confluence or Teamwork Graph scopes: context is never evidence.
+Scopes: `read:jira-work`, `write:jira-work`, `read:jira-user`, `read:servicedesk-request`, `read:chat:rovo` today; the full frozen list is in [SPEC.md](SPEC.md) section 6.3. No Confluence or Teamwork Graph scopes: context is never evidence.
 
 ## Security summary
 

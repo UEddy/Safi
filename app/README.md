@@ -181,3 +181,9 @@ If you only have three users: steps 1 to 3 still show the separation of duties; 
 3. In the project, the seven work items exist with the label `safi-demo`; items 6 and 7 also have `safi-payment-run` and a CSV attachment each (UNVERIFIED: the attachment upload from Forge; if items 6 and 7 have no attachment, tell Claude).
 4. Follow the judge path in JUDGES.md, steps 2 to 7, as yourself. Expect every result in its "What you see" column. Demo people appear as "Tunde Bello (demo person)" with a **Demo person** badge in the activity and a **Demo data** tag in People.
 5. Press **Set up judge demo** again (reload the admin page first): nothing new is created; the same checklist shows.
+
+### Check 19: MCP tools (rovo:mcp, version 4.0.0)
+1. Follow "Connecting Safi's MCP tools" in JUDGES.md, Rovo Studio part. Expect **Safi** under Connected apps with exactly two tools: **Is it safe to pay** and **Get Safi case status**.
+2. Ask the published agent the is-safe-to-pay question in that section. Expect **DO_NOT_PAY, ACCOUNT_MISMATCH** and no account number in the answer.
+3. Ask it "What is the status of <a demo work item key>?". Expect the state and the reason, and a "Read the case status" row in that case's Safi activity by "Safi Analyst (agent) for <you>", with the badge **Agent for person**.
+4. Optional, external client: the Claude Code part of the same section.

@@ -31,6 +31,23 @@ Optional, 15 seconds: open item 3 (Harbor Office Supplies, released) and press *
 2. Select the transition into **Approved**, add the rule **Safi payment run check**; do the same for the transition into **Released**.
 3. **Publish** the workflow. Moving a payment run to Approved with Jira's own status button now fails with "Safi: approve this payment run in the Safi panel first."
 
+## Connecting Safi's MCP tools (UNVERIFIED until tested on the demo site)
+
+Safi exposes two read-only tools through `rovo:mcp`: **Is it safe to pay** (`is-safe-to-pay`) and **Get Safi case status** (`get-case-status`). They answer only; they never return an account number or a contact value; every call is written to Safi's ledger as "Safi Analyst (agent) for <the signed-in person>". Steps follow Atlassian's Rovo MCP guide (https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/).
+
+**From Rovo Studio (a custom agent):**
+1. In Jira, select **Ask Rovo** on the top menu. In the Rovo side panel, open the agent selector and choose **Create agent**, then **skip to manual step**.
+2. In the agent configuration, find **Tools**, select **Add tools**, scroll to **Connected apps**, select **Safi**, then select **Is it safe to pay** and **Get Safi case status**, and **Add**.
+3. Name the agent (for example "AP payment checker") and **Publish**. Pick it in the agent selector and ask "Is it safe to pay V-1003 account 000987654321 routing 021000021?". Expect **DO_NOT_PAY, ACCOUNT_MISMATCH**.
+
+**From Claude Code (an external MCP client):**
+1. A site admin turns external exposure on (it is off by default): https://admin.atlassian.com > **Apps > Sites > your site > Connected apps** > **Safi** > app details > **Tools**, turn on both tools.
+2. On your computer: `claude mcp add --transport http safi https://mcp.atlassian.com/forge/616c9bcf-d309-4158-981d-807a1d777f8e`
+3. In a Claude Code session run `/mcp`, choose `safi`, and complete the OAuth consent in the browser: select the site where Safi is installed, sign in, approve.
+4. Ask Claude: "Use Safi to check whether it's safe to pay V-1001 account GB33 BUKB 2020 1555 5555 55." Expect **DO_NOT_PAY, ON_HOLD** while Acme's change is held. In the Safi panel the check shows on the vendor's ledger as the agent for you.
+
+Whether the MCP call carries the signed-in person's account id to Safi (so it resolves as "agent for that person") is UNVERIFIED; if it doesn't, Safi refuses the call ("only answers for a named person"), which fails closed.
+
 ## Incident runbook: what an admin does when Safi raises an alarm
 
 Safi shows alarms as a red banner on every Safi panel and on the Safi admin page (**Jira settings > Apps > Safi**). An alarm stays until **two different Jira admins** acknowledge it there, each saying what they checked.
