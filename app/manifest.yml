@@ -1,0 +1,54 @@
+# Safi: payment-detail change verification for Jira Service Management.
+# Week 1: registry, actor engine, ledger, hold state machine, in-code hold. No Rovo modules yet.
+modules:
+  jira:issuePanel:
+    - key: safi-case-panel
+      resource: panel
+      resolver:
+        function: panel-resolver
+      render: native
+      title: Safi
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  trigger:
+    - key: safi-issue-created
+      function: issue-created
+      events:
+        - avi:jira:created:issue
+    - key: safi-issue-updated
+      function: issue-updated
+      events:
+        - avi:jira:updated:issue
+
+  scheduledTrigger:
+    - key: safi-hourly
+      function: hourly
+      interval: hour
+
+  sql:
+    - key: main
+      engine: mysql
+
+  function:
+    - key: panel-resolver
+      handler: index.panelResolver
+    - key: issue-created
+      handler: index.onIssueCreated
+    - key: issue-updated
+      handler: index.onIssueUpdated
+    - key: hourly
+      handler: index.hourly
+
+resources:
+  - key: panel
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+
+app:
+  runtime:
+    name: nodejs24.x

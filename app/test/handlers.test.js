@@ -1,0 +1,180 @@
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { makeDb, NOW, PEOPLE } from './helpers/db.js';
+import { seedAcme, seedEmployee } from './helpers/fixtures.js';
+import { handleIssueCreated } from '../src/handlers/issueCreated.js';
+import { handleIssueUpdated } from '../src/handlers/issueUpdated.js';
+import { panelHandlers } from '../src/handlers/panel.js';
+import { classifyIssue, parseRequestText, adfToText } from '../src/intake/parse.js';
+import { getPayee, OWNER } from '../src/registry/repo.js';
+import { readLedger } from '../src/ledger/read.js';
+import { appendLedger } from '../src/ledger/append.js';
+import { SAFI_ACTOR } from '../src/cases/hold.js';
+
+const users = {
+  'cust-acme': { accountType: 'customer', displayName: 'Acme AR' },
+  'u-ngozi': { accountType: 'atlassian', displayName: 'Ngozi Adeyemi' },
+  'u-tunde': { accountType: 'atlassian', displayName: 'Tunde Bello' },
+  'u-emp': { accountType: 'atlassian', displayName: 'Efe Employee' },
+  'u-hr': { accountType: 'atlassian', displayName: 'Halima HR' },
+  'app-auto': { accountType: 'app', appType: 'service', displayName: 'Automation for Jira' }
+};
+const lookupUser = async (id) => users[id] ?? null;
+const adf = (text) => ({ type: 'doc', version: 1, content: text.split('\n').map((l) => ({ type: 'paragraph', content: [{ type: 'text', text: l }] })) });
+const jsmIssue = (key, requestType, description, reporter = 'cust-acme') => ({
+  key, fields: { summary: 'Please update', issuetype: { name: 'Service request' }, reporter: { accountId: reporter },
+    customfield_10010: { requestType: { name: requestType } }, description: adf(description) }
+});
+
+describe('intake parsing', () => {
+  test('classify by JSM request type, issue type or summary prefix; ignore other work', () => {
+    assert.equal(classifyIssue(jsmIssue('AP-1', 'Change supplier bank details', '')), 'VENDOR_BANK_CHANGE');
+    assert.equal(classifyIssue({ fields: { summary: 'New supplier: Kola Ltd', issuetype: { name: 'Task' } } }), 'NEW_VENDOR');
+    assert.equal(classifyIssue({ fields: { summary: 'Fix the printer', issuetype: { name: 'Task' } } }), null);
+  });
+  test('reads Key: value lines from ADF and infers IBAN', () => {
+    const text = adfToText(adf('Vendor ID: V-1001\nIBAN: GB33 BUKB 2020 1555 5555 55\nBank country: gb'));
+    assert.deepEqual(parseRequestText(text), { vendor_id: 'V-1001', account: 'GB33 BUKB 2020 1555 5555 55', account_scheme: 'IBAN', bank_country: 'GB' });
+  });
+});
+
+describe('issue created trigger (gate rows 1 and 2)', () => {
+  test('a supplier bank-change request opens a held case with a masked requested account', async () => {
+    const db = makeDb();
+    await seedAcme(db);
+    const issue = jsmIssue('AP-7', 'Change supplier bank details', 'Vendor ID: V-1001\nIBAN: GB33 BUKB 2020 1555 5555 55');
+    const r = await handleIssueCreated(db, { issue: { key: 'AP-7' }, atlassianId: 'cust-acme' }, { getIssue: async () => issue, lookupUser, now: NOW });
+    assert.equal(r.state, 'HELD');
+    assert.equal((await getPayee(db, OWNER.VENDOR, 'V-1001')).status, 'HOLD');
+    const c = (await db.query('SELECT * FROM cases WHERE issue_key = ?', ['AP-7']))[0];
+    assert.equal(c.requester_kind, 'EXTERNAL_CUSTOMER');
+    assert.equal(JSON.parse(c.requested_values_masked).account, '****5555');
+    assert.doesNotMatch(JSON.stringify(c), /GB33BUKB/); // the full number is never stored
+  });
+  test('an unreadable account still holds the payee but cannot be released', async () => {
+    const db = makeDb();
+    await seedAcme(db);
+    const issue = jsmIssue('AP-8', 'Change supplier bank details', 'Vendor ID: V-1001\nAccount: 12345\nScheme: SWIFT');
+    const r = await handleIssueCreated(db, { issue: { key: 'AP-8' } }, { getIssue: async () => issue, lookupUser, now: NOW });
+    assert.equal(r.state, 'HELD');
+    assert.match(r.accountError, /Unknown account scheme/);
+  });
+  test('payroll request from the employee resolves the payee by account id', async () => {
+    const db = makeDb();
+    await seedEmployee(db);
+    const issue = jsmIssue('HR-3', 'Change my payroll bank account', 'Account: 0987654321\nScheme: NUBAN\nBank code: 044', 'u-emp');
+    const r = await handleIssueCreated(db, { issue: { key: 'HR-3' }, atlassianId: 'u-emp' }, { getIssue: async () => issue, lookupUser, now: NOW });
+    assert.equal(r.state, 'HELD');
+    assert.equal((await getPayee(db, OWNER.EMPLOYEE, 'E-77')).status, 'HOLD');
+  });
+  test('ordinary work items are ignored', async () => {
+    const db = makeDb();
+    const r = await handleIssueCreated(db, { issue: { key: 'X-1' } }, { getIssue: async () => ({ fields: { summary: 'Hello', issuetype: { name: 'Task' } } }), lookupUser });
+    assert.equal(r.skipped, 'not a Safi request');
+  });
+});
+
+describe('issue updated trigger: in-code hold (F26)', () => {
+  const run = (to, from = 'Approved') => ({
+    issue: { key: 'PAY-1', fields: { issuetype: { name: 'Payment run' } } }, atlassianId: 'app-auto',
+    changelog: { items: [{ field: 'status', fieldId: 'status', fromString: from, toString: to }] }
+  });
+  const fakeJira = () => {
+    const calls = { transitions: [], comments: [] };
+    return { calls, deps: { lookupUser, getIssue: async () => ({ fields: {} }), now: NOW,
+      transitionTo: async (k, s) => { calls.transitions.push([k, s]); return { ok: true }; },
+      addComment: async (k, t) => { calls.comments.push([k, t]); return true; } } };
+  };
+
+  test('automation releases a run with no Safi approval or release record: moved back to Draft and logged', async () => {
+    const db = makeDb();
+    const { calls, deps } = fakeJira();
+    const r = await handleIssueUpdated(db, run('Released'), deps);
+    assert.equal(r.action, 'REVERT');
+    assert.deepEqual(calls.transitions, [['PAY-1', 'Draft']]);
+    assert.match(calls.comments[0][1], /Changed by Automation for Jira/);
+    const row = (await readLedger(db, 'run:PAY-1'))[0];
+    assert.equal(row.action, 'INCODE_HOLD_REVERTED');
+    assert.match(row.evidence_ref, /"changedByKind":"SYSTEM"/);
+  });
+  test('with a Safi approval but no release record: moved back to Approved', async () => {
+    const db = makeDb();
+    await appendLedger(db, 'run:PAY-1', { actor: SAFI_ACTOR, action: 'RUN_APPROVED' }, { now: NOW });
+    const { calls, deps } = fakeJira();
+    await handleIssueUpdated(db, run('Released'), deps);
+    assert.deepEqual(calls.transitions, [['PAY-1', 'Approved']]);
+  });
+  test('with a Safi release record: left alone', async () => {
+    const db = makeDb();
+    await appendLedger(db, 'run:PAY-1', { actor: SAFI_ACTOR, action: 'RUN_APPROVED' }, { now: NOW });
+    await appendLedger(db, 'run:PAY-1', { actor: SAFI_ACTOR, action: 'RUN_RELEASED' }, { now: NOW });
+    const { calls, deps } = fakeJira();
+    assert.equal((await handleIssueUpdated(db, run('Released'), deps)).action, 'NONE');
+    assert.equal(calls.transitions.length, 0);
+  });
+  test('the revert to Draft does not trigger another revert; other issue types are ignored', async () => {
+    const db = makeDb();
+    const { calls, deps } = fakeJira();
+    assert.equal((await handleIssueUpdated(db, run('Draft', 'Released'), deps)).action, 'NONE');
+    const other = { ...run('Released'), issue: { key: 'T-1', fields: { issuetype: { name: 'Task' } } } };
+    assert.equal((await handleIssueUpdated(db, other, deps)).action, 'NONE');
+    assert.equal(calls.transitions.length, 0);
+  });
+  test('a failed revert is logged and the comment says not to pay', async () => {
+    const db = makeDb();
+    const { calls, deps } = fakeJira();
+    deps.transitionTo = async () => ({ ok: false, reason: 'no transition to Draft' });
+    await handleIssueUpdated(db, run('Released'), deps);
+    assert.equal((await readLedger(db, 'run:PAY-1'))[0].action, 'INCODE_HOLD_REVERT_FAILED');
+    assert.match(calls.comments[0][1], /Do not send this run to the bank/);
+  });
+});
+
+describe('panel resolver (UI-only, F40)', () => {
+  const ctx = (accountId, type = 'jira:issuePanel', key = 'AP-7') => ({ context: { accountId, extension: { type, issue: { key } } } });
+
+  test('loads demo data and shows a held case to a human', async () => {
+    const db = makeDb();
+    const h = panelHandlers(db, { lookupUser, now: NOW });
+    const demo = await h.loadDemoData(ctx('u-ngozi'));
+    assert.equal(demo.created.length, 4);
+    assert.equal((await h.loadDemoData(ctx('u-ngozi'))).skipped, 4);
+    const issue = jsmIssue('AP-7', 'Change supplier bank details', 'Vendor ID: V-1001\nIBAN: GB33 BUKB 2020 1555 5555 55');
+    await handleIssueCreated(db, { issue: { key: 'AP-7' } }, { getIssue: async () => issue, lookupUser, now: NOW });
+    const p = await h.getPanel(ctx('u-ngozi'));
+    assert.equal(p.case.state, 'HELD');
+    assert.deepEqual(p.case.contacts.map((c) => c.selectable), [true, false]); // 400-day phone, planted 10-day phone
+    assert.equal(p.timeline[0].action, 'HOLD_PLACED');
+    assert.equal((await h.verifyChain(ctx('u-ngozi'))).ok, true);
+    assert.equal(p.viewer, 'Ngozi Adeyemi');
+  });
+
+  test('every resolver refuses an action-style or non-UI context before touching data', async () => {
+    const db = makeDb();
+    const h = panelHandlers(db, { lookupUser, now: NOW });
+    const agentCtx = { context: { accountId: 'u-ngozi', principal: { accountId: 'u-ngozi' }, extension: { type: 'jira:issuePanel', issue: { key: 'AP-7' } } } };
+    for (const [name, fn] of Object.entries(h)) {
+      await assert.rejects(fn({ ...agentCtx, payload: { caseId: 'x' } }), { code: 'UI_ONLY' }, name);
+      await assert.rejects(fn({ ...ctx('u-ngozi', 'rovo:agent'), payload: { caseId: 'x' } }), { code: 'UI_ONLY' }, name);
+    }
+    assert.equal((await db.query('SELECT COUNT(*) AS n FROM vendors'))[0].n, 0);
+  });
+
+  test('a customer account in the UI cannot load data or decide', async () => {
+    const db = makeDb();
+    const h = panelHandlers(db, { lookupUser, now: NOW });
+    await assert.rejects(h.loadDemoData(ctx('cust-acme')), { code: 'NOT_HUMAN' });
+  });
+
+  test('callback through the resolver: the cooling-off contact is refused with a clear code', async () => {
+    const db = makeDb();
+    const h = panelHandlers(db, { lookupUser, now: NOW });
+    await h.loadDemoData(ctx('u-ngozi'));
+    const issue = jsmIssue('AP-7', 'Change supplier bank details', 'Vendor ID: V-1001\nIBAN: GB33 BUKB 2020 1555 5555 55');
+    const { caseId } = await handleIssueCreated(db, { issue: { key: 'AP-7' } }, { getIssue: async () => issue, lookupUser, now: NOW });
+    await assert.rejects(h.recordCallback({ ...ctx('u-tunde'), payload: { caseId, contactId: 'demo-planted-V-1001', outcome: 'CONFIRMED', reason: 'x' } }), { code: 'CONTACT_COOLING_OFF' });
+    const p = await h.getPanel(ctx('u-tunde'));
+    assert.equal(p.case.state, 'HELD');
+    assert.equal(p.timeline[0].action, 'CALLBACK_REFUSED');
+  });
+});
