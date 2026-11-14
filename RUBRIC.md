@@ -20,12 +20,12 @@ Stage Two judges score "the following equally weighted criteria" (Codegeist 2026
 
 | Criterion | Target | Now | Last update | Evidence for "now" |
 |---|---|---|---|---|
-| Technological Implementation | 9.5 | 6.5 (was 5.0) | 2026-11-14, week 2 milestone | Deployed 3.6.0 to development, installed on the demo site, Runs on Atlassian eligible. Core path clickable end to end (assign, callback screen, reveal, two approvals, release), payment-run gate with a real `jira:workflowValidator`, CSV checksums, B1 to B8, Safi Analyst with 4 GET actions and a `rovo:skill`. 187 unit tests, including one that drives the whole core path through the real resolvers, and 12 planted-bug checks that each failed as expected. **Not yet seen working in a browser** (app/README.md checks 0 to 12 are waiting), so capped below 7 |
-| Design | 9.5 | 5.0 (was 3.0) | 2026-11-14, week 2 | Case panel, global page (My callbacks, Registry) and payment-run check rebuilt to DESIGN.md: state lozenge, why line, progress tracker, people chain, one primary action, decision dialogs, empty, loading and error states. No screenshot review yet; no setup wizard or health check |
-| Potential Impact | 9.5 | 7.0 (was 6.5) | 2026-11-14, week 2 | The product now stops the attacks the sources describe (planted callback number, change-and-revert at the payment file) in code that runs on the demo site; not yet shown in a README or video |
-| Innovation | 9.5 | 7.5 (was 7.0) | 2026-11-14, week 2 | "Agent for the requester counts as the requester" is now live in `check-role-eligibility`; `is-safe-to-pay` answers match or no match and ledgers every call; the payment gate binds Jira's status to Safi's ledger. MCP not built; nothing on video |
-| Presentation | 9.5 | 1.0 | 2026-11-14 | Unchanged: the root README is empty, no video, no Devpost page, no JUDGES.md |
-| **Total** | **95%** | **54%** (was 45%) | | average of the five |
+| Technological Implementation | 9.5 | 6.8 (was 6.5) | 2026-11-14, threat-model backlog build | Everything in the week 2 row, plus pending-only onboarding with a dual-approved import, demo mode, HMAC key versioning, intent rows before every change, release freeze with automatic engage on a failed hourly ledger check, break-glass, alarms, and seeded property tests for INV1, INV2 and INV4. 220 tests; 26 planted-bug checks this milestone and last, each failed as expected. Deployed 3.7.0, Runs on Atlassian eligible. **Still not seen working in a browser** (app/README.md checks 0 to 17), so capped below 7 |
+| Design | 9.5 | 5.3 (was 5.0) | 2026-11-14 | Admin page rebuilt (freeze card, alarms, break-glass, import, self-test tabs, every action with a reason); freeze and alarm banner on every panel; Demo tags. No screenshot review yet |
+| Potential Impact | 9.5 | 7.3 (was 7.0) | 2026-11-14 | Answers the two objections a finance buyer raises first: "can one insider add a fake vendor?" (no: two admins and a source per record) and "what if it blocks payroll?" (break-glass by two admins that can only pay already verified accounts). Not yet shown in a README or video |
+| Innovation | 9.5 | 7.8 (was 7.5) | 2026-11-14 | A tampered ledger freezes all releases by itself; property tests try random attack sequences against the invariants; the agent still counts as the person it acts for. Nothing on video yet |
+| Presentation | 9.5 | 1.3 (was 1.0) | 2026-11-14 | JUDGES.md draft with the incident runbook, break-glass, key rotation and rollback. Still no root README, video or Devpost page |
+| **Total** | **95%** | **57%** (was 54%) | | average of the five |
 
 **Top gaps now, by points per hour** (one criterion point = 2 percentage points of the total):
 
@@ -126,3 +126,4 @@ One point on one criterion is worth 2 percentage points of the total (each crite
 |---|---|---|
 | 2026-11-14 | Baseline before week 2 | First scores: 45% |
 | 2026-11-14 | Week 2 milestone (core path, screens, payment gate, Safi Analyst) | Tech 5.0 to 6.5, Design 3.0 to 5.0, Impact 6.5 to 7.0, Innovation 7.0 to 7.5, Presentation 1.0. Total 54% |
+| 2026-11-14 | Threat-model backlog (#1, #2, #3, #4, #5, #6 minimal, #7, #8) | Tech 6.5 to 6.8, Design 5.0 to 5.3, Impact 7.0 to 7.3, Innovation 7.5 to 7.8, Presentation 1.0 to 1.3. Total 57% |

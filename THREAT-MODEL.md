@@ -8,6 +8,29 @@ Rule numbers refer to SPEC.md: core rules 1 to 8, actor rules R1 to R5, payment-
 
 ---
 
+## Status update (2026-11-14, after the backlog build, version 3.7.0)
+
+The per-surface entries in section 4 describe the baseline at commit `1d78529`. These surfaces changed status since. "YES" still means code that runs in the deployed app with a passing test; none of it has been checked in a browser yet (app/README.md checks 0 to 17).
+
+| Surface | Was | Now | What changed | Tests |
+|---|---|---|---|---|
+| A13 Fake new vendors | NO | YES | Pending-only onboarding; the dual-approved admin import is the only path to a payable payee and to an earlier on-file date (backlog #1) | `registry.test.js`; `payments.test.js` F48 |
+| A14 Dormant reactivation | PARTIAL | YES | B8 blocks non-active payees at approve and release; `is_safe_to_pay` never answers PAY for them (backlog #2). S8 still not built | `gate-table.test.js` F50; `payments.test.js` |
+| B1 Change-and-revert | PARTIAL | YES | Payment-run gate wired: approve and release in Safi, workflow validator, in-code hold | `payments.test.js`; INV1 property |
+| B10 Demo loader | NO | YES | Admin only, demo mode only, ends for good after a real import; demo payees marked (backlog #4) | `registry.test.js`; `handlers.test.js` |
+| F3 Brute-forcing hashes | PARTIAL | YES | HMAC-SHA-256 with key versions; keyed-hash test against an independently computed value (backlog #8) | `hash.test.js` |
+| F4 Salt loss or leak | NO | PARTIAL | Rotation by key versioning; runbook in JUDGES.md. A leaked key still needs affected payees re-verified | `hash.test.js` rotation tests |
+| G4 Fail-closed blocks payroll | NO | YES | Break-glass for one run by two admins, B4 and B7 only, 24 hours, alarm on use (backlog #3) | `controls.test.js` |
+| H2 Approval to release | PARTIAL | YES | B1 to B8 rechecked at release and again by the validator | `payments.test.js`; INV1 property |
+| H5 Partial failures | NO | PARTIAL | Intent row before every change; no intent, no change (backlog #6 minimal). The reconciler is not built | `intent.test.js` |
+| H8 Split vendor records | PARTIAL | YES | B5 and B6 enforced in the wired gate | `gate-table.test.js`; `payments.test.js` |
+| E5 Bad minor auto-applied | NO | PARTIAL | Rollback procedure in JUDGES.md; no drill yet | none (process) |
+| B8 Deleting ledger rows | YES | YES | Now also checked hourly; a failure raises an alarm and freezes releases automatically (backlog #7) | `controls.test.js` F72; INV4 property |
+
+New controls from section 6: the release freeze (6.1), break-glass (6.1), alarms (6.2), the runbook (6.3, in JUDGES.md), salt rotation (6.4 option 1) and rollback (6.5) are built or documented as above. Property tests cover INV1, INV2 and INV4 (section 5).
+
+**Counts now (72 surfaces):** 23 covered (YES), 38 partial, 11 uncovered (NO). Was 15, 40 and 17.
+
 ## 1. Principle, assets, trust boundary
 
 **We don't detect fraud, we make it irrelevant.** A payee can be paid only to an account that is in the verified registry. An account enters the registry only through a callback to a contact on file for at least N days, made by a human who is not the requester, then two more distinct human approvals, all through Safi's own UI, all recorded in an insert-only, hash-chained ledger. Content signals only add scrutiny.

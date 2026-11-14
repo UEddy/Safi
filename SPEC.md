@@ -506,52 +506,54 @@ Prompt injection is not a demo scene. It stays in the evals (F36 to F38).
 
 ---
 
-## 13. Build plan (Nov 15 to Dec 22, 2026)
+## 13. Build plan (Nov 15 to Dec 22, 2026; updated Nov 14 after the week 2 and threat-model builds)
 
 Code freeze Dec 20 (end of day, Lagos). Video Dec 21. Submit Dec 22 before 12:00 PT (21:00 Lagos).
 
+**Already built (by Nov 14, all deployed to development, 220 tests):** schema and migrations, registry, actor engine R1 to R3, ledger with global anchor, case lifecycle (hold, assign verifier, callback, dual approval, release, reject, fraud review), issue panel and global page (My callbacks, Registry), payment-run CSV parser with IBAN and ABA checksums, approve and release in Safi with B1 to B8, workflow validator, in-code hold, Safi Analyst with 4 GET actions and the `sod-actor-check` skill, pending-only onboarding with the dual-approved import, demo mode, HMAC key versioning, intent rows, release freeze, break-glass, alarms with the hourly ledger check, property tests for INV1, INV2, INV4, and the admin page.
+
 | Date | Milestone |
 |---|---|
-| Nov 15 (Sun) | Repo scaffold plan, manifest skeleton (no deploy), fixture format, CSV spec frozen |
-| Nov 16 | Eddy: `forge site provision`, `forge login`; actor engine pure functions + tests (R1 to R3) |
-| Nov 17 | Build Session (Danny Thompson): ask about the validator setup and the agent assignee picker. SQL schema + migrations |
-| Nov 18 | Ledger append + hash chain + insert-only test |
-| Nov 19 | Registry CRUD via resolvers only; Load demo data v1 |
-| Nov 20 | First deploy to demo site (Eddy); issue panel skeleton (UI Kit) |
-| Nov 21 | Case creation trigger; hold placement |
-| Nov 22 | Payment-run CSV parser + IBAN/NUBAN/ABA/sort validation + tests |
-| Nov 23 | Validator lambda (Approve): snapshot + hash. Eddy adds it to the workflow on the demo site |
-| Nov 24 | Validator lambda (Release): B1 to B7; **Payment Guard recheck**. Go/no-go on scope |
-| Nov 25 | In-code hold (updated-issue trigger) + tamper detection R5 |
-| Nov 26 | Callback screen (UI Kit), contact age rule, cooling-off |
-| Nov 27 | Prior-contact notification spike (JSM participant / customer notice) |
-| Nov 28 | Approvals with meaning + record hash; SoD enforcement end to end |
-| Nov 29 | Payroll case type; employee-as-requester rule |
-| Nov 30 | Buffer / fix day |
-| Dec 1 | Risk signals S1 to S10 + tests |
-| Dec 2 | Invoice attachment scan (text PDFs, CSV invoices) |
-| Dec 3 | rovo:agent + GET actions; Rovo extra-usage billing starts today, so watch demo-site credits |
-| Dec 4 | Draft actions (CREATE comments), `rovo:skill` x2, manifest-authority test |
-| Dec 5 | Agent assignee test (Studio Work items surface) and no-Rovo states |
-| Dec 6 | rovo:mcp tools + description pin test; enable external tools; `claude mcp add` test (Eddy) |
-| Dec 7 | Buffer / fix day |
-| Dec 8 | Global page: registry, payment runs |
-| Dec 9 | Dashboard + reporting |
-| Dec 10 | Setup wizard (request types via Experimental API + manual fallback) |
-| Dec 11 | Health check screen |
-| Dec 12 | Recovery clock + drafts |
-| Dec 13 | Polish pass: tokens, lozenges, empty and error states |
-| Dec 14 | Production deploy, app listing titled "Safi: Payment Verification", distribution "Sharing", install link tested on a second, clean site (Eddy) |
-| Dec 15 | FIXTURE suite complete (F01 to F72), coverage on rules |
-| Dec 16 | LIVE evals on demo site; record results |
-| Dec 17 | JUDGES.md, README, Devpost draft (title "Safi: Payment Verification") |
-| Dec 18 | Fresh-site judge run-through with a timer (< 5 minutes) |
-| Dec 19 | Fix list from the run-through; video script final; capture shots |
+| Nov 15 to 17 | Eddy: browser checks 0 to 17 on the demo site (app/README.md); Claude fixes what breaks. Nov 17 Build Session (Danny Thompson): ask about the validator setup and the agent assignee picker |
+| Nov 18 | Payroll payment runs (employee payees in the payment-run gate) |
+| Nov 19 | Prior-contact notification spike (JSM participant or customer notice; mechanism UNVERIFIED) |
+| Nov 20 | Tamper path for Jira-side mirrors (R5 wiring), if any mirror field is added; otherwise documented as not needed |
+| Nov 21 to 22 | Risk signals S1 to S10 + tests |
+| Nov 23 | Backlog #9: request-flood alarm and two-person bulk triage (THREAT-MODEL.md G1) |
+| Nov 24 to 25 | Admin settings (cooling-off, contact age, approver and payroll groups via per-user lookups, payment-run project and statuses) with backlog #10: dual control, floors and a delay on every change (THREAT-MODEL.md B5) |
+| Nov 26 | Hourly reconciler: every VERIFIED account, approval and callback has its completion row (THREAT-MODEL.md H5, the rest of backlog #6) |
+| Nov 27 | Invoice attachment scan, **CSV invoices only** (PDF extraction is proposed cut 1) |
+| Nov 28 | Buffer / fix day |
+| Nov 29 | Draft actions (CREATE comments), the second skill, agent assignee test (Studio Work items surface) and no-Rovo states |
+| Nov 30 | `rovo:mcp` tools + description pin test; enable external tools; `claude mcp add` test (Eddy) |
+| Dec 1 | Recovery clock + drafts |
+| Dec 2 | Dashboard (tables; charts are proposed cut 3) |
+| Dec 3 | Setup wizard (**manual request-type steps**; the Experimental create-request-type API is proposed cut 4) |
+| Dec 4 | Health check screen |
+| Dec 5 | Ledger CSV export with the external head hash |
+| Dec 6 | Buffer / fix day |
+| Dec 7 to 8 | Polish pass to DESIGN.md: screenshot review of every screen, tokens, lozenges, empty and error states |
+| Dec 9 | Root README for judges with screenshots; JUDGES.md walkthrough |
+| Dec 10 | FIXTURE suite complete (F01 to F72), coverage on rules |
+| Dec 11 | Release procedure: tag, staging soak, one rollback drill on development (THREAT-MODEL.md E5, F63) |
+| Dec 12 | Production deploy, app listing titled "Safi: Payment Verification", distribution "Sharing", install link tested on a second, clean site (Eddy) |
+| Dec 13 to 14 | LIVE evals on the demo site; record results |
+| Dec 15 | Devpost draft (title "Safi: Payment Verification") |
+| Dec 16 | Fresh-site judge run-through with a timer (< 5 minutes) |
+| Dec 17 to 19 | Fix list from the run-through; video script final; capture shots; landing visuals (DESIGN.md, outside Jira) |
 | Dec 20 | **Code freeze**; final production deploy; tag release |
 | Dec 21 | Record and edit the video (under 3 minutes), upload public to YouTube |
 | Dec 22 | Submit on Devpost before 12:00 PT (aim for 09:00 PT / 18:00 Lagos) |
 
-**Cut list (cut first if behind, in order):**
+**Proposed cuts (pending Eddy's approval; nothing has been removed from this spec):**
+1. **Invoice PDF extraction** (keep CSV invoices only). Saves about 1 day. THREAT-MODEL.md A10 stays PARTIAL; the hold still covers changes prompted by an invoice.
+2. **Teamwork Graph manager-chain stretch** (R4 TWG part). Saves 1 to 2 days. R4 keeps the admin-configured team group.
+3. **Dashboard charts** (keep tables). Saves about half a day.
+4. **Setup wizard request-type creation through the Experimental API** (keep manual steps with screenshots). Saves about 1 day and removes a dependency on an Experimental API.
+
+These four free about 3.5 to 4.5 days, which is what backlog #9 (1.5 days), #10 (1 day) and the reconciler (1 day) need. Kept: payroll case type, workflow condition, recovery clock drafts.
+
+**Cut list (cut first if behind, in order), unchanged until Eddy approves the proposal above:**
 1. Teamwork Graph manager-chain stretch (R4 TWG part)
 2. Dashboard charts (keep tables)
 3. Invoice PDF scan (keep CSV invoices only)
