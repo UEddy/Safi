@@ -51,13 +51,13 @@ export const panelHandler = resolver.getDefinitions();
 // Workflow validator (function variant). Returns { result, errorMessage }.
 export const validateHold = async (args) => {
   const key = args?.issue?.key;
-  if (!key) return { result: false, errorMessage: 'Clearside spike: no work item key in payload.' };
+  if (!key) return { result: false, errorMessage: 'Safi spike: no work item key in payload.' };
   const res = await api.asApp().requestJira(route`/rest/api/3/issue/${key}?fields=summary`);
-  if (!res.ok) return { result: false, errorMessage: `Clearside spike: could not read ${key} (${res.status}).` };
+  if (!res.ok) return { result: false, errorMessage: `Safi spike: could not read ${key} (${res.status}).` };
   const { fields } = await res.json();
   const held = (fields?.summary ?? '').includes('[HOLD]');
   return held
-    ? { result: false, errorMessage: 'Clearside spike: blocked because the summary contains [HOLD].' }
+    ? { result: false, errorMessage: 'Safi spike: blocked because the summary contains [HOLD].' }
     : { result: true };
 };
 
