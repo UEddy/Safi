@@ -84,4 +84,5 @@ Scopes: `read:jira-work`, `write:jira-work`, `read:jira-user`, `read:servicedesk
 | [DESIGN.md](DESIGN.md) | Design standard |
 | [JUDGES.md](JUDGES.md) | Judge guide and incident runbook |
 | [RESEARCH.md](RESEARCH.md) | Evidence behind the product decisions |
+| [DEVPOST.md](DEVPOST.md) | Devpost submission draft |
 | [SECURITY.md](SECURITY.md) | Dependency advisories |

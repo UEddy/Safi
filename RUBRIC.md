@@ -20,19 +20,19 @@ Stage Two judges score "the following equally weighted criteria" (Codegeist 2026
 
 | Criterion | Target | Now | Last update | Evidence for "now" |
 |---|---|---|---|---|
-| Technological Implementation | 9.5 | 6.9 | 2026-11-14, judge mode | Judge mode built: Set up judge demo seeds seven items through the real services; demo people are a separate DEMO_PERSON kind that only the seeder can issue (a lookalike object is refused). 238 tests; 6 planted-bug checks this milestone (one masked by a second guard by design, then caught with both removed). Deployed 3.9.0. Still not seen in a browser, so capped below 7 |
-| Design | 9.5 | 5.8 (was 5.4) | 2026-11-14 | Judge demo card with a project picker and a numbered checklist; the demo-mode banner on every surface in Eddy's words; demo people shown with "(demo person)" and Demo data tags; a "Judging Safi?" entry on the Safi page. No screenshot review yet |
-| Potential Impact | 9.5 | 7.8 (was 7.7) | 2026-11-14 | A judge can see the product stop the real attack patterns on their own site in under 5 minutes, which is what "based on what's demonstrated" asks for |
-| Innovation | 9.5 | 7.9 | 2026-11-14 | Unchanged: the ideas are the same; judge mode makes them visible but nothing new is invented |
-| Presentation | 9.5 | 4.0 (was 2.8) | 2026-11-14 | Judge path with timings (4:45, every core moment, alone); README step 1; VIDEO.md: 12-shot, 3:00 script with narration and on-screen per shot. No recording, screenshots, install link or Devpost page yet |
-| **Total** | **95%** | **65%** (was 61%) | | average of the five |
+| Technological Implementation | 9.5 | 6.9 (unchanged, capped) | 2026-11-14, MCP, recovery, health | rovo:mcp with two read-only tools, every call ledgered as the agent for the person, descriptions pinned by a hash test; recovery clock; health check reading Safi's own evidence. 253 tests in 72 suites; planted bugs P38 to P48 all caught. Deployed 4.1.0, eligible for Runs on Atlassian. Still not seen in a browser and MCP not connected from a real client, so held below 7 |
+| Design | 9.5 | 6.0 (was 5.8) | 2026-11-14 | Health tab: fail-closed sentence under every check that isn't OK, "Check by hand" where Forge can't see; Recovery tab with drafted texts. Both built from existing components; no screenshot review yet |
+| Potential Impact | 9.5 | 7.9 (was 7.8) | 2026-11-14 | Recovery clock covers the "money already left" case with IC3's own guidance quoted; DEVPOST.md states limitations plainly |
+| Innovation | 9.5 | 8.1 (was 7.9) | 2026-11-14 | is-safe-to-pay over MCP for other AI agents, ledgered; health that admits what it can't see. Not yet shown from an external client |
+| Presentation | 9.5 | 4.5 (was 4.0) | 2026-11-14 | DEVPOST.md: every field drafted, claims limited to built and tested work. Still no recording, screenshots, install link or live Devpost page |
+| **Total** | **95%** | **67%** (was 65%) | | average of the five |
 
 **Top gaps now, by points per hour** (one criterion point = 2 percentage points of the total):
 
 | Rank | Gap | Raises | Points | Hours | Points per hour |
 |---|---|---|---|---|---|
 | 1 | Root README for judges: pitch, three screenshots, install link, five demo moments | Presentation +2.0, Impact +0.7, Design +0.2 | 5.8 | 3 | 1.93 |
-| 2 | Run the 13 browser checks on the demo site and fix what breaks | Tech +1.0, Design +0.5 | 3.0 | 3 | 1.00 |
+| 2 | Run the 22 browser checks (0 to 21) on the demo site and fix what breaks | Tech +1.0, Design +0.5 | 3.0 | 3 | 1.00 |
 | 3 | The 3-minute video (now unblocked: core path, payment gate and agent exist) | Presentation +5.0, Impact +0.5 | 11.0 | 10 | 1.10 |
 | 4 | Screenshot design review against DESIGN.md section 9, one polish pass | Design +1.0 | 2.0 | 3 | 0.67 |
 | 5 | JUDGES.md plus a production install link tested on a clean site | Tech +0.5, Presentation +0.5 | 2.0 | 3 | 0.67 |
@@ -129,3 +129,4 @@ One point on one criterion is worth 2 percentage points of the total (each crite
 | 2026-11-14 | Threat-model backlog (#1, #2, #3, #4, #5, #6 minimal, #7, #8) | Tech 6.5 to 6.8, Design 5.0 to 5.3, Impact 7.0 to 7.3, Innovation 7.5 to 7.8, Presentation 1.0 to 1.3. Total 57% |
 | 2026-11-14 | Decisions 2 to 6, root README, judge mode design | Tech 6.8 to 6.9, Design 5.3 to 5.4, Impact 7.3 to 7.7, Innovation 7.8 to 7.9, Presentation 1.3 to 2.8. Total 61% |
 | 2026-11-14 | Judge mode (seeding, setup, banner), VIDEO.md | Design 5.4 to 5.8, Impact 7.7 to 7.8, Presentation 2.8 to 4.0; Tech and Innovation unchanged. Total 65% |
+| 2026-11-14 | MCP tools, recovery clock, health check, DEVPOST.md | Design 5.8 to 6.0, Impact 7.8 to 7.9, Innovation 7.9 to 8.1, Presentation 4.0 to 4.5; Tech held at 6.9 until browser checks. Total 67% |
