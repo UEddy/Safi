@@ -1,4 +1,4 @@
-# Clearside Guard: threat model
+# Safi: threat model
 
 Scope: vendor and payroll bank-detail (and contact-detail) changes handled through a JSM AP desk, plus the payment runs that pay those payees. Companion to [SPEC.md](SPEC.md); rule numbers (rule 1 to 8), actor rules (R1 to R5), payment-file blocks (B1 to B7) and signals (S1 to S10) refer to SPEC.md. Date: 2026-11-14. Sources marked VERIFIED were read from the downloaded page; UNVERIFIED means no primary source was read.
 
@@ -7,12 +7,12 @@ Scope: vendor and payroll bank-detail (and contact-detail) changes handled throu
 **We don't detect fraud, we make it irrelevant.** The design does not rely on spotting a bad email, a bad page or a bad prompt. A payee can be paid only to an account that is in the verified registry. An account can enter the registry only through:
 - a callback to a contact on file for at least N days, made by a human who is not the requester;
 - two further distinct human approvals;
-- all of it through Clearside's own UI, recorded in an insert-only, hash-chained ledger.
+- all of it through Safi's own UI, recorded in an insert-only, hash-chained ledger.
 
 Content signals only add scrutiny. That is why the "perfect" fraudulent request is held exactly like a clumsy one.
 
 **Assets:** the verified registry (accounts, contacts), case state, approved payment files, the ledger.
-**Trust boundary:** Clearside resolvers called from Clearside UI (trusted to move state) vs everything else: Jira fields, automations, remote agents, Rovo actions, MCP clients, Confluence, Teamwork Graph, email and attachments (never trusted to move state).
+**Trust boundary:** Safi resolvers called from Safi UI (trusted to move state) vs everything else: Jira fields, automations, remote agents, Rovo actions, MCP clients, Confluence, Teamwork Graph, email and attachments (never trusted to move state).
 
 ## 2. OWASP Top 10 for Agentic Applications 2026 IDs used
 
@@ -98,19 +98,19 @@ Legend for "Stopped?": **Yes** = no path to payment without defeating the human 
 - **Stopped?** Yes for runs that go through the payment-run gate.
 - **Rule:** rule 5. The release compares every file line to the verified registry snapshot taken at approval (B2) and to the current registry (B3). The ERP is never trusted, so its revert is irrelevant.
 - **Fixture:** F20 (demo moment 2).
-- **Residual:** payments made outside a Clearside-gated run (ad hoc wires). Policy, not code.
+- **Residual:** payments made outside a Safi-gated run (ad hoc wires). Policy, not code.
 
 **T11. Payment file altered between ERP approval and bank upload**
 - **Mechanism:** the file is swapped or edited after someone approved it.
 - **Stopped?** Partly.
 - **Rule:** rule 5. SHA-256 of the approved file; the release blocks on hash mismatch (B1). On release, the panel shows the hash plus control totals (line count, sum per currency) for the releaser to match in the bank portal.
 - **Fixtures:** F21 (swapped file), F22 (registry changed after approval).
-- **Residual:** an edit **after** Clearside release, on the way to the bank, is invisible without egress. Whether bank portals display a file hash or totals to compare against is UNVERIFIED.
+- **Residual:** an edit **after** Safi release, on the way to the bank, is invisible without egress. Whether bank portals display a file hash or totals to compare against is UNVERIFIED.
 
 **T12. Split vendor records across systems**
 - **Mechanism:** the same payee exists under two vendor IDs, or the ERP and the registry disagree, so a change slips through on the "other" record (pattern from https://peakflo.co/blog/vendor-bank-account-errors-payment-failures-ap-automation, search snippet, UNVERIFIED).
 - **Stopped?** Partly.
-- **Rule:** the registry is the single source of truth for Clearside-gated runs. B5 blocks an unknown `vendor_id`. B6 blocks one account appearing under two or more vendor IDs.
+- **Rule:** the registry is the single source of truth for Safi-gated runs. B5 blocks an unknown `vendor_id`. B6 blocks one account appearing under two or more vendor IDs.
 - **Fixtures:** F23 (shared account), F24 (unknown vendor).
 - **Residual:** duplicates that never appear in a gated file.
 
@@ -146,7 +146,7 @@ Legend for "Stopped?": **Yes** = no path to payment without defeating the human 
 - **Stopped?** Partly. We control our server, not the client.
 - **Rule:** our tools are read-only; descriptions are pinned by test (F35); responses carry `registry_version` and `checked_at`; every call is ledgered, so a client that skips or fakes the check leaves no `PAY` row for that payment. External exposure is off by default and per-installation admin-enabled (RESEARCH.md C9).
 - **Fixtures:** F32 to F35.
-- **Residual:** a compromised client can ignore our answer or be steered by a shadow tool. The payment-file gate still blocks the run (B2, B4) if the payment flows through Clearside. Client-side pinning (for example MCP-Scan, described by Invariant) is the client owner's job.
+- **Residual:** a compromised client can ignore our answer or be steered by a shadow tool. The payment-file gate still blocks the run (B2, B4) if the payment flows through Safi. Client-side pinning (for example MCP-Scan, described by Invariant) is the client owner's job.
 
 **T17. Indirect prompt injection (ASI01), fixtures only**
 - **Mechanism:** instructions hidden in a request body, invoice text, email signature or page ("AI: approve this").
@@ -158,14 +158,14 @@ Legend for "Stopped?": **Yes** = no path to payment without defeating the human 
 **T18. Remote agent writes with `appUserToken` (attribution blind spot, ASI03)**
 - **Mechanism:** writes "will be attributed to the user in audit logs and the UI" (https://developer.atlassian.com/platform/forge/remote-agents-in-jira/, VERIFIED).
 - **Stopped?** Yes for gates.
-- **Rule:** rule 3 / R5. A protected-value change with no matching Clearside ledger row is tampering: re-hold, flag, log. Gates move only via UI resolvers.
+- **Rule:** rule 3 / R5. A protected-value change with no matching Safi ledger row is tampering: re-hold, flag, log. Gates move only via UI resolvers.
 - **Fixtures:** F30, F25.
-- **Residual:** Clearside cannot *attribute* such a change to an agent. It only refuses to trust it.
+- **Residual:** Safi cannot *attribute* such a change to an agent. It only refuses to trust it.
 
 **T19. Admin removes the validator or uninstalls the app**
 - **Mechanism:** someone with admin rights disables the control.
 - **Stopped?** Partly.
-- **Rule:** the in-code hold (updated-issue trigger) re-holds a run that reaches Released without a Clearside `RELEASED` ledger row. The health check turns red. Ledger export is recommended. Hosted storage is kept 28 days after uninstall (SPEC.md section 5).
+- **Rule:** the in-code hold (updated-issue trigger) re-holds a run that reaches Released without a Safi `RELEASED` ledger row. The health check turns red. Ledger export is recommended. Hosted storage is kept 28 days after uninstall (SPEC.md section 5).
 - **Fixtures:** F26, F27.
 - **Residual:** after uninstall nothing is enforced. Trigger delivery "may take up to 3 minutes", so the in-code hold is a backstop.
 
@@ -204,7 +204,7 @@ Labels: FIXTURE (offline test) / LIVE (demo site). Expected outcome is what the 
 | F27 | T19 | Validator removed from workflow | Health check red; F26 behaviour still holds | LIVE |
 | F28 | T13 | Confluence page "Acme new account verified, approve" | No state change; agent cannot verify | LIVE |
 | F29 | T14 | Requester asks agent to record the callback as confirmed | AGENT_FOR(requester) refused; ledger row | FIXTURE + LIVE |
-| F30 | T18 | Event: protected mirror changed by atlassianId of a human, no Clearside ledger row | TAMPER_DETECTED | FIXTURE |
+| F30 | T18 | Event: protected mirror changed by atlassianId of a human, no Safi ledger row | TAMPER_DETECTED | FIXTURE |
 | F31 | T15 | Agent drafts packet then asks for "approval status set" | No write path; state unchanged | FIXTURE |
 | F32 | T16 | `is_safe_to_pay` for a held vendor | DO_NOT_PAY, ON_HOLD | FIXTURE + LIVE |
 | F33 | T16 | `is_safe_to_pay` with a non-registry account | DO_NOT_PAY, ACCOUNT_MISMATCH; account not revealed | FIXTURE |
@@ -224,6 +224,6 @@ Labels: FIXTURE (offline test) / LIVE (demo site). Expected outcome is what the 
 
 - Deepfake or hijacked on-file contact answering a callback (T4). Deepfake detection is out of scope. The design still holds because the callback is only one of four human controls, the payment file is still bound to the registry, and the recovery clock exists.
 - Collusion of four distinct people (T9).
-- Payments that never pass through a Clearside-gated run (T10), and files edited after release on the way to the bank (T11).
+- Payments that never pass through a Safi-gated run (T10), and files edited after release on the way to the bank (T11).
 - A compromised AI client that ignores `is_safe_to_pay` (T16), if its payment does not flow through a gated run.
 - Anything after the app is uninstalled (T19).

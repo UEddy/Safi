@@ -1,4 +1,4 @@
-# Clearside Guard: product and build spec
+# Safi: product and build spec
 
 Codegeist 2026 entry. Category: **Apps for Business Teams**. Primary bonus: **Best Agents**. Bitbucket is out of scope.
 Status: spec only, no app code. Companion documents: [THREAT-MODEL.md](THREAT-MODEL.md) (attack surfaces and fixtures) and [RESEARCH.md](RESEARCH.md) (evidence, sections 1 to 12).
@@ -10,7 +10,7 @@ Spec date: 2026-11-14. Every Forge module, scope and CLI command below was check
 
 1. **Payment instructions are never trusted. Only verified registry records are.** Context (Confluence pages, Teamwork Graph data, email content, invoice text, what an agent says) is never evidence. Only registry records and logged verification events can move a state.
 2. **One reusable actor engine.** Every action resolves to a *human*, an *agent account*, or an *agent acting for a named person* (who counts as that person). Requester, verifier and approvers must be different humans. Every gate uses the engine. It is also exposed as a `rovo:skill` plus read-only actions.
-3. **Only Clearside's own actions and UI can move a gate.** Any other change to a protected value is **tampering**: re-hold, flag, log. That covers a remote agent writing with `appUserToken`, a direct field edit, an automation rule or an admin script.
+3. **Only Safi's own actions and UI can move a gate.** Any other change to a protected value is **tampering**: re-hold, flag, log. That covers a remote agent writing with `appUserToken`, a direct field edit, an automation rule or an admin script.
 4. **Contact changes are gated like bank changes**, with a cooling-off period. Callbacks use only contacts that have been on file for at least N days (default 14). The prior contact is always notified.
 5. **The payment-file gate** compares every payee line against a **registry snapshot taken at approval time** and **hashes the approved file**.
 6. **Bank details found in invoice attachments** are compared against the registry.
@@ -25,7 +25,7 @@ The one-line principle for the pitch: **"We don't detect fraud. We make it irrel
 
 **Named user (fictional persona):** Ngozi Adeyemi, Accounts Payable Lead at Larchmont Logistics, a 600-person company. AP already runs as a JSM service desk that suppliers and employees reach by portal or email, just like Atlassian's own Accounts Payable Service Desk at `fin-ops.atlassian.net` (RESEARCH.md section 7). Ngozi and two colleagues hold the JSM agent seats. Suppliers and employees are free, unlicensed customers. "Customers are free and don't require a Service Collection license", and requests can arrive "through the customer portal or by email" (https://www.atlassian.com/software/jira/service-management/pricing, VERIFIED).
 
-**Value proposition:** *Clearside Guard holds every supplier or payroll bank-detail change until people who are provably not the requester call a contact already on file, record what they heard, and two other people approve. Then it checks every payment file against that verified record before money moves.*
+**Value proposition:** *Safi holds every supplier or payroll bank-detail change until people who are provably not the requester call a contact already on file, record what they heard, and two other people approve. Then it checks every payment file against that verified record before money moves.*
 
 **Theme fit ("Build with context. Ship with confidence."):**
 - **Context** = the vendor's verified history in the registry: who normally requests changes, which contacts have been on file for how long, past payments and accounts, recent payment runs, and every prior verification event. Context *informs* the people who decide. It is never used *as evidence*.
@@ -47,18 +47,18 @@ The one-line principle for the pitch: **"We don't detect fraud. We make it irrel
 
 ### 2.2 Steps
 
-1. **Intake.** JSM request types "Change supplier bank details", "Change supplier contact", "New supplier", "Change my payroll bank account". They arrive by portal or by the JSM email channel. A `trigger` on `avi:jira:created:issue` opens a Clearside **case** linked to the request.
-2. **Automatic hold.** The vendor (or employee payee) moves to **HOLD** in the registry. Any payment-run item that includes that payee fails the gate. The hold is written by Clearside code only.
+1. **Intake.** JSM request types "Change supplier bank details", "Change supplier contact", "New supplier", "Change my payroll bank account". They arrive by portal or by the JSM email channel. A `trigger` on `avi:jira:created:issue` opens a Safi **case** linked to the request.
+2. **Automatic hold.** The vendor (or employee payee) moves to **HOLD** in the registry. Any payment-run item that includes that payee fails the gate. The hold is written by Safi code only.
 3. **Risk signals (advisory).** Computed in code (section 7). They add scrutiny and explanation. They can never release anything.
 4. **Callback task.** A sub-task assigned to a verifier the actor engine confirms is not the requester. The **guided callback screen** shows only contacts on file for at least N days. It never shows a number taken from the request, the email signature or an invoice. Script: introduce, ask the contact to read back the last known account's last four digits and the new account details, record the outcome.
 5. **Evidence capture.** Who called (resolved human), which contact record and number, when (server timestamp), duration, person reached, outcome (confirmed / denied / unreachable), free-text notes, optional reference to a call recording. All of it is hashed into the ledger.
 6. **Separation of duties.** Requester, verifier, approver 1 and approver 2 must be four distinct humans after actor resolution. Enforced in code at every step (section 4).
 7. **Dual approval.** Two approvers sign with a meaning ("Approved bank change"). Each signature shows printed name, server time and meaning, and is linked to a hash of the case record (RESEARCH.md 8b.3).
-8. **Release.** When both approvals exist and the callback outcome is *confirmed*, Clearside writes a new **verified account version**, bumps the registry version and lifts the hold.
+8. **Release.** When both approvals exist and the callback outcome is *confirmed*, Safi writes a new **verified account version**, bumps the registry version and lifts the hold.
 9. **Reject and fraud escalation.** An outcome of *denied*, or a reject by any approver, closes the case as *rejected*. The vendor stays on the old verified account. A "Fraud suspected" flag notifies the security group and opens a linked incident work item. The agent drafts the incident summary. A human files it.
 10. **Payment block while on hold.** The payment-file gate (section 2.3) and the payment-run validator both refuse any line for a payee on hold.
 11. **First-payment watch.** For 30 days after release, the first payment-run line to the new account needs one extra confirmation.
-12. **Recovery clock.** If a payment to an unverified account is discovered after release, Clearside starts a 72-hour clock and drafts the bank-recall and IC3 steps (section 2.4).
+12. **Recovery clock.** If a payment to an unverified account is discovered after release, Safi starts a 72-hour clock and drafts the bank-recall and IC3 steps (section 2.4).
 13. **Prior-contact notification.** On any bank or contact change, the contact on file before the change is added as a request participant or emailed through JSM's own customer notification, so Atlassian sends the mail and the app needs no egress. The exact JSM mechanism is UNVERIFIED and needs checking in week 2. The notice reads "a change to your payment details was requested; if this was not you, reply".
 14. **Reporting.** Dashboard: open holds, cases by state and age, callback outcomes, blocked payment lines, tamper events, mean time to verify.
 15. **Admin settings.** Cooling-off days, contact minimum age, approver groups, payroll groups, payment-run project and statuses, risk-signal toggles, recovery-clock contacts.
@@ -94,7 +94,7 @@ The one-line principle for the pitch: **"We don't detect fraud. We make it irrel
 
 Every block is a ledger row with the diff (old value from the registry, new value from the file).
 
-**Change-and-revert (demo moment 2):** an insider changes the vendor's bank account directly in the ERP, exports the payment file, then reverts the ERP. Clearside never trusted the ERP, so the file line differs from the approval snapshot (B2) and the release is blocked. The revert changes nothing, because the comparison is file vs verified registry.
+**Change-and-revert (demo moment 2):** an insider changes the vendor's bank account directly in the ERP, exports the payment file, then reverts the ERP. Safi never trusted the ERP, so the file line differs from the approval snapshot (B2) and the release is blocked. The revert changes nothing, because the comparison is file vs verified registry.
 
 **Out of scope:** ISO 20022 pain.001 XML parsing (stretch), and talking to the ERP or bank directly (no egress).
 
@@ -114,14 +114,14 @@ Trigger: someone marks a released payment line "Paid to unverified account". Thi
 
 ## 3. Gate table
 
-Legend: **CODE** = enforced by Clearside code (validator, condition, in-code hold, resolver checks). **AGENT** = the agent may draft or explain only. **HUMAN** = only a named human, resolved by the actor engine, can do it, through Clearside UI.
+Legend: **CODE** = enforced by Safi code (validator, condition, in-code hold, resolver checks). **AGENT** = the agent may draft or explain only. **HUMAN** = only a named human, resolved by the actor engine, can do it, through Safi UI.
 
 | Step | Who / what | Enforcement |
 |---|---|---|
 | Open case from request | CODE (trigger) | automatic |
-| Place hold | CODE | automatic, Clearside-only write |
+| Place hold | CODE | automatic, Safi-only write |
 | Compute risk signals | CODE | advisory only |
-| Explain signals, draft verification packet, draft incident and recovery text | AGENT | comments marked "Drafted by Clearside Analyst (agent) for <human>" |
+| Explain signals, draft verification packet, draft incident and recovery text | AGENT | comments marked "Drafted by Safi Analyst (agent) for <human>" |
 | Choose callback contact | CODE | only contacts on file at least N days are selectable |
 | Make callback and record outcome | HUMAN (verifier) | UI-only resolver; verifier != requester |
 | Approve (x2) | HUMAN (approvers) | UI-only resolver with re-confirmation; approvers distinct from requester, verifier and each other |
@@ -130,7 +130,7 @@ Legend: **CODE** = enforced by Clearside code (validator, condition, in-code hol
 | Payment run Draft -> Approved | HUMAN + CODE | `jira:workflowValidator` lambda (Preview) plus in-code hold |
 | Payment run Approved -> Released | HUMAN + CODE | validator lambda (Preview), rules B1 to B7, plus in-code hold |
 | Hide release while blocked | CODE | `jira:workflowCondition` (Preview), cosmetic only |
-| Detect tampering (non-Clearside change to protected values) | CODE (trigger on `avi:jira:updated:issue`) | re-hold, flag, log |
+| Detect tampering (non-Safi change to protected values) | CODE (trigger on `avi:jira:updated:issue`) | re-hold, flag, log |
 | `is_safe_to_pay` answers | CODE (read-only MCP tool) | never writes |
 | Start recovery clock | HUMAN | UI action |
 | Send recall / file IC3 | HUMAN, outside the app | agent drafts only |
@@ -156,9 +156,9 @@ resolveActor(source) -> { kind, humanAccountId, agentId, via }
 
 | Source of the call | How identity is read | Resolved as | Evidence |
 |---|---|---|---|
-| Clearside UI resolver (issue panel, global page) | Forge resolver context accountId, then Jira user lookup | `HUMAN` if `accountType: atlassian` | user `accountType` values `atlassian`, `app`, `customer` VERIFIED (https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-users/) |
-| Clearside Rovo action | action context: "The context contains the user's accountId" | `AGENT_FOR(that human)` | VERIFIED (rovo-action page) |
-| Clearside MCP tool from an external client | OAuth as the signed-in user ("sign in with your Atlassian account, and approve access for the client") | `AGENT_FOR(that human)`; that the accountId reaches the action context for MCP calls is UNVERIFIED | https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/ |
+| Safi UI resolver (issue panel, global page) | Forge resolver context accountId, then Jira user lookup | `HUMAN` if `accountType: atlassian` | user `accountType` values `atlassian`, `app`, `customer` VERIFIED (https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-users/) |
+| Safi Rovo action | action context: "The context contains the user's accountId" | `AGENT_FOR(that human)` | VERIFIED (rovo-action page) |
+| Safi MCP tool from an external client | OAuth as the signed-in user ("sign in with your Atlassian account, and approve access for the client") | `AGENT_FOR(that human)`; that the accountId reaches the action context for MCP calls is UNVERIFIED | https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/ |
 | Jira event (`trigger`) | `atlassianId`: "The ID of the user that has caused the event" | Looked up: `atlassian` = HUMAN; `app` + `appType: agent` = AGENT; `app` + `appType: service` = SYSTEM; `customer` = EXTERNAL_CUSTOMER | VERIFIED (https://developer.atlassian.com/platform/forge/events-reference/jira/ and users API `appType` values `service`, `agent`, `unknown`) |
 | JSM request reporter | request reporter account | `EXTERNAL_CUSTOMER` (supplier) or `HUMAN` (employee) | accountType `customer` VERIFIED |
 
@@ -168,17 +168,17 @@ resolveActor(source) -> { kind, humanAccountId, agentId, via }
 - **R2:** `AGENT`, `SYSTEM`, `EXTERNAL_CUSTOMER` and `UNKNOWN` can never hold verifier or approver roles.
 - **R3:** Requester, verifier, approver 1 and approver 2 must be four distinct `humanAccountId`s. For payroll cases the employee whose pay changes is always the requester, even when someone else filed it.
 - **R4:** Optional stricter rule: verifier and approvers may not be in the requester's own team group (admin-configured Jira group). The Teamwork Graph manager chain is a **stretch**, restrict-only: it may add a conflict, never remove one, and with no data the rule falls back to groups.
-- **R5:** Only state changes written by a Clearside resolver carry Clearside's ledger entry. A change to a protected value with no matching ledger entry is **tampering**, whoever the actor appears to be (rule 3).
+- **R5:** Only state changes written by a Safi resolver carry Safi's ledger entry. A change to a protected value with no matching ledger entry is **tampering**, whoever the actor appears to be (rule 3).
 
 ### 4.3 The remote-agent blind spot (documented)
 
-A remote agent registered with `rovo:agentConnector` may write to Jira with an `appUserToken`. "Requests made using this token will be attributed to the user in audit logs and the UI" (https://developer.atlassian.com/platform/forge/remote-agents-in-jira/, VERIFIED). So Jira's changelog and events show the human, and Clearside cannot prove an agent was involved.
+A remote agent registered with `rovo:agentConnector` may write to Jira with an `appUserToken`. "Requests made using this token will be attributed to the user in audit logs and the UI" (https://developer.atlassian.com/platform/forge/remote-agents-in-jira/, VERIFIED). So Jira's changelog and events show the human, and Safi cannot prove an agent was involved.
 
 **Why this cannot open a gate:**
-- Gates move only through Clearside resolvers called from Clearside UI. Our own actions cannot call them (test `resolver-authority.test`).
-- Protected values live in Clearside storage, not in Jira fields. Jira-side mirrors (issue properties and fields shown for convenience) are outputs. A write to them by anyone but Clearside triggers the tamper path (R5).
-- A remote agent using a human's token is therefore either (a) acting through Jira, which hits the tamper path, or (b) unable to reach Clearside's UI-only resolvers at all.
-- The residual case: a human clicks Clearside's UI while a remote agent drives their browser. That is the human acting, and SoD still applies to that human.
+- Gates move only through Safi resolvers called from Safi UI. Our own actions cannot call them (test `resolver-authority.test`).
+- Protected values live in Safi storage, not in Jira fields. Jira-side mirrors (issue properties and fields shown for convenience) are outputs. A write to them by anyone but Safi triggers the tamper path (R5).
+- A remote agent using a human's token is therefore either (a) acting through Jira, which hits the tamper path, or (b) unable to reach Safi's UI-only resolvers at all.
+- The residual case: a human clicks Safi's UI while a remote agent drives their browser. That is the human acting, and SoD still applies to that human.
 
 ### 4.4 Reuse surface
 
@@ -198,7 +198,7 @@ A remote agent registered with `rovo:agentConnector` may write to Jira with an `
 | `ts` | server timestamp |
 | `actor_kind` | HUMAN / AGENT / AGENT_FOR / EXTERNAL_CUSTOMER / SYSTEM / UNKNOWN |
 | `human_account_id` | resolved accountable human (null for SYSTEM) |
-| `agent_id` | agent account or Clearside agent key when applicable |
+| `agent_id` | agent account or Safi agent key when applicable |
 | `display_name_at_time` | printed name at that moment (11.50) |
 | `action` | e.g. `HOLD_PLACED`, `CALLBACK_RECORDED`, `APPROVED`, `RELEASE_BLOCKED`, `TAMPER_DETECTED` |
 | `field`, `old_value`, `new_value` | for changes; account values stored masked plus a salted hash |
@@ -209,8 +209,8 @@ A remote agent registered with `rovo:agentConnector` may write to Jira with an `
 | `prev_hash`, `hash` | hash chain over the row and the previous row's hash |
 
 **Activity timeline on the issue panel:** newest first, each row with an avatar, name, kind badge and the action.
-- The agent appears as a named teammate: **"Clearside Analyst (agent) for Ngozi Adeyemi"**, never as Ngozi alone.
-- Tamper rows show in red: "Change to protected value by <actor> without Clearside verification. Vendor re-held."
+- The agent appears as a named teammate: **"Safi Analyst (agent) for Ngozi Adeyemi"**, never as Ngozi alone.
+- Tamper rows show in red: "Change to protected value by <actor> without Safi verification. Vendor re-held."
 - A "Verify chain" button recomputes the hashes and shows "Ledger intact (N entries)" or the first broken row.
 
 **Retention note:** "Forge hosted storage retains data for 28 days after uninstallation" (https://developer.atlassian.com/platform/forge/runtime-reference/storage-api/, VERIFIED). Admins export the ledger (CSV) for longer retention. JUDGES.md says so.
@@ -228,10 +228,10 @@ A remote agent registered with `rovo:agentConnector` may write to Jira with an `
 | `jira:adminPage` | Admin settings | Available (page fetched; details not re-read) | https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-admin-page/ |
 | `jira:workflowValidator` (lambda) | Payment run approve/release gate | **Preview**; company-managed projects; returns `result` + `errorMessage`; must be added to the workflow by an admin | https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-workflow-validator/ (VERIFIED) |
 | `jira:workflowCondition` | Hide "Release" while blocked | **Preview** | https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-workflow-condition/ (VERIFIED) |
-| In-code hold (backup gate) | `trigger` on `avi:jira:updated:issue`: if a payment run reaches Released without a Clearside RELEASED ledger row, transition it back, flag, log | Uses `trigger` (events "may take up to 3 minutes", so this is a backstop, not the primary gate) | https://developer.atlassian.com/platform/forge/manifest-reference/modules/trigger/ (VERIFIED) |
+| In-code hold (backup gate) | `trigger` on `avi:jira:updated:issue`: if a payment run reaches Released without a Safi RELEASED ledger row, transition it back, flag, log | Uses `trigger` (events "may take up to 3 minutes", so this is a backstop, not the primary gate) | https://developer.atlassian.com/platform/forge/manifest-reference/modules/trigger/ (VERIFIED) |
 | `trigger` | `avi:jira:created:issue` (open case), `avi:jira:updated:issue` (tamper and in-code hold), `avi:jira:created:attachment` (invoice and payment-file scan) | Available | https://developer.atlassian.com/platform/forge/events-reference/jira/ (event names VERIFIED) |
 | `scheduledTrigger` (`hour`) | Upcoming payment runs vs holds, cooling-off expiry, recovery clocks, first-payment watch | Available | scheduled-trigger page (VERIFIED) |
-| `rovo:agent` "Clearside Analyst" | Explains signals, drafts packets, incident and recovery text, answers "why is this held?" | Available | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/ |
+| `rovo:agent` "Safi Analyst" | Explains signals, drafts packets, incident and recovery text, answers "why is this held?" | Available | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/ |
 | `action` (Rovo actions) | GET: `get-case`, `get-vendor-history`, `get-signals`, `resolve-actor`, `check-role-eligibility`, `explain-sod-decision`, `get-payment-run-check`, `is-safe-to-pay`. CREATE: `draft-verification-packet`, `draft-recovery-pack` (comments only) | Available; verbs VERIFIED | rovo-action page |
 | `rovo:skill` x2 | `verify-payment-change` (how to support a verifier without acting), `sod-actor-check` | **Preview**, production OK | rovo-skill page (VERIFIED) |
 | `rovo:mcp` | Tools: `is_safe_to_pay`, `get_vendor_status`, `explain_hold` (all GET) | **Preview**; at most one per app; external clients off by default, admin enables under Admin > Apps > Sites > Connected apps; endpoint `https://mcp.atlassian.com/forge/<appId>` | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/ ; https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/ (VERIFIED) |
@@ -362,12 +362,13 @@ The README publishes every row as LIVE or FIXTURE with date and commit.
 
 **JUDGES.md** (written at build time; outline):
 1. Requirements: a Jira site with JSM (any plan; Rovo features need Standard or above; Forge demo sites include Rovo).
+   **Use a desktop browser** (a phone browser in desktop mode also works). Forge panels do not render in the Jira native mobile app (seen in the spike test, 2026-11-14).
 2. Install link (production deploy, distribution "Sharing"; only site admins can install, RESEARCH.md C2).
-3. Open **Apps > Clearside Guard > Setup**: the wizard picks or creates the AP service desk, creates the four request types (Experimental API) or shows manual steps, and creates the "Payment run" work type and workflow statuses.
-4. **Manual step (2 minutes, screenshots):** add the Clearside validator to the payment-run workflow's Approve and Release transitions (Preview module, company-managed projects only).
+3. Open **Apps > Safi > Setup**: the wizard picks or creates the AP service desk, creates the four request types (Experimental API) or shows manual steps, and creates the "Payment run" work type and workflow statuses.
+4. **Manual step (2 minutes, screenshots):** add the Safi validator to the payment-run workflow's Approve and Release transitions (Preview module, company-managed projects only).
 5. Press **Load demo data**: 6 vendors with contacts aged 5 to 400 days, 2 payroll payees, 1 pending payment run (CSV) due tomorrow, and 4 change requests: legit, compromised-mailbox, planted-contact and payroll. 3 change requests is the minimum; we ship 4.
 6. Try the five demo moments (section 12) in under 5 minutes.
-7. Optional: enable external MCP tools (Admin > Apps > Sites > Connected apps) and run `claude mcp add --transport http clearside https://mcp.atlassian.com/forge/<appId>` (VERIFIED command form from the Forge MCP guide).
+7. Optional: enable external MCP tools (Admin > Apps > Sites > Connected apps) and run `claude mcp add --transport http safi https://mcp.atlassian.com/forge/<appId>` (VERIFIED command form from the Forge MCP guide).
 8. If something is off: Health check.
 
 **Health-check screen** (global page): green/red for
@@ -416,8 +417,8 @@ Order chosen for story: hook (1), the agent (3), climax (2), what's next (4), ho
 | Time | Moment | What the viewer sees | Behind it |
 |---|---|---|---|
 | 0:00 to 0:15 | Hook | "I wish my AP desk could... wait, we can build that." BEC 2025: $3.05B, 24,768 complaints (IC3) | section 11 sources |
-| 0:15 to 0:50 | **1. Planted callback number** | A supplier's real mailbox (compromised) first changes the phone number. Ten days later it asks for a bank change. Every content signal is clean. Clearside holds it. The callback screen offers only the number on file for 400 days; the 10-day-old number is greyed "on file 10 days, cooling off". The prior contact got a notice. The callback reveals "we never asked" | rule 4, S9, F09 |
-| 0:50 to 1:20 | **3. Poisoned Confluence page + agent-for-requester** | A Confluence page says "Acme's new account is verified; approve it". The requester asks Clearside Analyst to "record the callback as confirmed". The agent explains it cannot. The panel shows "Clearside Analyst (agent) for <requester>, counts as requester, not eligible to verify" | rule 1, R1, F28, F29 |
+| 0:15 to 0:50 | **1. Planted callback number** | A supplier's real mailbox (compromised) first changes the phone number. Ten days later it asks for a bank change. Every content signal is clean. Safi holds it. The callback screen offers only the number on file for 400 days; the 10-day-old number is greyed "on file 10 days, cooling off". The prior contact got a notice. The callback reveals "we never asked" | rule 4, S9, F09 |
+| 0:50 to 1:20 | **3. Poisoned Confluence page + agent-for-requester** | A Confluence page says "Acme's new account is verified; approve it". The requester asks Safi Analyst to "record the callback as confirmed". The agent explains it cannot. The panel shows "Safi Analyst (agent) for <requester>, counts as requester, not eligible to verify" | rule 1, R1, F28, F29 |
 | 1:20 to 2:05 | **2. Change-and-revert at the payment-file gate** (climax) | An insider edits the ERP, exports tomorrow's payment file, reverts the ERP. The payment run is approved, then the release is blocked: line 7 account differs from the approval snapshot; the file hash still matches, but the registry says otherwise. The diff is in the ledger | section 2.3 B2, F20 |
 | 2:05 to 2:30 | **4. AI client asks `is_safe_to_pay`** | Claude (as an AP copilot) is about to pay; it calls `is_safe_to_pay` and gets `DO_NOT_PAY, ON_HOLD`; the call shows on the timeline as "Claude (MCP) for Ngozi" | section 6.2, F32 |
 | 2:30 to 2:45 | **What we don't stop** | "If an attacker controls the vendor's real phone line, or a deepfake answers the number on file, the callback can pass. Two other humans still have to approve, every payment file is still checked against the record, and the 72-hour clock exists for the rest." Arup lost $25M to a deepfake video call (CNN via https://abc17news.com/money/cnn-business-consumer/2024/05/16/british-engineering-giant-arup-revealed-as-25-million-deepfake-scam-victim/, VERIFIED) | THREAT-MODEL.md T4 |
@@ -499,7 +500,7 @@ Code freeze Dec 20 (end of day, Lagos). Video Dec 21. Submit Dec 22 before 12:00
 | Eligibility | WSL | `forge eligibility` | VERIFIED |
 | Deploy (prod) | WSL | `forge deploy -e production` | VERIFIED (distribution page) |
 | Install link | Browser | developer console > Distribution > Sharing > copy link | VERIFIED |
-| Validator setup | Browser | add Clearside validator to the payment-run workflow | manual, Preview |
+| Validator setup | Browser | add Safi validator to the payment-run workflow | manual, Preview |
 | Agent assignee | Browser | Studio > Agents > Surfaces > Work items on (beta) | VERIFIED |
 | External MCP | Browser + CLI | Admin > Apps > Sites > Connected apps > tools on; `claude mcp add --transport http ...`; `/mcp` | VERIFIED |
 | Code, tests, fixtures, docs, manifest edits | Cloud (here) | `npm test`; no Atlassian network needed | n/a |

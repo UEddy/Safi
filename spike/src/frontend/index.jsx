@@ -15,7 +15,7 @@ const App = () => {
 
   return (
     <Stack space="space.100">
-      <Heading as="h3">Clearside spike</Heading>
+      <Heading as="h3">Safi spike</Heading>
       {error && <Text>Error: {error}</Text>}
       <Text>SQL rows: {status ? String(status.rows) : 'loading'}</Text>
       <Text>Latest: {status?.latest ? `#${status.latest.id} ${status.latest.issue_key}` : 'none'}</Text>

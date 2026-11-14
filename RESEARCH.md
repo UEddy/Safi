@@ -2,7 +2,7 @@
 
 Research dates: 2026-11-14 (first pass and verification pass). Research only, no app code.
 
-**Build decision: Clearside Guard with the reusable separation-of-duties engine** (the hybrid from section 12, 23/25). Business Teams, primary bonus Best Agents, Bitbucket out of scope. Excursion Desk (sections 8, 8b) and Principal (section 12) stay documented only. The design is in [SPEC.md](SPEC.md) and [THREAT-MODEL.md](THREAT-MODEL.md).
+**Build decision: Safi (researched below under its working name, Clearside Guard) with the reusable separation-of-duties engine** (the hybrid from section 12, 23/25). Business Teams, primary bonus Best Agents, Bitbucket out of scope. Excursion Desk (sections 8, 8b) and Principal (section 12) stay documented only. The design is in [SPEC.md](SPEC.md) and [THREAT-MODEL.md](THREAT-MODEL.md).
 
 How this was researched:
 - Pass 1: GitHub search (`gh api search/repositories`, 134 public repos mentioning Codegeist 2026) and web search snippets.
@@ -105,7 +105,7 @@ Notes on ideas 3 to 6 (unchanged from pass 1):
 
 ---
 
-## 5. Clearside Guard: build plan
+## 5. Safi (then Clearside Guard): build plan
 
 ### Target user and job
 
@@ -160,7 +160,7 @@ Marketplace bonus (optional): a submitted app can't be shared by install link (C
 
 ---
 
-## 6. Clearside Guard vs Payment Guard (gifate/payment-guard)
+## 6. Safi (then Clearside Guard) vs Payment Guard (gifate/payment-guard)
 
 **What they cover**, from their README (rechecked 2026-11-14): "A Forge app for Jira Service Management that stops duplicate invoice payments and holds vendor bank-account changes until they are verified." That is the whole public scope: a README and a privacy page, no manifest or code yet (https://github.com/gifate/payment-guard). Anything beyond that sentence is unknown.
 

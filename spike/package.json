@@ -1,8 +1,8 @@
 {
-  "name": "clearside-spike",
+  "name": "safi-spike",
   "version": "0.0.1",
   "private": true,
-  "description": "Throwaway Forge spike for Clearside Guard Preview modules",
+  "description": "Throwaway Forge spike for Safi Preview modules",
   "license": "UNLICENSED",
   "dependencies": {
     "@forge/api": "8.5.0",

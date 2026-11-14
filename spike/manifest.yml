@@ -1,4 +1,4 @@
-# Throwaway spike for Clearside Guard. Not the real app.
+# Throwaway spike for Safi. Not the real app.
 # app.id is filled in by `forge register`.
 modules:
   jira:issuePanel:
@@ -7,19 +7,19 @@ modules:
       resolver:
         function: panel-resolver
       render: native
-      title: Clearside spike
+      title: Safi spike
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
 
   jira:workflowValidator:
     - key: spike-hold-validator
-      name: Clearside spike hold validator
+      name: Safi spike hold validator
       description: Blocks the transition while the work item summary contains [HOLD].
       function: validate-hold
 
   rovo:agent:
     - key: spike-agent
-      name: Clearside spike agent
-      description: Spike agent that reports Clearside spike status. Read-only.
+      name: Safi spike agent
+      description: Spike agent that reports Safi spike status. Read-only.
       prompt: |
         You are a read-only test agent for a Forge spike.
         When asked about spike status, call the get-spike-status action and report its result.
@@ -56,7 +56,7 @@ modules:
 
   rovo:mcp:
     - key: spike-mcp
-      name: Clearside spike MCP
+      name: Safi spike MCP
       tools:
         - get-spike-status
 
@@ -90,3 +90,4 @@ permissions:
 app:
   runtime:
     name: nodejs24.x
+  id: ari:cloud:ecosystem::app/9637baad-1b43-4cf6-8657-3de99563eb69

@@ -1,6 +1,6 @@
 ---
 name: spike-status-check
-description: Check the Clearside spike's health by calling the read-only get-spike-status action and summarizing the row count and latest row for the user.
+description: Check the Safi spike's health by calling the read-only get-spike-status action and summarizing the row count and latest row for the user.
 allowed-tools: get-spike-status
 ---
 
