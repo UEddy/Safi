@@ -20,7 +20,7 @@ Stage Two judges score "the following equally weighted criteria" (Codegeist 2026
 
 | Criterion | Target | Now | Last update | Evidence for "now" |
 |---|---|---|---|---|
-| Technological Implementation | 9.5 | 6.9 (unchanged, capped) | 2026-11-14, MCP, recovery, health | rovo:mcp with two read-only tools, every call ledgered as the agent for the person, descriptions pinned by a hash test; recovery clock; health check reading Safi's own evidence. 253 tests in 72 suites; planted bugs P38 to P48 all caught. Deployed 4.1.0, eligible for Runs on Atlassian. Still not seen in a browser and MCP not connected from a real client, so held below 7 |
+| Technological Implementation | 9.5 | 6.9 (unchanged, capped) | 2026-11-14, independent review | An independent fresh-context review found no CRITICAL and two HIGH findings (a release race, client-supplied case ids); both fixed in 4.3.0 with tests and planted bugs P55 to P60 caught; 22 MEDIUM and LOW findings listed in REVIEW.md. Recovery clock now open to the approver and AP groups, fail closed. 264 tests. Still not seen in a browser, so held below 7 |
 | Design | 9.5 | 6.0 (was 5.8) | 2026-11-14 | Health tab: fail-closed sentence under every check that isn't OK, "Check by hand" where Forge can't see; Recovery tab with drafted texts. Both built from existing components; no screenshot review yet |
 | Potential Impact | 9.5 | 7.9 (was 7.8) | 2026-11-14 | Recovery clock covers the "money already left" case with IC3's own guidance quoted; DEVPOST.md states limitations plainly |
 | Innovation | 9.5 | 8.1 (was 7.9) | 2026-11-14 | is-safe-to-pay over MCP for other AI agents, ledgered; health that admits what it can't see. Not yet shown from an external client |
@@ -130,3 +130,4 @@ One point on one criterion is worth 2 percentage points of the total (each crite
 | 2026-11-14 | Decisions 2 to 6, root README, judge mode design | Tech 6.8 to 6.9, Design 5.3 to 5.4, Impact 7.3 to 7.7, Innovation 7.8 to 7.9, Presentation 1.3 to 2.8. Total 61% |
 | 2026-11-14 | Judge mode (seeding, setup, banner), VIDEO.md | Design 5.4 to 5.8, Impact 7.7 to 7.8, Presentation 2.8 to 4.0; Tech and Innovation unchanged. Total 65% |
 | 2026-11-14 | MCP tools, recovery clock, health check, DEVPOST.md | Design 5.8 to 6.0, Impact 7.8 to 7.9, Innovation 7.9 to 8.1, Presentation 4.0 to 4.5; Tech held at 6.9 until browser checks. Total 67% |
+| 2026-11-14 | Recovery-clock roles, independent review, R1 and R2 fixed | No score change: Tech held at 6.9 until browser checks; the fixes remove two reachable flaws a judge or reviewer could find. Total 67% |

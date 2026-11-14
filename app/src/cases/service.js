@@ -270,6 +270,10 @@ async function releaseCase(db, caseId, { now }) {
   const ownerType = c.owner_type;
   const ownerId = c.owner_id;
   await appendIntent(db, caseId, SAFI_ACTOR, 'RELEASE_CASE', { type: c.type }, { now });
+  // Claim the state first (review R1): a reject, or a second release, that lands between the checks above and
+  // the registry write loses here, before anything is verified. If a write below then fails, the case reads
+  // RELEASED with the payee still held (fail closed) and the intent row shows the unfinished release.
+  await setState(db, caseId, STATES.AWAITING_APPROVAL, STATES.RELEASED, now);
   if (c.type === CASE_TYPES.VENDOR_CONTACT_CHANGE) {
     // The requested contact becomes ACTIVE now, so its contact age starts now (cooling-off).
     // The prior contacts stay on file (rule 4: the prior contact is always notified).
@@ -292,7 +296,6 @@ async function releaseCase(db, caseId, { now }) {
       reason: 'Callback confirmed and two distinct approvals', evidenceRef: { accountVersionId: versionId, registryVersion: version }
     }, { now });
   }
-  await setState(db, caseId, STATES.AWAITING_APPROVAL, STATES.RELEASED, now);
   await liftHoldIfClear(db, { ownerType, ownerId, caseId, now, released: true });
   await appendLedger(db, caseId, { actor: SAFI_ACTOR, action: 'CASE_RELEASED', recordHash: await caseRecordHash(db, caseId) }, { now });
   return getCase(db, caseId);

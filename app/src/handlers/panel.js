@@ -46,6 +46,14 @@ async function namesFor(ids, lookupUser) {
 export function panelHandlers(db, deps) {
   const now = () => deps.now ?? Date.now();
   const issueKeyOf = (req) => req.context?.extension?.issue?.key;
+  // Review R2: a case action never trusts a case id from the client. The case is the one Safi holds for the
+  // work item this panel is open on; a different id in the payload is refused.
+  const boundCaseId = async (req) => {
+    const c = await getCaseByIssue(db, issueKeyOf(req));
+    if (!c) throw Object.assign(new Error('This work item has no Safi case. Nothing was changed.'), { code: 'NO_CASE_HERE' });
+    if (req.payload?.caseId && req.payload.caseId !== c.case_id) throw Object.assign(new Error('That case does not belong to this work item. Nothing was changed.'), { code: 'CASE_MISMATCH' });
+    return c.case_id;
+  };
   const isAdmin = async () => (deps.isJiraAdmin ? deps.isJiraAdmin().catch(() => false) : false);
   // Payment run panel (gate rows 10 to 12): the file check, the line table and one primary action.
   // A payment run is a work item Safi holds a record for; the work type or the label only creates that record.
@@ -160,19 +168,19 @@ export function panelHandlers(db, deps) {
       const verifier = req.payload?.verifierAccountId
         ? await resolveActor({ type: SOURCES.UI, accountId: req.payload.verifierAccountId }, deps.lookupUser)
         : actor;
-      return assignVerifier(db, req.payload.caseId, actor, verifier, { now: now(), reason: req.payload?.reason });
+      return assignVerifier(db, await boundCaseId(req), actor, verifier, { now: now(), reason: req.payload?.reason });
     },
     async approveFraudReview(req) {
       const actor = await caller(req, deps);
-      return approveFraudReview(db, req.payload.caseId, actor, req.payload, { now: now() });
+      return approveFraudReview(db, await boundCaseId(req), actor, req.payload, { now: now() });
     },
     async approve(req) {
       const actor = await caller(req, deps);
-      return approve(db, req.payload.caseId, actor, req.payload, { now: now() });
+      return approve(db, await boundCaseId(req), actor, req.payload, { now: now() });
     },
     async reject(req) {
       const actor = await caller(req, deps);
-      return reject(db, req.payload.caseId, actor, req.payload, { now: now() });
+      return reject(db, await boundCaseId(req), actor, req.payload, { now: now() });
     }
   };
 }

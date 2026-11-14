@@ -205,7 +205,7 @@ describe('panel resolver (UI-only, F40)', () => {
   test('callback through the resolvers: assigned on the panel, the cooling-off contact refused on the callback screen', async () => {
     const db = makeDb();
     const h = panelHandlers(db, { lookupUser, isJiraAdmin: async () => true, now: NOW });
-    const cb = callbackHandlers(db, { lookupUser, now: NOW });
+    const cb = callbackHandlers(db, { lookupUser, canBrowse: async () => true, now: NOW });
     await h.loadDemoData(ctx('u-ngozi'));
     const issue = jsmIssue('AP-7', 'Change supplier bank details', 'Vendor ID: V-1001\nIBAN: GB33 BUKB 2020 1555 5555 55');
     const { caseId } = await handleIssueCreated(db, { issue: { key: 'AP-7' } }, { getIssue: async () => issue, getChannel: async () => 'email', lookupUser, now: NOW });
@@ -245,7 +245,7 @@ describe('core path end to end through the resolvers (SPEC.md 2.2 steps 1 to 8)'
   test('request, hold, assign, callback, approve x2, release; every step ledgered and the chain intact', async () => {
     const db = makeDb();
     const h = panelHandlers(db, { lookupUser: look, isJiraAdmin: async () => true, now: NOW });
-    const cb = callbackHandlers(db, { lookupUser: look, now: NOW });
+    const cb = callbackHandlers(db, { lookupUser: look, canBrowse: async () => true, now: NOW });
     await h.loadDemoData(panel('u-ngozi', 'X-0'));
     const issue = jsmIssue('AP-7', 'Change supplier bank details', 'ignored for portal requests');
     const form = [{ fieldId: 'f1', label: 'Vendor ID', value: 'V-1001' }, { fieldId: 'f2', label: 'New account number', value: 'GB33 BUKB 2020 1555 5555 55' }];

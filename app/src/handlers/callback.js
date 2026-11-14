@@ -2,7 +2,7 @@
 // It is the only resolver that can reveal an on-file contact value, and only through
 // revealContactForCallback (assigned verifier, case HELD, selectable contact, ledgered first).
 // Also the Recovery tab for Jira admins and the configured approver and AP groups (SPEC.md 2.4).
-// deps: { lookupUser, isJiraAdmin, getUserGroups, groups, now }
+// deps: { lookupUser, canBrowse(issueKey) as the user, isJiraAdmin, getUserGroups, groups, now }
 import { resolveActor, SOURCES } from '../actor/resolve.js';
 import { getCase, getRoles, recordCallback, casesAwaitingCallbackBy, OUTCOMES } from '../cases/service.js';
 import { listContacts, getPayee, listVendors, verifiedAccounts, OWNER } from '../registry/repo.js';
@@ -31,6 +31,13 @@ export function callbackHandlers(db, deps) {
   const caller = async (req) => {
     const { accountId } = assertCallbackScreen(req.context);
     return resolveActor({ type: SOURCES.UI, accountId }, deps.lookupUser);
+  };
+  // Review R2: the callback screen takes a case id from the client, so check the person can see its work item.
+  const mayBrowse = async (caseId) => {
+    const c = await getCase(db, caseId);
+    if (!c) return;
+    const ok = deps.canBrowse ? await deps.canBrowse(c.issue_key).catch(() => false) : false;
+    if (ok !== true) throw Object.assign(new Error("You can't see this case's work item in Jira, so Safi won't show or record anything for it. Nothing was changed."), { code: 'NO_ISSUE_ACCESS' });
   };
   const access = () => ({ isJiraAdmin: deps.isJiraAdmin, getUserGroups: deps.getUserGroups, groups: deps.groups ?? CONFIG.groups });
   return {
@@ -66,6 +73,7 @@ export function callbackHandlers(db, deps) {
     // One case: masked contacts only. Values are fetched one at a time with revealContact.
     async getCallbackScreen(req) {
       const actor = await caller(req);
+      await mayBrowse(req.payload?.caseId);
       const c = await getCase(db, req.payload?.caseId);
       if (!c) return { case: null };
       const roles = await getRoles(db, c);
@@ -80,10 +88,12 @@ export function callbackHandlers(db, deps) {
     },
     async revealContact(req) {
       const actor = await caller(req);
+      await mayBrowse(req.payload?.caseId);
       return revealContactForCallback(db, { context: req.context, actor, caseId: req.payload?.caseId, contactId: req.payload?.contactId, now: now() });
     },
     async recordCallback(req) {
       const actor = await caller(req);
+      await mayBrowse(req.payload?.caseId);
       return recordCallback(db, req.payload.caseId, actor, req.payload, { now: now() });
     },
     // Judge mode banner and the link to set up the judge demo (SPEC.md 16).

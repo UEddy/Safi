@@ -85,4 +85,5 @@ Scopes: `read:jira-work`, `write:jira-work`, `read:jira-user`, `read:servicedesk
 | [JUDGES.md](JUDGES.md) | Judge guide and incident runbook |
 | [RESEARCH.md](RESEARCH.md) | Evidence behind the product decisions |
 | [DEVPOST.md](DEVPOST.md) | Devpost submission draft |
+| [REVIEW.md](REVIEW.md) | Independent code review and the status of each finding |
 | [SECURITY.md](SECURITY.md) | Dependency advisories |
