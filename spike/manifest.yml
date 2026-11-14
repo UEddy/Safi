@@ -86,6 +86,7 @@ resources:
 permissions:
   scopes:
     - read:jira-work
+    - read:chat:rovo
 
 app:
   runtime:

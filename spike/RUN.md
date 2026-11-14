@@ -15,7 +15,7 @@ Throwaway Forge app that proves the Preview modules before the real build. **Not
 | `sql` (`engine: mysql`) + `migrationRunner` | `main` | One table `spike_events`; migrations run hourly and on demand | https://developer.atlassian.com/platform/forge/storage-reference/sql-tutorial/ |
 | `scheduledTrigger` (`interval: hour`) | `spike-migrations` | Runs the migration | https://developer.atlassian.com/platform/forge/manifest-reference/modules/scheduled-trigger/ |
 
-Runtime `nodejs24.x` (listed as recommended in the manifest reference). Scope: `read:jira-work` only (the validator reads the work item summary). Whether Forge SQL needs an extra scope is UNVERIFIED; `forge lint` will say.
+Runtime `nodejs24.x` (listed as recommended in the manifest reference). Scopes: `read:jira-work` (the validator reads the work item summary) and, from version 3.0.0, `read:chat:rovo` (so the MCP tool test runs with the scope present; see SPEC.md section 6.3). Forge SQL needs no extra scope (`forge lint` clean).
 
 Dependencies are pinned: `@forge/api` 8.5.0, `@forge/bridge` 7.3.0, `@forge/react` 12.5.0, `@forge/resolver` 2.0.2, `@forge/sql` 4.0.10, `react` 18.3.1.
 
@@ -48,6 +48,7 @@ Dependencies are pinned: `@forge/api` 8.5.0, `@forge/bridge` 7.3.0, `@forge/reac
 | `forge eligibility` | **Eligible for Runs on Atlassian** for `safi-spike` (version 2.0.0, `development`). No Forge SQL note shown |
 | `forge uninstall` (clearside-spike) | `forge uninstall --app-id-override 4415decf-804c-45cb-b50e-2a1b3e907039 -s one-atlas-huex.atlassian.net -p jira -e development`: **uninstalled**; `forge install list` for it shows no installations. The app registration still exists until it is deleted in the developer console |
 | Rename to Safi, redeploy | All display names and messages renamed from Clearside to Safi. `forge lint` clean. `forge deploy --verbose` deployed **2.1.0** to `development`, still eligible for Runs on Atlassian. `forge install list`: installed in Jira on one-atlas-huex.atlassian.net, **Up-to-date** |
+| Add `read:chat:rovo` (third session) | `forge lint` asked for one approval: "major version upgrade ... Change due to scope modification" (`MAJOR_VERSION_RULE`). `forge deploy --verbose -e development --non-interactive --approve MAJOR_VERSION_RULE` deployed **3.0.0** to `development`. `forge install --upgrade --site one-atlas-huex.atlassian.net --product jira --environment development --confirm-scopes --non-interactive` listed the added scope `read:chat:rovo` and printed "Upgrade complete!". No separate admin approval was needed: the CLI upgrade (run with the FORGE_EMAIL account) applied the major version directly, with no step in the site's Manage apps screen. `forge install list`: version **3**, **Up-to-date**. `forge eligibility`: 3.0.0 eligible for Runs on Atlassian |
 
 ## To repeat elsewhere (WSL)
 
@@ -67,7 +68,7 @@ forge eligibility
 - [x] **Agent visible in Rovo Chat:** open Rovo Chat, open the agent list, find "Safi spike agent".
 - [x] **Action invoked:** ask "What is the spike status?". The reply includes a row count. `forge logs` shows `get-spike-status-fn` ran. Note where the invoking user's accountId appears: `invokedBy` in the reply should be your accountId, not `unknown`. This answers the open question about context shape for the actor engine.
 - [ ] **Skill listed:** the agent's configuration in Studio shows `spike-status-check`. Ask a question that should route through the skill and check the logs.
-- [ ] **Validator addable to a company-managed workflow:** in a company-managed Jira project, edit the workflow, add a validator to a transition, pick "Safi spike hold validator", publish.
+- [x] **Validator addable to a company-managed workflow:** in a company-managed Jira project, edit the workflow, add a validator to a transition, pick "Safi spike hold validator", publish.
 - [ ] **Validator blocks a transition:** create a work item with `[HOLD]` in the summary, try the transition: blocked with "Safi spike: blocked because the summary contains [HOLD]." Remove `[HOLD]`: the transition succeeds.
 - [x] **SQL write and read:** open the work item, expand "Safi spike" panel, press "Write a SQL row". The row count goes up and "Latest" shows the work item key. Reload: the count persists.
 - [ ] **MCP tool listed:** Rovo Studio custom agent > Connected apps > Safi spike shows `get-spike-status`. Optional external client: Admin > Apps > Sites > Connected apps > Safi spike > Tools on, then `claude mcp add --transport http safi-spike https://mcp.atlassian.com/forge/<appId>` and `/mcp` to sign in.
@@ -77,7 +78,7 @@ Result notes. Browser test by Eddy on 2026-11-14, on a phone browser in desktop 
 
 - Forge panels do not render in the Jira native mobile app; use a desktop browser (or a phone browser in desktop mode). Added to the JUDGES.md plan in SPEC.md section 10.
 - The Rovo Chat header kept the old agent name after the rename; the agent selector shows the new one. Expect the same cache effect after any rename before the demo.
-- Still pending: validator (addable and blocks), skill listing, MCP tool.
+- Still pending: validator blocks a transition (Eddy's PC test), skill listing, MCP tool (now with `read:chat:rovo` present, safi-spike 3.0.0).
 
 
 | Check | Pass / fail | Notes |
@@ -85,9 +86,9 @@ Result notes. Browser test by Eddy on 2026-11-14, on a phone browser in desktop 
 | Agent visible | **PASS** (2026-11-14) | "Safi spike agent" in the Rovo Chat agent selector, and its action ran. The chat header still showed the old name "Clearside spike agent" (cached from before the rename) |
 | Action invoked (+ where accountId appears) | **PASS** (2026-11-14) | The action reported the invoking user as Eddy Hamez with his accountId, not `unknown`. So the action context carries the invoking user's accountId, as the actor engine assumes |
 | Skill listed | Pending | |
-| Validator addable | Pending | |
-| Validator blocks | Pending | |
+| Validator addable | **PASS** (2026-11-14) | "Safi spike hold validator" (function validator) added to the Start Planning transition (To Do to Planning) of the MC workflow in the new workflow editor, with only `read:jira-work` granted |
+| Validator blocks | Pending (Eddy's PC test) | |
 | SQL write / read | **PASS** (2026-11-14) | Issue panel rendered on MC-8. "Write a SQL row" wrote row #1 and the panel read it back. The agent then reported 1 event on MC-8 created by Eddy, so the panel and the agent's action read the same Forge SQL data |
-| MCP tool listed | Pending | |
+| MCP tool listed | Pending (Eddy's PC test, on 3.0.0 with `read:chat:rovo`) | |
 | Eligibility | Pass (CLI) | `forge eligibility`: eligible for Runs on Atlassian, version 2.0.0 in development; `forge deploy` reported 2.1.0 eligible too. Confirm nothing changes after the remaining checks |
 | Upload host | Recorded | `deployment-artifacts-914424261525-us-west-2.s3.us-west-2.amazonaws.com` |
