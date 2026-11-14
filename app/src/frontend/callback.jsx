@@ -8,6 +8,7 @@ import ForgeReconciler, {
   TabPanel, Tabs, Text, TextArea, Textfield, xcss
 } from '@forge/react';
 import { invoke, router } from '@forge/bridge';
+import { Recovery } from './recovery.jsx';
 
 const call = async (name, payload) => {
   const r = await invoke(name, payload);
@@ -154,6 +155,25 @@ const Registry = () => {
   );
 };
 
+// Recovery tab: Jira admins and the configured approver and AP groups. Everyone else sees why not.
+const RecoveryTab = () => {
+  const [r, setR] = useState(null);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const load = () => call('getRecoveries').then(setR).catch((e) => setError(e.message));
+  useEffect(() => { load(); }, []);
+  const act = (name, payload) => call(name, payload).then(() => { setNotice(null); return load(); }).catch((e) => setNotice(e.message));
+  if (error) return <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>;
+  if (!r) return <Loading what="recoveries" />;
+  if (!r.allowed) return <SectionMessage appearance="information" title="Recovery clock"><Text>{r.message}</Text></SectionMessage>;
+  return (
+    <Stack space="space.150">
+      {notice && <SectionMessage appearance="warning"><Text>{notice}</Text></SectionMessage>}
+      <Recovery recoveries={r.recoveries} act={act} />
+    </Stack>
+  );
+};
+
 const DemoBar = () => {
   const [d, setD] = useState(null);
   useEffect(() => { call('getDemoState').then(setD).catch(() => setD(null)); }, []);
@@ -184,9 +204,11 @@ const App = () => (
       <TabList>
         <Tab>My callbacks</Tab>
         <Tab>Registry</Tab>
+        <Tab>Recovery</Tab>
       </TabList>
       <TabPanel><Box xcss={pad}><MyCallbacks /></Box></TabPanel>
       <TabPanel><Box xcss={pad}><Registry /></Box></TabPanel>
+      <TabPanel><Box xcss={pad}><RecoveryTab /></Box></TabPanel>
     </Tabs>
   </Stack>
 );

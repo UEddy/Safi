@@ -34,6 +34,7 @@ export function adminHandlers(db, deps) {
     if (!(await deps.isJiraAdmin())) throw fail('NOT_ADMIN', 'Only Jira administrators can use the Safi admin page.');
     return actor;
   };
+  const recoveryDeps = () => ({ isJiraAdmin: deps.isJiraAdmin, getUserGroups: deps.getUserGroups, groups: deps.groups ?? CONFIG.groups });
   const opts = (extra = {}) => ({ now: now(), isAdmin: true, ...extra });
   const creatorOf = async (issueKey) => (deps.getRunFile ? (await deps.getRunFile(issueKey).catch(() => null))?.creatorAccountId ?? null : null);
   const name = async (id) => (id ? (await deps.lookupUser(id).catch(() => null))?.displayName ?? 'someone' : null);
@@ -97,8 +98,8 @@ export function adminHandlers(db, deps) {
         validatorLastSeen: await json('validator_last_seen'), agentLastSeen: await json('agent_last_seen'), demo: await demoModeState(db)
       });
     },
-    async startRecovery(req) { return startRecovery(db, await admin(req), req.payload ?? {}, { now: now() }); },
-    async markRecoveryStep(req) { return markRecoveryStep(db, await admin(req), req.payload?.id, req.payload?.step, { note: req.payload?.note, now: now() }); },
+    async startRecovery(req) { return startRecovery(db, await admin(req), req.payload ?? {}, { now: now(), access: recoveryDeps() }); },
+    async markRecoveryStep(req) { return markRecoveryStep(db, await admin(req), req.payload?.id, req.payload?.step, { note: req.payload?.note, now: now(), access: recoveryDeps() }); },
     async listProjects(req) {
       await admin(req);
       return deps.listProjects ? deps.listProjects() : [];

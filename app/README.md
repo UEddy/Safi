@@ -201,3 +201,10 @@ If you only have three users: steps 1 to 3 still show the separation of duties; 
 3. Before any payment run has moved and before Safi Analyst has answered, the validator and Rovo rows show **Check by hand** with the instructions. After Check 12 and Check 6, press **Check again**: both show **OK** with "last ran" and "last answered" times.
 4. Engage the release freeze (Check 13). Press **Check again**: Release freeze shows **Refusing** with "Nothing can be approved, released or paid; is_safe_to_pay answers DO_NOT_PAY." Lift it with two admins afterwards.
 5. Switch Jira to dark theme: lozenges and text stay readable.
+
+### Check 22: who may start a recovery clock (version 4.2.0)
+1. As a Jira admin, open the Safi page (Apps, Safi), tab **Recovery**. Expect the start form and the recoveries from Check 20.
+2. As a non-admin Jira user, open the same tab. Until admin settings set the approver and AP groups, expect "Only Jira admins and members of the approver or accounts payable groups set in Safi can start or work a recovery clock. Nothing was changed." and no list.
+3. As a portal customer, the Safi page isn't available; nothing to check.
+4. Live check of the group lookup: once groups can be set, add a test user to the AP group, reload, and expect the form. Record what `/rest/api/3/user/groups` returns for a deleted account (UNVERIFIED until then).
+

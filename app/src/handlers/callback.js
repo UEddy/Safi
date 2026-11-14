@@ -1,7 +1,8 @@
 // Safi global page resolver (jira:globalPage safi-callback-screen). Tabs: My callbacks and Registry.
 // It is the only resolver that can reveal an on-file contact value, and only through
 // revealContactForCallback (assigned verifier, case HELD, selectable contact, ledgered first).
-// deps: { lookupUser, now }
+// Also the Recovery tab for Jira admins and the configured approver and AP groups (SPEC.md 2.4).
+// deps: { lookupUser, isJiraAdmin, getUserGroups, groups, now }
 import { resolveActor, SOURCES } from '../actor/resolve.js';
 import { getCase, getRoles, recordCallback, casesAwaitingCallbackBy, OUTCOMES } from '../cases/service.js';
 import { listContacts, getPayee, listVendors, verifiedAccounts, OWNER } from '../registry/repo.js';
@@ -11,6 +12,7 @@ import { formatWhen } from '../cases/view.js';
 import { CONFIG, DAY_MS } from '../config.js';
 import { getControl } from '../controls/store.js';
 import { demoModeState } from '../registry/demo.js';
+import { recoveryAccess, startRecovery, markRecoveryStep, listRecoveries } from '../recovery/service.js';
 
 // The guided script (SPEC.md 2.2 step 4). Asking for the current account's last four digits before
 // anything is revealed follows the Bitdefender template cited in THREAT-MODEL.md A8.
@@ -30,7 +32,25 @@ export function callbackHandlers(db, deps) {
     const { accountId } = assertCallbackScreen(req.context);
     return resolveActor({ type: SOURCES.UI, accountId }, deps.lookupUser);
   };
+  const access = () => ({ isJiraAdmin: deps.isJiraAdmin, getUserGroups: deps.getUserGroups, groups: deps.groups ?? CONFIG.groups });
   return {
+    // Recovery tab: only people allowed to work a recovery see the list (amounts, last four digits).
+    async getRecoveries(req) {
+      const actor = await caller(req);
+      try {
+        await recoveryAccess(db, actor, access(), { now: now() });
+      } catch (e) {
+        if (['NOT_RECOVERY_ROLE', 'GROUP_LOOKUP_FAILED', 'NOT_HUMAN', 'AGENT_CANNOT_ACT'].includes(e.code)) return { allowed: false, message: e.message, recoveries: [] };
+        throw e;
+      }
+      return { allowed: true, message: null, recoveries: await listRecoveries(db, now()) };
+    },
+    async startRecovery(req) {
+      return startRecovery(db, await caller(req), req.payload ?? {}, { now: now(), access: access() });
+    },
+    async markRecoveryStep(req) {
+      return markRecoveryStep(db, await caller(req), req.payload?.id, req.payload?.step, { note: req.payload?.note, now: now(), access: access() });
+    },
     // Cases waiting for this person's callback (empty for anyone who isn't an assigned verifier).
     async listMyCallbacks(req) {
       const actor = await caller(req);

@@ -14,6 +14,15 @@ export async function lookupUser(accountId) {
   return { accountType: u.accountType, appType: u.appType ?? null, displayName: u.displayName ?? null };
 }
 
+// Groups one account belongs to (SPEC.md 4.2): GET /rest/api/3/user/groups, scope read:jira-user.
+// Throws on any non-2xx or unreadable body, so callers fail closed. Never lists a group's members.
+export async function getUserGroups(accountId) {
+  const res = await api.asApp().requestJira(route`/rest/api/3/user/groups?accountId=${accountId}`);
+  const body = await json(res, 'Group lookup');
+  if (!Array.isArray(body)) throw new Error('Group lookup returned an unreadable body');
+  return body.map((g) => g?.name).filter((n) => typeof n === 'string');
+}
+
 // Admin page check: does the calling user hold the global ADMINISTER permission?
 export async function isJiraAdmin() {
   const res = await api.asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`);
