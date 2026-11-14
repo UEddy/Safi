@@ -279,6 +279,90 @@ Re-score against Clearside Guard:
 
 ---
 
+## 8b. Excursion Desk validation v2 (corrected user model)
+
+Corrected model: reporters (clinics, trial sites, pharmacies, couriers) never get Jira. They send reports by email or through the JSM portal as free, unlicensed customers. Only the 2 or 3 deciders at the receiving organization hold JSM agent seats.
+
+### 8b.0 Licensing check
+
+| Claim | Finding | Source |
+|---|---|---|
+| Free plan: up to 3 agents | **Confirmed**: "Free forever for 3 agents", $0. VERIFIED. | https://www.atlassian.com/software/jira/service-management/pricing |
+| Customers are free and unlimited | **Confirmed**: "Customers are free and don't require a Service Collection license. Anyone can create a service request", and "A customer is anyone who creates requests through the customer portal or by email." VERIFIED. | same |
+| Email and portal intake on Free | **Confirmed**: the Free plan includes "Multi-channel support, including customer portal, email, and chat". VERIFIED. | same |
+| **New constraint: Rovo on Free** | Rovo Agents, search and chat are listed under **Standard** ("Everything from Free plus: Rovo Agents, search and chat"), $21.50 per agent per month. So a receiver on the Free plan gets the forms, queues and the app's code gates, **but not the Rovo agent**. Three Standard seats cost about $64.50 a month (my arithmetic). Judges' demo sites have Rovo (C6), so the demo is unaffected. This applies to Clearside Guard too. VERIFIED. | same |
+| Forge apps install on Free plan sites | Not checked in this pass. UNVERIFIED. | n/a |
+
+The model holds: a receiving organization can run excursion intake with 3 free seats and unlimited outside reporters. The agent part needs Standard.
+
+### 8b.1 Who rules on excursion reports from outside reporters today
+
+| Receiving organization | How reports arrive (evidence) | Who decides (evidence) | Source |
+|---|---|---|---|
+| **Sponsors / clinical supply teams** (incl. CDMO-run clinical supply) | Patheon's guide for clinical supply: "Ask the site to email a copy of the temperature reading". UCL CTC receives a "Notification of Temperature Excursion" form at `excursions@ctc.ucl.ac.uk` or by fax. University of Iowa IDS uses its own standardized excursion form. VERIFIED. | Patheon: hold until a "'fit'/'not fit-for-use' statement has been obtained from the manufacturer", then "Advise the site if the drug is fit for use". Iowa: "quarantine IP until written approval is received from the sponsor". VERIFIED. | https://www.patheon.com/content/dam/temp_patheon/library/resources/ebook/eb-managing-temperature-excursions-key-pointers.pdf ; UCL procedure (section 8.1) ; https://www.healthcare.uiowa.edu/marcom/uihc/pharmacy/RES-NP002_INVESTIGATIONAL_PRODUCT_TEMPERATURE_MONITORING_ACTIONS.pdf |
+| Clinical supply roles at CDMOs | PCI's Senior Clinical Supply Manager role works with depot strategy and logistics documentation (VERIFIED). That it includes "adjudicating temperature excursions when requested by the client" is from a search snippet (VERIFY-PAGE). A "Clinical Supply Operations Specialist" role reviews site excursion reports and tells trial teams and CROs whether product is acceptable (snippet; the page did not load). | Clinical supply + QA | https://xtalks.com/job/sr-manager-clinical-supply-4/ ; https://xtalks.com/job/clinical-supply-operations-specialist/ |
+| **Public immunization programs** (not in your list, but the clearest receiver found) | Philadelphia: "You must submit this completed form within 48 hours of the excursion. Please email a completed digital copy of this form to tempcheck@phila.gov OR fax". Oregon: "Documenting and reporting excursions to OIP". VERIFIED. | The provider calls the manufacturers; the program collects the form and the manufacturer's instructions. Oregon: "Determining vaccine viability, in consultation with manufacturers". VERIFIED. | https://vaccines.phila.gov/wp-content/uploads/2024/08/Routine-Immunization-Excursion-Response-Form-01.18.23-1.pdf ; https://www.oregon.gov/oha/PH/PREVENTIONWELLNESS/VACCINESIMMUNIZATION/IMMUNIZATIONPROVIDERRESOURCES/Documents/VFCTempExcursGuide.pdf |
+| **Manufacturers** (medical information / quality) | Pharmacies contact the manufacturer; Pharmacy Times describes a manufacturer clinical specialist answering for each affected product (VERIFIED). Oregon lists a Merck inquiry form and manufacturer stability calculators (snippet). | Manufacturer, from its stability data | https://www.pharmacytimes.com/view/high-value-medications-preserving-value-after-a-frosty-flounder ; Oregon guide above |
+| **Specialty distributors / 3PLs** | No intake channel found. Oregon says in-transit excursions go to "the shipping party", for example McKesson (VERIFIED). A pharma 3PL QA Manager role "lead[s] the Quality Management System (QMS)" and monitors excursions (snippet; page did not load). A GDP deviation coordinator role uses "Veeva QMS" (snippet). | The distributor's QA / Responsible Person (GDP 2.2, section 8.3) | https://jobs.weekday.works/quality-assurance-manager-at-a-b-enterprises-wkdyygumig ; https://www.jobs.ch/en/vacancies/detail/5167b21c-8e8d-4c46-b804-e15b49920854/ |
+| **Cell and gene therapy logistics** | Covered by dedicated orchestration platforms (Vineti, TrakCel OCELLOS, Title21) with "multi-party exception management" (snippets). | Not found | https://pharmaceuticalcommerce.com/view/cryroport-and-vineti-partner-to-orchestrate-cgt-processes ; https://www.rfp.wiki/vendors/trakcel (UNVERIFIED) |
+| Biotech clinical supply teams **without** IRT excursion modules | No direct source found. IRT vendors sell excursion modules (Suvoda, section 8.1), so a team without IRT is plausible for early-phase or small studies, but unproven. | Sponsor QA | UNVERIFIED |
+
+The best-evidenced receivers are **sponsors / clinical supply teams** and **public immunization programs**. Both receive excursion reports today by **email, fax and PDF forms**, and a named human decides using the manufacturer's data. That is a JSM-shaped intake problem.
+
+### 8b.2 Evidence that these organizations use Atlassian
+
+| Evidence | What it shows | Source |
+|---|---|---|
+| **Roche** (Team Europe session) | "60,000 users across disconnected Atlassian instances" consolidated into one Cloud Enterprise platform "spanning medical device development, digital medicine, and pharma R&D", and they "maintained GxP compliance throughout". VERIFIED. | https://events.atlassian.com/teameurope/session/4405790/how-one-pharma-giant-cracked-the-code-on-cloud-enterprise |
+| **Ginkgo Bioworks** (Atlassian customer story) | Replaced "their existing ticketing system and unruly spreadsheets with Jira Service Management"; teams from "environmental, health, and safety (EHS); lab operations" asked for JSM; Confluence with "Comala Document Management plugin for compliance". VERIFIED. | https://www.atlassian.com/customers/ginkgo-bioworks |
+| Atlassian GxP page | "Atlassian's Cloud offers administrative, physical, and technical controls that assist life sciences customers"; ERES requirements partly met through ISO/IEC 27001 and 27018. VERIFIED. | https://www.atlassian.com/trust/compliance/resources/gxp |
+| Other life sciences deployments | Biogen on JSM (mirror site), a life sciences org with 300+ JSM agents (Arctiq), a Danish antibody biotech on Jira under GxP (Eficode), Kindeva on JSM (Praecipio). Search snippets only. | https://valuerepo.onrender.com/stories/biogen-brings-cross-team-delivery-onto-atlassian/ ; https://arctiq.com/customer-stories/leading-life-sciences-organization-achieves-worldwide-buy-in-with-arctiq ; https://www.eficode.com/blog/implementing-agile-ways-of-working-in-a-gxp-regulated-environment (UNVERIFIED) |
+| Job posts for clinical supply, 3PL or GDP QA that mention Jira or JSM | **None found** in two searches. The one tool named was Veeva QMS (snippet). | search result sets in 8b.1 |
+| Conference talks on excursions in Jira | **None found**. The Roche talk is about the platform, not excursions. | n/a |
+
+Big life sciences companies run Atlassian at scale, including JSM in lab operations. I found **no evidence that the specific function that rules on excursions** (clinical supply, QA, Responsible Person) runs that work in JSM. Where a tool is named, it is Veeva QMS, IRT or a CGT orchestration platform.
+
+### 8b.3 Part 11 / Annex 11 controls the app can show
+
+Pitch wording: "Part 11-ready controls; validation is the customer's responsibility." Atlassian's GxP page says it fulfils many ERES requirements as a cloud provider (VERIFIED, https://www.atlassian.com/trust/compliance/resources/gxp). The sentences "this shared responsibility model does not remove the accountability and risk from customers" and that customers are "fully responsible for all software-validation activities" appear only in search snippets of the old `gxp/gxp-guidance` URL, which now redirects to the main GxP page (VERIFY-PAGE). The app must not claim compliance.
+
+Regulation text, VERIFIED from https://www.law.cornell.edu/cfr/text/21/11.10 , https://www.law.cornell.edu/cfr/text/21/11.50 , https://www.law.cornell.edu/cfr/text/21/11.70 , https://www.law.cornell.edu/cfr/text/21/11.200 and EU GMP Annex 11 (https://health.ec.europa.eu/system/files/2016-11/annex11_01-2011_en_0.pdf).
+
+| Control | Requirement (quoted or summarized) | Feasible in Forge? | How |
+|---|---|---|---|
+| Audit trail, 11.10(e); Annex 11 section 9 | "secure, computer-generated, time-stamped audit trails" of entries that create, modify or delete records; "Record changes shall not obscure previously recorded information"; Annex 11 adds that "the reason should be documented" for changes or deletions of GMP-relevant data | **Yes, with limits** | Forge SQL table written only by insert (no update or delete code path), one row per change: server timestamp, accountId from the resolver context, field, original value, new value, reason (required). Each row stores the hash of the previous row, so edits or gaps are detectable. Limits: the developer could ship code that deletes rows, and whether app data survives uninstall for the retention period was not checked (UNVERIFIED). |
+| Copies for inspection, 11.10(b) | "accurate and complete copies of records in both human readable and electronic form" | Yes | CSV export plus a printable record view with the audit trail and signatures |
+| Operational sequencing, 11.10(f) | "operational system checks to enforce permitted sequencing of steps" | Yes | `jira:workflowValidator` blocks release without assessment and signature (C12) |
+| Authority checks, 11.10(g) | only authorized individuals can "electronically sign a record" | Yes | Signer must be in an admin-configured group; checked server-side before the signature row is written |
+| Signature manifestation, 11.50 | Printed name of the signer, "The date and time when the signature was executed", and "The meaning (such as review, approval, responsibility, or authorship)", shown in any human-readable form | **Yes** | Store display name at signing time, server timestamp and a required meaning (Reviewed, Approved for release, Rejected). Show them on the panel and in exports. |
+| Signature/record linking, 11.70; Annex 11 section 14 | signatures "cannot be excised, copied, or otherwise transferred to falsify an electronic record"; Annex 11: "permanently linked to their respective record" and "include the time and date" | **Yes** | The signature row holds the record id and a SHA-256 hash of the record content at signing. If the record changes later, the panel shows "signature does not match current record". |
+| Re-authentication at signing, 11.200(a)(1) | "at least two distinct identification components such as an identification code and password"; each non-continuous signing uses all components | **Not natively.** I found no Forge API that makes the user re-enter Atlassian credentials (search found nothing; UNVERIFIED that none exists). | Options: (a) an app-managed signing PIN, stored salted and hashed, as the second component next to the Atlassian session. Feasible, but the app then manages a credential, and whether it satisfies 11.200 is the customer's validation decision. (b) An external IdP step-up, which adds egress and breaks Runs on Atlassian. Show (a) and label it as a design choice the customer must validate. |
+| No agent signing | 11.200(a)(2) signatures "used only by their genuine owners" | **Yes, by construction** | The signing resolver is called only from the UI. No Rovo action or MCP tool can sign. The agent can draft the assessment, but the record shows it as "Drafted by agent". |
+| QP / RP release, Annex 11 section 14 | e-signatures should allow only Qualified Persons to certify release (snippet of the same PDF; the downloaded text confirms section 14's linking and time/date points) | Yes | Release meaning restricted to the configured RP/QP group |
+| System validation, 11.10(a) | "Validation of systems" | **Customer's job** | Ship requirements and test scripts as a validation starter pack; do not claim validation |
+
+### 8b.4 Re-score with the corrected model
+
+| Criterion | Clearside Guard | Excursion Desk v1 | Excursion Desk v2 | What changed |
+|---|---|---|---|---|
+| Technological Implementation | 4 | 4 | 4 | Same: gate, storage, agent, plus CSV and MKT math and signature controls |
+| Design (complete product) | 5 | 3 | 4 | Portal and email intake for outside reporters makes a complete loop; the re-auth gap and the build size keep it below Clearside |
+| Potential Impact | 5 | 3 | 4 | Real receivers now take reports by email, fax and PDF forms (Patheon, UCL, Iowa, Philadelphia), and only 2 or 3 seats are needed. Still no evidence that the deciding function uses JSM |
+| Innovation | 3 | 4 | 4 | Lane still open |
+| Presentation | 5 | 3 | 3 | MKT, dispositions and Part 11 caveats still take time to explain in under 5 minutes |
+| **Total /25** | **22** | **17** | **19** | |
+| Gate theme | 5 | 5 | 5 | Quarantine and release gate |
+| Attribution theme | 5 | 5 | 5 | Per-step signer, meaning and agent-drafted labels |
+
+**Does the corrected model change the ranking? No.** It closes the biggest v1 gap: reporters don't need Jira, and real receivers already take reports by email, fax and forms. That lifts Excursion Desk from 17 to 19. It still trails Clearside Guard at 22 for three reasons:
+1. No evidence that the people who decide (clinical supply, QA, Responsible Person) run this work in JSM. Where a tool is named, it is Veeva QMS, IRT or a CGT platform.
+2. Per-signing re-authentication (11.200) has no native Forge path, so the most-asked Part 11 question gets a "partly" answer on camera.
+3. Presentation stays harder.
+
+The corrected model also helps Clearside: suppliers and employees can report bank changes by portal or email as free customers, with only AP deciders licensed, which matches how Atlassian's own AP desk works (section 7). Recommendation unchanged: **build Clearside Guard**; Excursion Desk stays the backup.
+
+---
+
 ## 9. Open questions
 
 Ask Atlassian (Developer Community, tag codegeist-2026):
