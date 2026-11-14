@@ -10,7 +10,7 @@ export const HASHED_FIELDS = Object.freeze([
   'action', 'field', 'old_value', 'new_value', 'reason', 'evidence_ref', 'meaning', 'record_hash', 'prev_hash'
 ]);
 
-const HUMAN_KINDS = new Set([KINDS.HUMAN, KINDS.AGENT_FOR]);
+const HUMAN_KINDS = new Set([KINDS.HUMAN, KINDS.AGENT_FOR, KINDS.DEMO_PERSON]);
 
 export function normalizeRow(row) {
   const out = {};

@@ -5,7 +5,8 @@ export const KINDS = Object.freeze({
   AGENT_FOR: 'AGENT_FOR',
   EXTERNAL_CUSTOMER: 'EXTERNAL_CUSTOMER',
   SYSTEM: 'SYSTEM',
-  UNKNOWN: 'UNKNOWN'
+  UNKNOWN: 'UNKNOWN',
+  DEMO_PERSON: 'DEMO_PERSON' // judge-mode sample person; only src/actor/demoPeople.js issues one
 });
 
 export const SOURCES = Object.freeze({
@@ -76,7 +77,7 @@ export async function resolveActor(source, lookupUser) {
 
 // The accountable human for SoD (R1): AGENT_FOR(X) counts as X.
 export const accountableHuman = (a) =>
-  a && (a.kind === KINDS.HUMAN || a.kind === KINDS.AGENT_FOR || a.kind === KINDS.EXTERNAL_CUSTOMER) ? a.humanAccountId : null;
+  a && (a.kind === KINDS.HUMAN || a.kind === KINDS.AGENT_FOR || a.kind === KINDS.EXTERNAL_CUSTOMER || a.kind === KINDS.DEMO_PERSON) ? a.humanAccountId : null;
 
 export function describeActor(a, agentName = 'Safi Analyst') {
   if (!a) return 'unknown actor';
@@ -86,5 +87,6 @@ export function describeActor(a, agentName = 'Safi Analyst') {
   if (a.kind === KINDS.SYSTEM) return a.displayName ?? 'Safi';
   if (a.kind === KINDS.EXTERNAL_CUSTOMER) return `${who} (customer)`;
   if (a.kind === KINDS.UNKNOWN) return 'unknown actor';
+  if (a.kind === KINDS.DEMO_PERSON) return a.displayName ?? 'demo person';
   return who;
 }

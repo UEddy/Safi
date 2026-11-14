@@ -92,6 +92,7 @@ export function actorBadge(row) {
   if (row.actor_kind === KINDS.AGENT_FOR) return { badge: 'Agent for person', appearance: 'new' };
   if (row.actor_kind === KINDS.AGENT) return { badge: 'Agent', appearance: 'new' };
   if (row.actor_kind === KINDS.HUMAN) return { badge: 'Person', appearance: 'default' };
+  if (row.actor_kind === KINDS.DEMO_PERSON) return { badge: 'Demo person', appearance: 'new' };
   if (row.actor_kind === KINDS.EXTERNAL_CUSTOMER) return { badge: 'Customer', appearance: 'default' };
   return { badge: 'Unknown', appearance: 'removed' };
 }

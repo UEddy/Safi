@@ -173,8 +173,8 @@ describe('panel resolver (UI-only, F40)', () => {
     const db = makeDb();
     const h = panelHandlers(db, { lookupUser, isJiraAdmin: async () => true, now: NOW });
     const demo = await h.loadDemoData(ctx('u-ngozi'));
-    assert.equal(demo.created.length, 4);
-    assert.equal((await h.loadDemoData(ctx('u-ngozi'))).skipped, 4);
+    assert.equal(demo.created.length, 6);
+    assert.equal((await h.loadDemoData(ctx("u-ngozi"))).skipped, 6);
     const issue = jsmIssue('AP-7', 'Change supplier bank details', 'Vendor ID: V-1001\nIBAN: GB33 BUKB 2020 1555 5555 55');
     await handleIssueCreated(db, { issue: { key: 'AP-7' } }, { getIssue: async () => issue, getChannel: async () => 'email', lookupUser, now: NOW });
     const p = await h.getPanel(ctx('u-ngozi'));

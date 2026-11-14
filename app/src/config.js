@@ -6,6 +6,8 @@ export const CONFIG = Object.freeze({
   firstPaymentWatchDays: 30, // SPEC.md 2.2 step 11
   recoveryClockHours: 72, // SPEC.md 2.4
   agentName: 'Safi Analyst',
+  // Judge mode banner, Eddy's wording (2026-11-14). Shown on every Safi surface while demo mode is on.
+  demoBanner: "Demo mode. These cases and people are sample data. Safi's rules run exactly as they would for real. Demo mode switches off for good after your first real import.",
   paymentRun: Object.freeze({
     issueTypeName: 'Payment run',
     statuses: Object.freeze({ draft: 'Draft', approved: 'Approved', released: 'Released' })

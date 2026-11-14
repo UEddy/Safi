@@ -1,5 +1,6 @@
 // Actor engine, rules half (SPEC.md 4.2, R1 to R3). Pure functions.
 import { KINDS, accountableHuman, describeActor } from './resolve.js';
+import { isIssuedDemoPerson } from './demoPeople.js';
 
 export const ROLES = Object.freeze({
   REQUESTER: 'REQUESTER',
@@ -38,7 +39,8 @@ export function checkRoleEligibility(actor, role, caseRoles = {}) {
     const countsAs = human && human === requester ? 'counts as the requester' : 'counts as the person it acts for';
     return result(ELIGIBILITY.AGENT_CANNOT_ACT, `${who} ${countsAs}; an agent can never act as ${role.toLowerCase()}.`);
   }
-  if (actor?.kind !== KINDS.HUMAN || !human) {
+  // A demo person (judge mode) decides like a person; any other non-human never can.
+  if ((actor?.kind !== KINDS.HUMAN && !isIssuedDemoPerson(actor)) || !human) {
     return result(ELIGIBILITY.NOT_HUMAN, `${who} is ${actor?.kind ?? 'UNKNOWN'}; only a resolved human can act as ${role.toLowerCase()} (R2).`);
   }
   if (caseRoles[role] && caseRoles[role] !== human) return result(ELIGIBILITY.ROLE_TAKEN, `${role} is already held by someone else.`);

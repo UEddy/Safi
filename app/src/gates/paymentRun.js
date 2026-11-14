@@ -4,6 +4,7 @@
 // registry: { vendors: Map<vendorId, {status}>, verified: Map<vendorId, [{account_version_id, account_hash, verified_at}]>,
 //             owners: Map<account_hash, Set<vendorId>> }
 import { KINDS, accountableHuman } from '../actor/resolve.js';
+import { isIssuedDemoPerson } from '../actor/demoPeople.js';
 import { CONFIG, DAY_MS } from '../config.js';
 
 export const BLOCKS = Object.freeze({
@@ -56,7 +57,7 @@ function registryBlocks(lines, registry) {
 /** Draft -> Approved. Returns { ok, blocks, snapshot } where snapshot is stored as payment_run_lines. */
 export function checkApprove({ approver, creatorAccountId, fileHash, lines, registry, registryVersion }) {
   const blocks = [];
-  if (approver?.kind !== KINDS.HUMAN) blocks.push(block(BLOCKS.NOT_HUMAN, null, `approver is ${approver?.kind ?? 'UNKNOWN'}`));
+  if (approver?.kind !== KINDS.HUMAN && !isIssuedDemoPerson(approver)) blocks.push(block(BLOCKS.NOT_HUMAN, null, `approver is ${approver?.kind ?? 'UNKNOWN'}`));
   else if (accountableHuman(approver) === creatorAccountId) blocks.push(block(BLOCKS.SELF_APPROVAL, null, 'the run creator cannot approve it'));
   blocks.push(...registryBlocks(lines, registry));
   const snapshot = lines.map((line) => {

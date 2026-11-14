@@ -88,3 +88,31 @@ export async function canBrowseAsUser(issueKey) {
   const res = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary`);
   return res.ok;
 }
+
+// Judge mode setup (SPEC.md 16.1). Scopes VERIFIED on the REST pages: searchProjects read:jira-work,
+// createIssue and addAttachment write:jira-work.
+export async function listProjects() {
+  const r = await json(await api.asApp().requestJira(route`/rest/api/3/project/search?maxResults=50&orderBy=name`), 'Projects');
+  return (r.values ?? []).map((p) => ({ key: p.key, name: p.name, style: p.style ?? null }));
+}
+
+export async function getProjectIssueTypes(projectKey) {
+  const p = await json(await api.asApp().requestJira(route`/rest/api/3/project/${projectKey}`), `Project ${projectKey}`);
+  return (p.issueTypes ?? []).map((t) => ({ id: t.id, name: t.name, subtask: Boolean(t.subtask) }));
+}
+
+export async function createWorkItem({ projectKey, issueTypeId, summary, labels, description }) {
+  const body = { fields: { project: { key: projectKey }, issuetype: { id: issueTypeId }, summary, labels,
+    description: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: description }] }] } } };
+  const r = await json(await api.asApp().requestJira(route`/rest/api/3/issue`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), 'Create work item');
+  const created = await getIssue(r.key);
+  return { key: r.key, creatorAccountId: created?.fields?.creator?.accountId ?? created?.fields?.reporter?.accountId ?? null };
+}
+
+// Multipart upload from a Forge function: UNVERIFIED until tried on the demo site (FormData and Blob are Node globals).
+export async function addAttachment(issueKey, filename, text) {
+  const form = new FormData();
+  form.append('file', new Blob([text], { type: 'text/csv' }), filename);
+  const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/attachments`, { method: 'POST', headers: { 'X-Atlassian-Token': 'no-check' }, body: form });
+  return res.ok;
+}

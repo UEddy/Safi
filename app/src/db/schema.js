@@ -218,6 +218,8 @@ export const MIGRATIONS = Object.freeze([
   // #7 alarms, acknowledged by two people.
   // Demo data loaded before demo mode existed (dev site only; no production data yet) is marked as demo.
   { name: 'mark_existing_demo_vendors', sql: "UPDATE vendors SET is_demo = 1 WHERE vendor_id IN ('V-1001', 'V-1002', 'V-1003', 'V-1004') AND is_demo IS NULL" },
+  // Judge mode (SPEC.md 16): seeded demo cases are marked.
+  { name: 'cases_add_is_demo', sql: 'ALTER TABLE cases ADD COLUMN is_demo TINYINT' },
   t('alarms', `  alarm_id VARCHAR(64) NOT NULL PRIMARY KEY,
   kind VARCHAR(48) NOT NULL,
   detail TEXT,

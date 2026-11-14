@@ -1,5 +1,6 @@
 // The gate table (SPEC.md 3) as data, plus the authority checks every entry point uses.
 import { KINDS, describeActor } from '../actor/resolve.js';
+import { isIssuedDemoPerson } from '../actor/demoPeople.js';
 import { CONFIG, HOUR_MS } from '../config.js';
 
 export const AUTHORITY = Object.freeze({ CODE: 'CODE', AGENT: 'AGENT', HUMAN: 'HUMAN', HUMAN_CODE: 'HUMAN+CODE', OUTSIDE: 'HUMAN_OUTSIDE_APP' });
@@ -51,6 +52,7 @@ export function authorize(op, actor) {
     case AUTHORITY.HUMAN:
     case AUTHORITY.HUMAN_CODE:
       if (actor?.kind === KINDS.HUMAN && actor.humanAccountId) return allow();
+      if (isIssuedDemoPerson(actor)) return allow(); // judge mode: sample people doing the earlier steps
       if (actor?.kind === KINDS.AGENT_FOR) return deny('AGENT_CANNOT_ACT', `${describeActor(actor)} cannot ${g.step.toLowerCase()}; only a named human can.`);
       return deny('NOT_HUMAN', `${g.step} needs a named human (${actor?.kind ?? 'UNKNOWN'} given).`);
     case AUTHORITY.AGENT:
