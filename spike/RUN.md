@@ -39,12 +39,13 @@ Dependencies are pinned: `@forge/api` 8.5.0, `@forge/bridge` 7.3.0, `@forge/reac
 | Fresh container | Reinstalled `@forge/cli` 15.1.0 and ran `npm install` again. `forge whoami` OK |
 | `forge settings set usage-analytics false` | OK |
 | `forge site provision` | OK. Site **https://one-atlas-huex.atlassian.net** (cloud name `one-atlas-huex`), created 2026-11-14, **expires 2027-02-12**, status `active`. The CLI's wait timed out while the job was still `RUNNING`; it finished in the background and `forge install --demo-site` found it |
-| `forge register clearside-spike` | OK after creating a Developer Space. The account had none, and the CLI asks for a space name with no flag for it, so it was answered through a pseudo-terminal. Developer Space **Safi** (`e4fb997e-4aed-4c5a-a096-bfd78f3c61b7`). Terms accepted with `--accept-terms`. App id `ari:cloud:ecosystem::app/4415decf-804c-45cb-b50e-2a1b3e907039` written to `manifest.yml`. Environments created: production, staging, development |
+| `forge register` (first try) | Registered as `clearside-spike` (app id `4415decf-804c-45cb-b50e-2a1b3e907039`) in a new Developer Space **Safi** (`e4fb997e-4aed-4c5a-a096-bfd78f3c61b7`). The account had none, and the CLI asks for the space name with no flag for it, so it was answered through a pseudo-terminal. Replaced by `safi-spike` below; that app is still installed on the demo site |
+| `forge register safi-spike -y -s <Safi space id>` | **OK.** Terms accepted with `-y`. App id `ari:cloud:ecosystem::app/9637baad-1b43-4cf6-8657-3de99563eb69` is now in `manifest.yml`. Environments created: production, staging, development |
 | `forge lint` | **No issues found.** No extra scope requested for Forge SQL |
-| `forge deploy --verbose` | **Deployed** to `development`, app version 2.0.0. Hosted resources uploaded (1). CLI printed "We've detected new scopes or egress URLs", which is expected on a first deploy before install |
+| `forge deploy --verbose` | **Deployed** `safi-spike` to `development`, app version 2.0.0 (the same result for `clearside-spike` earlier). Hosted resources uploaded (1). CLI printed "We've detected new scopes or egress URLs", which is expected on a first deploy before install |
 | Upload host | **`deployment-artifacts-914424261525-us-west-2.s3.us-west-2.amazonaws.com`** (pre-signed S3 PUT for the manifest and the app archive). All other calls went to `api.atlassian.com/graphql`. Nothing was blocked by the session proxy |
-| `forge install --demo-site` | Run as `forge install --demo-site --product jira --environment development --confirm-scopes --non-interactive` (non-interactive mode needs product and environment). **Installed in Jira on one-atlas-huex.atlassian.net.** Scopes: `read:jira-work` |
-| `forge eligibility` | **Eligible for Runs on Atlassian** (version 2.0.0, `development`). No Forge SQL note shown |
+| `forge install --demo-site` | Run as `forge install --demo-site --product jira --environment development --confirm-scopes --non-interactive` (non-interactive mode needs product and environment). **Installed in Jira on one-atlas-huex.atlassian.net** (both `clearside-spike` and `safi-spike`). Scopes: `read:jira-work`. The CLI warns that this installs a development app on a production site, which is expected for a spike |
+| `forge eligibility` | **Eligible for Runs on Atlassian** for `safi-spike` (version 2.0.0, `development`). No Forge SQL note shown |
 
 ## To repeat elsewhere (WSL)
 
