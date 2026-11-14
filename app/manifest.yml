@@ -45,6 +45,110 @@ modules:
       description: Allows a payment run to reach Approved or Released only when Safi recorded that step for this exact payment file and every line still matches the registry.
       function: payment-run-validator
 
+  # Safi Analyst (SPEC.md 6.1): explains and checks, never decides. Chat and panels only, never wired into
+  # Automation or workflow triggers (CLAUDE.md). Its actions are GET only (manifest-authority.test).
+  rovo:agent:
+    - key: safi-analyst
+      name: Safi Analyst
+      description: Explains why a payment-detail change is held, who may act on it, and whether a payment matches the account on record. It has no authority to change anything.
+      prompt: resource:agent-prompt;safi-analyst-prompt.txt
+      conversationStarters:
+        - Why is this change held?
+        - Who still needs to act on this case?
+        - Can I be the verifier on this case?
+        - Is it safe to pay this vendor this account?
+      actions:
+        - get-case-status
+        - check-role-eligibility
+        - get-vendor-status
+        - is-safe-to-pay
+      skills:
+        - sod-actor-check
+
+  action:
+    - key: get-case-status
+      name: Get Safi case status
+      function: agent-case-status
+      actionVerb: GET
+      description: "Read-only. Explains a Safi case on a work item: its state, why the payee is held, the steps, who holds each role, the next step for the person asking, and recent ledger activity."
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: The work item key, for example AP-12. Leave empty to use the work item the user is viewing.
+    - key: check-role-eligibility
+      name: Check role eligibility
+      function: agent-role-check
+      actionVerb: GET
+      description: Read-only. Checks whether the person asking, another person, or this agent acting for the person asking may take a role on a Safi case, under Safi's separation-of-duties rules.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: The work item key, for example AP-12. Leave empty to use the work item the user is viewing.
+        role:
+          title: Role
+          type: string
+          required: true
+          description: One of requester, verifier, approver1, approver2.
+        personAccountId:
+          title: Person
+          type: string
+          required: false
+          description: Atlassian account id of another person to check. Leave empty to check the person asking.
+    - key: get-vendor-status
+      name: Get vendor status
+      function: agent-vendor-status
+      actionVerb: GET
+      description: Read-only. Shows a vendor's Safi status, the masked account it is paid today, how long each contact has been on file and how many cases are open. Never shows a phone number or email.
+      inputs:
+        vendorId:
+          title: Vendor id
+          type: string
+          required: true
+          description: The vendor id, for example V-1001.
+    - key: is-safe-to-pay
+      name: Is it safe to pay
+      function: agent-safe-to-pay
+      actionVerb: GET
+      description: Read-only. Answers PAY or DO_NOT_PAY, with a reason, for paying a vendor a given account, by matching it to the account Safi has on record. Never reveals the stored account. Each check is ledgered.
+      inputs:
+        vendorId:
+          title: Vendor id
+          type: string
+          required: true
+          description: The vendor id, for example V-1001.
+        accountScheme:
+          title: Account scheme
+          type: string
+          required: true
+          description: One of IBAN, NUBAN, US_ABA, UK_SORT.
+        account:
+          title: Account number
+          type: string
+          required: true
+          description: The account number or IBAN about to be paid.
+        bankCode:
+          title: Bank code
+          type: string
+          required: false
+          description: Bank code, routing number or sort code. Not needed for IBAN.
+        amount:
+          title: Amount
+          type: string
+          required: false
+          description: Optional amount with currency, for the ledger record.
+
+  rovo:skill:
+    - key: sod-actor-check
+      source:
+        dir: skills/sod-actor-check
+      dependencies:
+        tools:
+          - check-role-eligibility
+
   scheduledTrigger:
     - key: safi-hourly
       function: hourly
@@ -69,6 +173,14 @@ modules:
       handler: index.hourly
     - key: payment-run-validator
       handler: index.validatePaymentRun
+    - key: agent-case-status
+      handler: agent.getCaseStatus
+    - key: agent-role-check
+      handler: agent.checkRoleEligibility
+    - key: agent-vendor-status
+      handler: agent.getVendorStatus
+    - key: agent-safe-to-pay
+      handler: agent.isSafeToPay
 
 resources:
   - key: panel
@@ -77,6 +189,8 @@ resources:
     path: src/frontend/callback.jsx
   - key: admin
     path: src/frontend/admin.jsx
+  - key: agent-prompt
+    path: resources/agent
 
 permissions:
   scopes:

@@ -62,12 +62,25 @@ describe('runs on Atlassian shape (rule 8, gate row 16)', () => {
   test('scopes are the current minimum', () => {
     assert.deepEqual(manifest.permissions.scopes, ['read:jira-work', 'write:jira-work', 'read:jira-user', 'read:servicedesk-request']);
   });
-  test('every module function exists in src/index.js', () => {
-    const index = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+  test('every module function exists: agent action functions in src/agent.js (SPEC.md 7.2), all others in src/index.js', () => {
+    const actionFns = new Set((manifest.modules.action ?? []).map((a) => a.function));
     for (const f of manifest.modules.function) {
       const [file, name] = f.handler.split('.');
-      assert.equal(file, 'index');
-      assert.match(index, new RegExp(`export const ${name}\\b`), f.handler);
+      assert.equal(file, actionFns.has(f.key) ? 'agent' : 'index', f.key);
+      const src = readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8');
+      assert.match(src, new RegExp(`export const ${name}\\b`), f.handler);
+    }
+  });
+  test('the agent prompt resource and every skill directory exist', () => {
+    const resources = new Map((manifest.resources ?? []).map((r) => [r.key, r.path]));
+    for (const ag of manifest.modules['rovo:agent'] ?? []) {
+      const [key, rel] = String(ag.prompt).replace(/^resource:/, '').split(';');
+      assert.ok(readFileSync(new URL(`../${resources.get(key)}/${rel}`, import.meta.url), 'utf8').length > 200, ag.key);
+      for (const a of ag.actions ?? []) assert.ok((manifest.modules.action ?? []).some((x) => x.key === a), a);
+    }
+    for (const sk of manifest.modules['rovo:skill'] ?? []) {
+      const md = readFileSync(new URL(`../${sk.source.dir}/SKILL.md`, import.meta.url), 'utf8');
+      assert.match(md, new RegExp(`^---\\nname: ${sk.key}\\n`), 'SKILL.md name matches the directory');
     }
   });
 });

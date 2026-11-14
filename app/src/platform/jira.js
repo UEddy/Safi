@@ -80,3 +80,11 @@ export async function getRunFile(issueKey) {
   if (!res.ok) throw new Error(`Attachment ${csv.id} failed: ${res.status}`);
   return { ...meta, file: { id: csv.id, name: csv.filename, size: Number(csv.size), created: csv.created, text: await res.text() } };
 }
+
+// D8 (THREAT-MODEL.md): can the invoking user see this work item? Asked as the user, so Jira's own
+// permissions decide. Any error counts as "no" (fail closed). Whether asUser() is available inside a
+// Rovo action invocation is UNVERIFIED until checked on the demo site.
+export async function canBrowseAsUser(issueKey) {
+  const res = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary`);
+  return res.ok;
+}
