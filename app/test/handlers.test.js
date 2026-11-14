@@ -140,7 +140,7 @@ describe('panel resolver (UI-only, F40)', () => {
 
   test('loads demo data and shows a held case to a human', async () => {
     const db = makeDb();
-    const h = panelHandlers(db, { lookupUser, now: NOW });
+    const h = panelHandlers(db, { lookupUser, isJiraAdmin: async () => true, now: NOW });
     const demo = await h.loadDemoData(ctx('u-ngozi'));
     assert.equal(demo.created.length, 4);
     assert.equal((await h.loadDemoData(ctx('u-ngozi'))).skipped, 4);
@@ -151,7 +151,7 @@ describe('panel resolver (UI-only, F40)', () => {
     assert.deepEqual(p.case.contacts.map((c) => c.selectable), [true, false]); // 400-day phone, planted 10-day phone
     assert.equal(p.timeline[0].action, 'HOLD_PLACED');
     assert.equal((await h.verifyChain(ctx('u-ngozi'))).ok, true);
-    assert.equal(p.viewer, 'Ngozi Adeyemi');
+    assert.equal(p.viewer.label, 'Ngozi Adeyemi');
   });
 
   test('every resolver refuses an action-style or non-UI context before touching data', async () => {
@@ -167,13 +167,13 @@ describe('panel resolver (UI-only, F40)', () => {
 
   test('a customer account in the UI cannot load data or decide', async () => {
     const db = makeDb();
-    const h = panelHandlers(db, { lookupUser, now: NOW });
-    await assert.rejects(h.loadDemoData(ctx('cust-acme')), { code: 'NOT_HUMAN' });
+    const h = panelHandlers(db, { lookupUser, isJiraAdmin: async () => true, now: NOW });
+    await assert.rejects(h.loadDemoData(ctx('cust-acme')), { code: 'ADMIN_ONLY' });
   });
 
   test('callback through the resolvers: assigned on the panel, the cooling-off contact refused on the callback screen', async () => {
     const db = makeDb();
-    const h = panelHandlers(db, { lookupUser, now: NOW });
+    const h = panelHandlers(db, { lookupUser, isJiraAdmin: async () => true, now: NOW });
     const cb = callbackHandlers(db, { lookupUser, now: NOW });
     await h.loadDemoData(ctx('u-ngozi'));
     const issue = jsmIssue('AP-7', 'Change supplier bank details', 'Vendor ID: V-1001\nIBAN: GB33 BUKB 2020 1555 5555 55');
@@ -184,5 +184,88 @@ describe('panel resolver (UI-only, F40)', () => {
     const p = await h.getPanel(ctx('u-tunde'));
     assert.equal(p.case.state, 'HELD');
     assert.equal(p.timeline[0].action, 'CALLBACK_REFUSED');
+  });
+
+  test('demo data: only a Jira admin, and only into an empty or demo-only registry (THREAT-MODEL.md B10)', async () => {
+    const db = makeDb();
+    const notAdmin = panelHandlers(db, { lookupUser, isJiraAdmin: async () => false, now: NOW });
+    await assert.rejects(notAdmin.loadDemoData(ctx('u-ngozi')), { code: 'ADMIN_ONLY' });
+    const noCheck = panelHandlers(db, { lookupUser, now: NOW }); // no admin check wired: refuse
+    await assert.rejects(noCheck.loadDemoData(ctx('u-ngozi')), { code: 'ADMIN_ONLY' });
+    assert.equal((await db.query('SELECT COUNT(*) AS n FROM vendors'))[0].n, 0);
+    await seedAcme(db); // V-1001 is a real vendor here, not demo data
+    await db.exec("UPDATE vendors SET vendor_id = 'V-REAL' WHERE vendor_id = 'V-1001'");
+    const admin = panelHandlers(db, { lookupUser, isJiraAdmin: async () => true, now: NOW });
+    await assert.rejects(admin.loadDemoData(ctx('u-ngozi')), { code: 'REGISTRY_NOT_EMPTY' });
+    assert.equal((await db.query('SELECT COUNT(*) AS n FROM vendors'))[0].n, 1);
+    assert.equal((await admin.getPanel(ctx('u-ngozi', 'jira:issuePanel', 'X-1'))).canLoadDemo, false);
+  });
+});
+
+describe('core path end to end through the resolvers (SPEC.md 2.2 steps 1 to 8)', () => {
+  const panel = (accountId, key = 'AP-7') => ({ context: { accountId, extension: { type: 'jira:issuePanel', issue: { key } } } });
+  const screen = (accountId) => ({ context: { accountId, moduleKey: 'safi-callback-screen', extension: { type: 'jira:globalPage' } } });
+  const people = { ...users, 'u-ayo': { accountType: 'atlassian', displayName: 'Ayo Okafor' }, 'u-kemi': { accountType: 'atlassian', displayName: 'Kemi Bello' } };
+  const look = async (id) => people[id] ?? null;
+
+  test('request, hold, assign, callback, approve x2, release; every step ledgered and the chain intact', async () => {
+    const db = makeDb();
+    const h = panelHandlers(db, { lookupUser: look, isJiraAdmin: async () => true, now: NOW });
+    const cb = callbackHandlers(db, { lookupUser: look, now: NOW });
+    await h.loadDemoData(panel('u-ngozi', 'X-0'));
+    const issue = jsmIssue('AP-7', 'Change supplier bank details', 'ignored for portal requests');
+    const form = [{ fieldId: 'f1', label: 'Vendor ID', value: 'V-1001' }, { fieldId: 'f2', label: 'New account number', value: 'GB33 BUKB 2020 1555 5555 55' }];
+    const { caseId } = await handleIssueCreated(db, { issue: { key: 'AP-7' }, atlassianId: 'cust-acme' },
+      { getIssue: async () => issue, getRequestFields: async () => form, getChannel: async () => 'portal', lookupUser: look, now: NOW });
+
+    // 1. Held: the next step for an eligible person is to take the callback.
+    let p = await h.getPanel(panel('u-tunde'));
+    assert.equal(p.case.state, 'HELD');
+    assert.equal(p.case.next.primary, 'ASSIGN_VERIFIER');
+    assert.match(p.case.why, /^Held\. A bank change was requested for Acme Supplies Ltd/);
+    assert.deepEqual(p.case.stages.map((s) => s.status), ['visited', 'visited', 'current', 'unvisited', 'unvisited']);
+    assert.equal(p.case.chain[0].isCustomer, true);
+
+    // 2. Tunde assigns himself; the callback screen lists the case for him only.
+    await h.assignVerifier({ ...panel('u-tunde'), payload: { caseId } });
+    assert.equal((await cb.listMyCallbacks(screen('u-tunde'))).cases.length, 1);
+    assert.equal((await cb.listMyCallbacks(screen('u-ngozi'))).cases.length, 0);
+    assert.equal((await h.getPanel(panel('u-tunde'))).case.next.primary, 'OPEN_CALLBACK');
+    assert.match((await h.getPanel(panel('u-ngozi'))).case.next.waiting, /Waiting for Tunde Bello/);
+
+    // 3. Callback screen: script, masked contacts, reveal of the 400-day number, outcome recorded.
+    const s = await cb.getCallbackScreen({ ...screen('u-tunde'), payload: { caseId } });
+    assert.equal(s.isAssignedVerifier, true);
+    assert.equal(s.script.length, 5);
+    assert.equal(s.case.currentAccount, '****5432');
+    const old = s.contacts.find((c) => c.selectable);
+    assert.doesNotMatch(JSON.stringify(s), /442079460000|447700900123/); // nothing dialable before a reveal
+    const shown = await cb.revealContact({ ...screen('u-tunde'), payload: { caseId, contactId: old.contactId } });
+    assert.equal(shown.value, '+442079460000');
+    await cb.recordCallback({ ...screen('u-tunde'), payload: { caseId, contactId: old.contactId, outcome: 'CONFIRMED', durationS: 140, personReached: 'Jo, AR lead', reason: 'Confirmed the new IBAN' } });
+
+    // 4. Approvals: Ngozi first, Ayo second; Tunde (verifier) is offered nothing.
+    assert.equal((await h.getPanel(panel('u-tunde'))).case.next.primary, null);
+    p = await h.getPanel(panel('u-ngozi'));
+    assert.equal(p.case.next.primary, 'APPROVE');
+    assert.equal(p.case.next.label, 'Approve (1 of 2)');
+    await h.approve({ ...panel('u-ngozi'), payload: { caseId, reconfirm: true, meaning: p.case.meanings.approve, reason: 'Callback evidence reviewed' } });
+    assert.equal((await h.getPanel(panel('u-ngozi'))).case.next.primary, null); // one person, one approval
+    p = await h.getPanel(panel('u-ayo'));
+    assert.equal(p.case.next.label, 'Approve (2 of 2)');
+    await h.approve({ ...panel('u-ayo'), payload: { caseId, reconfirm: true, meaning: p.case.meanings.approve, reason: 'Second approval' } });
+
+    // 5. Released: payee off hold, new account verified, every step in an intact ledger.
+    p = await h.getPanel(panel('u-kemi'));
+    assert.equal(p.case.state, 'RELEASED');
+    assert.equal(p.case.payee.status, 'ACTIVE');
+    assert.deepEqual(p.case.accounts.map((a) => a.masked), ['****5555']);
+    assert.ok(p.case.stages.every((st) => st.status === 'visited'));
+    const actions = p.timeline.map((r) => r.action).reverse();
+    for (const a of ['CASE_OPENED', 'HOLD_PLACED', 'VERIFIER_ASSIGNED', 'CONTACT_REVEALED', 'CALLBACK_RECORDED', 'APPROVED', 'ACCOUNT_VERIFIED', 'CASE_RELEASED']) assert.ok(actions.includes(a), a);
+    assert.equal(actions.filter((a) => a === 'APPROVED').length, 2);
+    assert.deepEqual(p.case.chain.map((x) => x.displayName), ['Acme AR', 'Tunde Bello', 'Ngozi Adeyemi', 'Ayo Okafor']);
+    assert.equal((await h.verifyChain(panel('u-kemi'))).ok, true);
+    assert.ok(p.timeline.every((r) => /UTC$/.test(r.when) && r.badge));
   });
 });

@@ -1,11 +1,26 @@
-// Callback screen resolver (jira:globalPage safi-callback-screen). The only resolver that can
-// reveal an on-file contact value. Bound to callback-resolver in manifest.yml and nowhere else.
+// Safi global page resolver (jira:globalPage safi-callback-screen). Tabs: My callbacks and Registry.
+// It is the only resolver that can reveal an on-file contact value, and only through
+// revealContactForCallback (assigned verifier, case HELD, selectable contact, ledgered first).
 // deps: { lookupUser, now }
 import { resolveActor, SOURCES } from '../actor/resolve.js';
-import { getCase, getRoles, recordCallback } from '../cases/service.js';
-import { listContacts } from '../registry/repo.js';
+import { getCase, getRoles, recordCallback, casesAwaitingCallbackBy, OUTCOMES } from '../cases/service.js';
+import { listContacts, getPayee, listVendors, verifiedAccounts, OWNER } from '../registry/repo.js';
 import { callbackOptions } from '../gates/contacts.js';
 import { assertCallbackScreen, revealContactForCallback } from '../reveal/contactReveal.js';
+import { formatWhen } from '../cases/view.js';
+import { CONFIG, DAY_MS } from '../config.js';
+
+// The guided script (SPEC.md 2.2 step 4). Asking for the current account's last four digits before
+// anything is revealed follows the Bitdefender template cited in THREAT-MODEL.md A8.
+export const CALLBACK_SCRIPT = Object.freeze([
+  'Call the number on file below. Never use a number from the request, an email signature or an invoice.',
+  'Introduce yourself and say you are confirming a requested change to payment details.',
+  'Ask the person to state the payee name and the last four digits of the account you pay today. Do not say them first.',
+  'Ask them to read out the new account details they requested, and compare them with the request.',
+  'Record what you heard. If they did not ask for this change, record "Denied": the payee stays held and a fraud review opens.'
+]);
+
+const payeeName = (p) => p?.legal_name ?? p?.display_name ?? null;
 
 export function callbackHandlers(db, deps) {
   const now = () => deps.now ?? Date.now();
@@ -14,15 +29,32 @@ export function callbackHandlers(db, deps) {
     return resolveActor({ type: SOURCES.UI, accountId }, deps.lookupUser);
   };
   return {
-    // Masked list only. Values are fetched one at a time with revealContact.
+    // Cases waiting for this person's callback (empty for anyone who isn't an assigned verifier).
+    async listMyCallbacks(req) {
+      const actor = await caller(req);
+      if (actor.kind !== 'HUMAN') return { viewer: actor.displayName ?? actor.kind, cases: [] };
+      const rows = await casesAwaitingCallbackBy(db, actor.humanAccountId);
+      const cases = [];
+      for (const r of rows) {
+        const p = r.owner_type ? await getPayee(db, r.owner_type, r.owner_id) : null;
+        cases.push({ caseId: r.case_id, issueKey: r.issue_key, type: r.type, payee: payeeName(p) ?? r.owner_id, requested: JSON.parse(r.requested_values_masked ?? '{}'), openedAt: formatWhen(r.opened_at) });
+      }
+      return { viewer: actor.displayName ?? 'you', cases };
+    },
+    // One case: masked contacts only. Values are fetched one at a time with revealContact.
     async getCallbackScreen(req) {
       const actor = await caller(req);
       const c = await getCase(db, req.payload?.caseId);
       if (!c) return { case: null };
       const roles = await getRoles(db, c);
       const isVerifier = actor.kind === 'HUMAN' && roles.VERIFIER === actor.humanAccountId;
+      const payee = c.owner_type ? await getPayee(db, c.owner_type, c.owner_id) : null;
       const contacts = c.owner_type ? callbackOptions(await listContacts(db, c.owner_type, c.owner_id), now()) : [];
-      return { case: { caseId: c.case_id, issueKey: c.issue_key, state: c.state }, isAssignedVerifier: isVerifier, contacts };
+      const accounts = c.owner_type ? (await verifiedAccounts(db, c.owner_type, c.owner_id)).map((a) => a.account_masked) : [];
+      return {
+        case: { caseId: c.case_id, issueKey: c.issue_key, state: c.state, type: c.type, payee: payeeName(payee) ?? c.owner_id, requested: JSON.parse(c.requested_values_masked ?? '{}'), currentAccount: accounts[0] ?? null },
+        isAssignedVerifier: isVerifier, contacts, script: CALLBACK_SCRIPT, minAgeDays: CONFIG.contactMinAgeDays, outcomes: Object.values(OUTCOMES)
+      };
     },
     async revealContact(req) {
       const actor = await caller(req);
@@ -31,6 +63,23 @@ export function callbackHandlers(db, deps) {
     async recordCallback(req) {
       const actor = await caller(req);
       return recordCallback(db, req.payload.caseId, actor, req.payload, { now: now() });
+    },
+    // Read-only registry view: statuses, masked accounts, contact ages. Never contact values.
+    async listRegistry(req) {
+      await caller(req);
+      const t = now();
+      const vendors = [];
+      for (const v of await listVendors(db)) {
+        const accounts = await verifiedAccounts(db, OWNER.VENDOR, v.vendor_id);
+        const contacts = callbackOptions(await listContacts(db, OWNER.VENDOR, v.vendor_id), t);
+        vendors.push({
+          vendorId: v.vendor_id, name: v.legal_name, country: v.country, status: v.status,
+          account: accounts[0] ? { masked: accounts[0].account_masked, scheme: accounts[0].scheme, verifiedDays: Math.floor((t - Number(accounts[0].verified_at)) / DAY_MS) } : null,
+          contacts: contacts.map((c) => ({ kind: c.kind, ageDays: c.ageDays, selectable: c.selectable, reason: c.reason })),
+          lastPaid: v.last_paid_at ? formatWhen(v.last_paid_at).split(',')[0] : null
+        });
+      }
+      return { vendors };
     }
   };
 }

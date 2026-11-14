@@ -357,3 +357,22 @@ export async function reject(db, caseId, actor, input, { now = Date.now() } = {}
 }
 
 export { OWNER, PAYEE_STATUS, CONTACT_STATUS, insertContact };
+
+// ---------- reads for the UI ----------
+
+/** Approval and fraud-review counts for the panel view model. */
+export async function decisionCounts(db, caseId) {
+  const approvals = await db.query('SELECT approver, slot FROM approvals WHERE case_id = ?', [caseId]);
+  const reviews = await db.query('SELECT reviewer FROM fraud_reviews WHERE case_id = ?', [caseId]);
+  return { approvals: approvals.length, fraudReviewers: reviews.map((r) => r.reviewer) };
+}
+
+/** Open cases where `humanAccountId` is the assigned verifier and a callback is still due. */
+export async function casesAwaitingCallbackBy(db, humanAccountId) {
+  return db.query(
+    `SELECT c.case_id, c.issue_key, c.type, c.state, c.owner_type, c.owner_id, c.requested_values_masked, c.opened_at
+       FROM cases c JOIN case_roles r ON r.case_id = c.case_id AND r.role = ?
+      WHERE r.human_account_id = ? AND c.state = ? ORDER BY c.opened_at ASC`,
+    [ROLES.VERIFIER, humanAccountId, STATES.HELD]
+  );
+}

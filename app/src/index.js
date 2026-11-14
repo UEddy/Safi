@@ -29,7 +29,7 @@ const resolverFor = (handlers) => {
 };
 
 // Three resolvers, one per UI module. Only callbackResolver can reveal contact values.
-export const panelResolver = resolverFor(panelHandlers(forgeDb, deps));
+export const panelResolver = resolverFor(panelHandlers(forgeDb, { ...deps, isJiraAdmin }));
 export const callbackResolver = resolverFor(callbackHandlers(forgeDb, deps));
 export const adminResolver = resolverFor(adminHandlers(forgeDb, { ...deps, isJiraAdmin, runMigrations, listMigrations, expectedMigrations }));
 

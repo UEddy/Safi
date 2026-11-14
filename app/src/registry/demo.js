@@ -15,8 +15,17 @@ export const DEMO_VENDORS = Object.freeze([
     dormantMonths: 14 }
 ]);
 
-export async function loadDemoData(db, actor, { now = Date.now() } = {}) {
-  const existing = new Set((await listVendors(db)).map((v) => v.vendor_id));
+export const DEMO_VENDOR_IDS = Object.freeze(DEMO_VENDORS.map((v) => v.vendorId));
+const fail = (code, message) => Object.assign(new Error(message), { code });
+
+// Admins only, and only into a registry that holds nothing but demo vendors (THREAT-MODEL.md B10),
+// so demo records can never mix with real, verified payees.
+export async function loadDemoData(db, actor, { now = Date.now(), isAdmin = false } = {}) {
+  if (actor?.kind !== 'HUMAN' || !isAdmin) throw fail('ADMIN_ONLY', 'Only a Jira admin can load demo data.');
+  const vendors = await listVendors(db);
+  const real = vendors.filter((v) => !DEMO_VENDOR_IDS.includes(v.vendor_id));
+  if (real.length) throw fail('REGISTRY_NOT_EMPTY', `This registry already has ${real.length} real vendor${real.length === 1 ? '' : 's'}; demo data is only loaded into an empty registry.`);
+  const existing = new Set(vendors.map((v) => v.vendor_id));
   const created = [];
   for (const v of DEMO_VENDORS) {
     if (existing.has(v.vendorId)) continue;
