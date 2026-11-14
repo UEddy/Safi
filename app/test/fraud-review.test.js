@@ -57,7 +57,7 @@ test('one reviewer cannot give both approvals; two distinct reviewers lift the h
     ['u-amara', 'Checked with supplier MD by letter', FRAUD_CLEAR_MEANING],
     ['u-kemi', 'Security review closed: no compromise found', FRAUD_CLEAR_MEANING]
   ]);
-  assert.deepEqual(rows.slice(-2).map((r) => r.action), ['FRAUD_HOLD_CLEARED', 'HOLD_LIFTED']);
+  assert.deepEqual(rows.map((r) => r.action).filter((a) => !a.startsWith('INTENT_')).slice(-2), ['FRAUD_HOLD_CLEARED', 'HOLD_LIFTED']);
   await assert.rejects(approveFraudReview(db, c.case_id, PEOPLE.ngozi, clear(), { now: NOW + 4 }), { code: 'NO_FRAUD_HOLD' });
 });
 

@@ -79,3 +79,11 @@ export async function appendLedger(db, caseId, entry, { now = Date.now(), maxAtt
   await advanceHead(db, row, counter, maxAttempts);
   return { ...row, anchor_counter: counter };
 }
+
+// Backlog #6 (minimal): an intent row is written before any account, payee status, case state, role,
+// approval or payment-run change. If it can't be written, the caller stops before changing anything.
+// The completion row the caller writes afterwards closes it (SPEC.md 6.4, THREAT-MODEL.md H5).
+export const INTENT_PREFIX = 'INTENT_';
+export function appendIntent(db, caseId, actor, op, detail = {}, { now = Date.now() } = {}) {
+  return appendLedger(db, caseId, { actor, action: `${INTENT_PREFIX}${op}`, reason: `Starting: ${op.toLowerCase().replaceAll('_', ' ')}`, evidenceRef: { op, ...detail } }, { now });
+}

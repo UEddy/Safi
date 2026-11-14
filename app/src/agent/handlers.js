@@ -11,6 +11,7 @@ import { appendLedger } from '../ledger/append.js';
 import { readLedger } from '../ledger/read.js';
 import { CONFIG, DAY_MS } from '../config.js';
 import * as R from './reads.js';
+import { isFrozen } from '../controls/freeze.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 
@@ -51,7 +52,7 @@ export function agentHandlers(db, deps) {
       // What the *person* asking could do next, in Safi's own screens (the agent itself can do none of it).
       const asPerson = { kind: KINDS.HUMAN, humanAccountId: actor.humanAccountId, displayName: actor.displayName };
       const next = nextAction(c, roles, asPerson, { ...cnt, people });
-      const rows = (await readLedger(db, c.case_id)).slice(-8).reverse();
+      const rows = (await readLedger(db, c.case_id)).filter((r) => !String(r.action).startsWith('INTENT_')).slice(-8).reverse();
       return {
         issueKey: key, hasCase: true, state: c.state,
         why: whyHeld(c, payee ? { name: payee.legal_name } : null),
@@ -117,7 +118,7 @@ export function agentHandlers(db, deps) {
       const v = id ? await R.vendor(db, id) : null;
       const accounts = v ? await R.verifiedAccountsOf(db, 'VENDOR', id) : [];
       const t = now();
-      const answer = isSafeToPay({ vendor: v, verifiedAccounts: accounts, accountHash: h.accountHash, registryVersion: await R.registryVersion(db), now: t, paidAccountHashes: await R.paidAccountHashes(db) });
+      const answer = isSafeToPay({ vendor: v, verifiedAccounts: accounts, accountHash: h.accountHash, accountHashes: h.accountHashes, registryVersion: await R.registryVersion(db), now: t, paidAccountHashes: await R.paidAccountHashes(db), frozen: await isFrozen(db) });
       await appendLedger(db, `vendor:${id || 'unknown'}`, {
         actor, action: 'SAFE_TO_PAY_CHECKED', newValue: answer.decision, reason: `${answer.reason_code} for ${h.scheme} ${h.accountMasked}`,
         evidenceRef: { tool: 'is-safe-to-pay', vendorId: id, account: h.accountMasked, amount: payload?.amount ?? null }

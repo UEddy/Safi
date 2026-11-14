@@ -45,7 +45,7 @@ export function abaValid(routing) {
   return [...d].reduce((s, c, i) => s + Number(c) * w[i], 0) % 10 === 0;
 }
 
-function accountProblem(scheme, account, bankCode) {
+export function accountProblem(scheme, account, bankCode) {
   const acct = String(account).toUpperCase().replace(/[\s-]/g, '');
   const code = String(bankCode ?? '').replace(/\D/g, '');
   switch (scheme) {

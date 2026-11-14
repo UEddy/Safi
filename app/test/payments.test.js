@@ -2,7 +2,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeDb, NOW, DAY, PEOPLE } from './helpers/db.js';
-import { seedAcme } from './helpers/fixtures.js';
+import { seedAcme, importPayees, importRecord } from './helpers/fixtures.js';
 import { parseRunCsv, ibanValid, abaValid, splitCsvLine } from '../src/payments/csv.js';
 import { previewRun, approveRun, releaseRun, confirmFirstPayment, validateTransition, getRun } from '../src/payments/service.js';
 import { decideInCodeHold } from '../src/gates/inCodeHold.js';
@@ -107,16 +107,22 @@ describe('approve and release (gate rows 10 and 11)', () => {
 
   test('F50 B8: a dormant vendor with a matching account is blocked', async () => {
     const db = await setup();
-    await createVendor(db, PEOPLE.ngozi, { vendorId: 'V-2000', legalName: 'Dormant Co', country: 'GB', dormant: true }, { now: NOW - 500 * DAY });
-    await seedInitialAccount(db, PEOPLE.ngozi, { ownerType: OWNER.VENDOR, ownerId: 'V-2000', scheme: 'UK_SORT', account: '31926819', bankCode: '601613' }, { now: NOW - 400 * DAY });
+    await importPayees(db, [importRecord({ ownerId: 'V-2000', legalName: 'Dormant Co', status: 'DORMANT', account: { scheme: 'UK_SORT', account: '31926819', bankCode: '601613', verifiedAt: NOW - 400 * DAY } })]);
     const f = file('P1,V-2000,Dormant Co,UK_SORT,31926819,601613,10.00,GBP,2026-11-20');
     await assert.rejects(approveRun(db, 'PAY-6', PEOPLE.amara, f, { creatorAccountId: creator, now: NOW }), (e) => /B8_PAYEE_NOT_ACTIVE/.test(e.message));
   });
 
+  test('F48 A13: a vendor created by one person is PENDING with a PENDING account, and can never be paid (B8, B3)', async () => {
+    const db = await setup();
+    await createVendor(db, PEOPLE.ngozi, { vendorId: 'V-4000', legalName: 'Shell Co', country: 'GB' }, { now: NOW });
+    await seedInitialAccount(db, PEOPLE.ngozi, { ownerType: OWNER.VENDOR, ownerId: 'V-4000', scheme: 'IBAN', account: 'GB33BUKB20201555555555' }, { now: NOW });
+    const f = file('P1,V-4000,Shell Co,IBAN,GB33BUKB20201555555555,,9000.00,GBP,2026-11-20');
+    const codes = (await previewRun(db, 'PAY-S', f, { now: NOW, creatorAccountId: creator })).lines[0].blocks.map((b) => b.code);
+    assert.deepEqual(codes.sort(), ['B3_REGISTRY_MISMATCH', 'B8_PAYEE_NOT_ACTIVE']);
+  });
   test('B7: the first payment to a newly verified account needs a confirmation by someone other than the creator', async () => {
     const db = await setup();
-    await createVendor(db, PEOPLE.ngozi, { vendorId: 'V-3000', legalName: 'New Co', country: 'US' }, { now: NOW - 10 * DAY });
-    await seedInitialAccount(db, PEOPLE.ngozi, { ownerType: OWNER.VENDOR, ownerId: 'V-3000', scheme: 'US_ABA', account: '000123456789', bankCode: '021000021' }, { now: NOW - 5 * DAY });
+    await importPayees(db, [importRecord({ ownerId: 'V-3000', legalName: 'New Co', country: 'US', account: { scheme: 'US_ABA', account: '000123456789', bankCode: '021000021', verifiedAt: NOW - 5 * DAY } })]);
     const f = file('P7,V-3000,New Co,US_ABA,000123456789,021000021,500.00,USD,2026-11-20');
     await approveRun(db, 'PAY-7', PEOPLE.amara, f, { creatorAccountId: creator, now: NOW });
     await assert.rejects(releaseRun(db, 'PAY-7', PEOPLE.tunde, f, { now: NOW }), (e) => /B7_FIRST_PAYMENT_UNCONFIRMED line P7/.test(e.message));

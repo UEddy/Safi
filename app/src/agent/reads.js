@@ -27,7 +27,7 @@ export const vendor = async (db, vendorId) =>
   (await db.query('SELECT vendor_id, legal_name, country, status, last_paid_at FROM vendors WHERE vendor_id = ?', [vendorId]))[0] ?? null;
 
 export const verifiedAccountsOf = (db, ownerType, ownerId) =>
-  db.query("SELECT account_hash, account_masked, scheme, verified_at FROM accounts WHERE owner_type = ? AND owner_id = ? AND status = 'VERIFIED'", [ownerType, ownerId]);
+  db.query("SELECT account_hash, account_masked, scheme, verified_at, hash_key_version FROM accounts WHERE owner_type = ? AND owner_id = ? AND status = 'VERIFIED'", [ownerType, ownerId]);
 
 // Contact metadata only: kind, age and status. Never the number or address itself.
 export const contactAges = (db, ownerType, ownerId) =>

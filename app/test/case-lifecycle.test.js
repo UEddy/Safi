@@ -35,7 +35,13 @@ test('F01 happy path vendor: held, callback on 400-day contact, two distinct app
 
   const ledger = await readLedger(db, c.case_id);
   assert.ok(ledger.length >= 7, `ledger has ${ledger.length} rows`);
-  assert.deepEqual(ledger.map((r) => r.action), ['CASE_OPENED', 'HOLD_PLACED', 'VERIFIER_ASSIGNED', 'CALLBACK_RECORDED', 'APPROVED', 'APPROVED', 'ACCOUNT_VERIFIED', 'HOLD_LIFTED', 'CASE_RELEASED']);
+  assert.deepEqual(ledger.map((r) => r.action).filter((a) => !a.startsWith('INTENT_')), ['CASE_OPENED', 'HOLD_PLACED', 'VERIFIER_ASSIGNED', 'CALLBACK_RECORDED', 'APPROVED', 'APPROVED', 'ACCOUNT_VERIFIED', 'HOLD_LIFTED', 'CASE_RELEASED']);
+  // Backlog #6: every change is preceded by its intent row.
+  const seq = ledger.map((r) => r.action);
+  for (const [intent, done] of [['INTENT_OPEN_CASE', 'CASE_OPENED'], ['INTENT_PLACE_HOLD', 'HOLD_PLACED'], ['INTENT_ASSIGN_VERIFIER', 'VERIFIER_ASSIGNED'], ['INTENT_RECORD_CALLBACK', 'CALLBACK_RECORDED'],
+    ['INTENT_APPROVE', 'APPROVED'], ['INTENT_RELEASE_CASE', 'ACCOUNT_VERIFIED'], ['INTENT_LIFT_HOLD', 'HOLD_LIFTED']]) {
+    assert.ok(seq.indexOf(intent) >= 0 && seq.indexOf(intent) < seq.indexOf(done), `${intent} before ${done}`);
+  }
   assert.equal((await verifyCaseChain(db, c.case_id)).ok, true);
   const approvals = ledger.filter((r) => r.action === 'APPROVED');
   assert.ok(approvals.every((r) => r.meaning === APPROVAL_MEANING && /^[0-9a-f]{64}$/.test(r.record_hash)));

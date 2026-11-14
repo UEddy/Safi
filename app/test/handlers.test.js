@@ -11,6 +11,7 @@ import { getPayee, OWNER } from '../src/registry/repo.js';
 import { readLedger } from '../src/ledger/read.js';
 import { appendLedger } from '../src/ledger/append.js';
 import { SAFI_ACTOR } from '../src/cases/hold.js';
+import { createVendor } from '../src/registry/service.js';
 
 const users = {
   'cust-acme': { accountType: 'customer', displayName: 'Acme AR' },
@@ -98,7 +99,9 @@ describe('issue updated trigger: in-code hold (F26)', () => {
     assert.equal(r.action, 'REVERT');
     assert.deepEqual(calls.transitions, [['PAY-1', 'Draft']]);
     assert.match(calls.comments[0][1], /Changed by Automation for Jira/);
-    const row = (await readLedger(db, 'run:PAY-1'))[0];
+    const rows = await readLedger(db, 'run:PAY-1');
+    assert.equal(rows[0].action, 'INTENT_REVERT_RUN'); // intent before the Jira transition (backlog #6)
+    const row = rows[1];
     assert.equal(row.action, 'INCODE_HOLD_REVERTED');
     assert.match(row.evidence_ref, /"changedByKind":"SYSTEM"/);
   });
@@ -130,7 +133,7 @@ describe('issue updated trigger: in-code hold (F26)', () => {
     const { calls, deps } = fakeJira();
     deps.transitionTo = async () => ({ ok: false, reason: 'no transition to Draft' });
     await handleIssueUpdated(db, run('Released'), deps);
-    assert.equal((await readLedger(db, 'run:PAY-1'))[0].action, 'INCODE_HOLD_REVERT_FAILED');
+    assert.equal((await readLedger(db, 'run:PAY-1'))[1].action, 'INCODE_HOLD_REVERT_FAILED');
     assert.match(calls.comments[0][1], /Do not send this run to the bank/);
   });
 });
@@ -193,11 +196,14 @@ describe('panel resolver (UI-only, F40)', () => {
     const noCheck = panelHandlers(db, { lookupUser, now: NOW }); // no admin check wired: refuse
     await assert.rejects(noCheck.loadDemoData(ctx('u-ngozi')), { code: 'ADMIN_ONLY' });
     assert.equal((await db.query('SELECT COUNT(*) AS n FROM vendors'))[0].n, 0);
-    await seedAcme(db); // V-1001 is a real vendor here, not demo data
-    await db.exec("UPDATE vendors SET vendor_id = 'V-REAL' WHERE vendor_id = 'V-1001'");
     const admin = panelHandlers(db, { lookupUser, isJiraAdmin: async () => true, now: NOW });
+    await createVendor(db, PEOPLE.ngozi, { vendorId: 'V-REAL', legalName: 'Real Co', country: 'GB' }, { now: NOW }); // a real (pending) vendor
     await assert.rejects(admin.loadDemoData(ctx('u-ngozi')), { code: 'REGISTRY_NOT_EMPTY' });
     assert.equal((await db.query('SELECT COUNT(*) AS n FROM vendors'))[0].n, 1);
+    const db2 = makeDb();
+    await seedAcme(db2); // a real, dual-approved import: demo mode has ended for good
+    await db2.exec("DELETE FROM vendors"); // even an emptied registry stays out of demo mode
+    await assert.rejects(panelHandlers(db2, { lookupUser, isJiraAdmin: async () => true, now: NOW }).loadDemoData(ctx('u-ngozi')), { code: 'DEMO_MODE_ENDED' });
     assert.equal((await admin.getPanel(ctx('u-ngozi', 'jira:issuePanel', 'X-1'))).canLoadDemo, false);
   });
 });

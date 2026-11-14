@@ -183,5 +183,46 @@ export const MIGRATIONS = Object.freeze([
   k VARCHAR(32) NOT NULL,
   big BIGINT,
   txt TEXT,
-  PRIMARY KEY (run_id, k)`)
+  PRIMARY KEY (run_id, k)`),
+  // Week 3 (THREAT-MODEL.md backlog #1, #3, #4, #7, #8). Additive only.
+  // #8 key versioning: every stored hash keeps the version of the key that made it (NULL = legacy 0).
+  { name: 'accounts_add_hash_key_version', sql: 'ALTER TABLE accounts ADD COLUMN hash_key_version INT' },
+  { name: 'contacts_add_hash_key_version', sql: 'ALTER TABLE contacts ADD COLUMN hash_key_version INT' },
+  { name: 'cases_add_requested_hash_key_version', sql: 'ALTER TABLE cases ADD COLUMN requested_hash_key_version INT' },
+  { name: 'payment_run_lines_add_hash_key_version', sql: 'ALTER TABLE payment_run_lines ADD COLUMN hash_key_version INT' },
+  // #4 demo mode: demo payees are marked.
+  { name: 'vendors_add_is_demo', sql: 'ALTER TABLE vendors ADD COLUMN is_demo TINYINT' },
+  // #3 kill switch, #4 demo mode: install-level controls, written only by src/controls/.
+  t('controls', `  k VARCHAR(64) NOT NULL PRIMARY KEY,
+  v TEXT,
+  updated_at BIGINT NOT NULL`),
+  // #1 dual-approved admin import.
+  t('imports', `  import_id VARCHAR(64) NOT NULL PRIMARY KEY,
+  state VARCHAR(16) NOT NULL,
+  proposed_by VARCHAR(128) NOT NULL,
+  proposed_at BIGINT NOT NULL,
+  approved_by VARCHAR(128),
+  approved_at BIGINT,
+  source TEXT NOT NULL,
+  payload TEXT NOT NULL`),
+  // #3 break-glass for one payment run.
+  t('break_glass', `  bg_id VARCHAR(64) NOT NULL PRIMARY KEY,
+  issue_key VARCHAR(64) NOT NULL,
+  state VARCHAR(16) NOT NULL,
+  requested_by VARCHAR(128) NOT NULL,
+  requested_at BIGINT NOT NULL,
+  approved_by VARCHAR(128),
+  approved_at BIGINT,
+  expires_at BIGINT,
+  reason TEXT NOT NULL`),
+  // #7 alarms, acknowledged by two people.
+  // Demo data loaded before demo mode existed (dev site only; no production data yet) is marked as demo.
+  { name: 'mark_existing_demo_vendors', sql: "UPDATE vendors SET is_demo = 1 WHERE vendor_id IN ('V-1001', 'V-1002', 'V-1003', 'V-1004') AND is_demo IS NULL" },
+  t('alarms', `  alarm_id VARCHAR(64) NOT NULL PRIMARY KEY,
+  kind VARCHAR(48) NOT NULL,
+  detail TEXT,
+  raised_at BIGINT NOT NULL,
+  ack1_by VARCHAR(128),
+  ack2_by VARCHAR(128),
+  state VARCHAR(16) NOT NULL`)
 ]);

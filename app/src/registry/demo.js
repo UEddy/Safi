@@ -1,9 +1,13 @@
-// "Load demo data" v1 (SPEC.md build plan Nov 19). Vendors with contacts aged 5 to 400 days.
-// Payroll payees and the payment-run CSV come with their milestones.
-import { createVendor, seedInitialAccount, seedInitialContact } from './service.js';
-import { insertContact, listVendors, OWNER, CONTACT_STATUS } from './repo.js';
-import { appendLedger } from '../ledger/append.js';
-import { maskTail, saltedHash, normalizeContact } from '../crypto/hash.js';
+// Load demo data (SPEC.md 10 step 5, THREAT-MODEL.md B10, backlog #4). Demo mode only:
+//   - Jira admins only;
+//   - only while the registry holds no real payees, and never again once a real import was applied
+//     (approveImport sets demo_mode to ENDED);
+//   - every demo payee is marked is_demo and its ledger rows say "Demo data".
+// It is the one exception to the dual-approved import (SPEC.md 7.3): a judge's site has a single admin.
+import { applyOnboardingRecord } from './service.js';
+import { listVendors, OWNER } from './repo.js';
+import { hashAccount, normalizeContact } from '../crypto/hash.js';
+import { getControl, setControl } from '../controls/store.js';
 import { DAY_MS } from '../config.js';
 
 export const DEMO_VENDORS = Object.freeze([
@@ -18,31 +22,35 @@ export const DEMO_VENDORS = Object.freeze([
 export const DEMO_VENDOR_IDS = Object.freeze(DEMO_VENDORS.map((v) => v.vendorId));
 const fail = (code, message) => Object.assign(new Error(message), { code });
 
-// Admins only, and only into a registry that holds nothing but demo vendors (THREAT-MODEL.md B10),
-// so demo records can never mix with real, verified payees.
+/** Demo mode is available while no real payee exists and no real import was ever applied. */
+export async function demoModeState(db) {
+  const ctl = await getControl(db, 'demo_mode');
+  if (ctl?.value === 'ENDED') return { available: false, reason: 'DEMO_MODE_ENDED', on: false };
+  const real = (await listVendors(db)).filter((v) => Number(v.is_demo) !== 1);
+  if (real.length) return { available: false, reason: 'REGISTRY_NOT_EMPTY', on: false, realVendors: real.length };
+  return { available: true, reason: null, on: ctl?.value === 'ON' };
+}
+
 export async function loadDemoData(db, actor, { now = Date.now(), isAdmin = false } = {}) {
   if (actor?.kind !== 'HUMAN' || !isAdmin) throw fail('ADMIN_ONLY', 'Only a Jira admin can load demo data.');
-  const vendors = await listVendors(db);
-  const real = vendors.filter((v) => !DEMO_VENDOR_IDS.includes(v.vendor_id));
-  if (real.length) throw fail('REGISTRY_NOT_EMPTY', `This registry already has ${real.length} real vendor${real.length === 1 ? '' : 's'}; demo data is only loaded into an empty registry.`);
-  const existing = new Set(vendors.map((v) => v.vendor_id));
+  const mode = await demoModeState(db);
+  if (mode.reason === 'DEMO_MODE_ENDED') throw fail('DEMO_MODE_ENDED', 'Demo mode has ended on this site because real payees were imported. Demo data can no longer be loaded.');
+  if (mode.reason === 'REGISTRY_NOT_EMPTY') throw fail('REGISTRY_NOT_EMPTY', `This registry already has ${mode.realVendors} real vendor${mode.realVendors === 1 ? '' : 's'}; demo data is only loaded into an empty registry.`);
+  await setControl(db, 'demo_mode', 'ON', now);
+  const existing = new Set((await listVendors(db)).map((v) => v.vendor_id));
   const created = [];
   for (const v of DEMO_VENDORS) {
     if (existing.has(v.vendorId)) continue;
-    await createVendor(db, actor, {
-      vendorId: v.vendorId, legalName: v.legalName, country: v.country, dormant: Boolean(v.dormantMonths),
-      lastPaidAt: v.dormantMonths ? now - v.dormantMonths * 30 * DAY_MS : now - 20 * DAY_MS, reason: 'Load demo data'
-    }, { now });
-    await seedInitialAccount(db, actor, { ownerType: OWNER.VENDOR, ownerId: v.vendorId, scheme: v.scheme, account: v.account, bankCode: v.bankCode, bankCountry: v.country, reason: 'Load demo data (account history: verified 400 days ago)', verifiedAt: now - 400 * DAY_MS }, { now });
-    await seedInitialContact(db, actor, { ownerType: OWNER.VENDOR, ownerId: v.vendorId, kind: 'PHONE', value: v.phone, onFileSince: now - v.phoneAgeDays * DAY_MS, reason: 'Load demo data' }, { now });
-    if (v.planted) {
-      // Demo moment 1: a phone number changed 10 days ago by a compromised supplier mailbox.
-      const display = normalizeContact('PHONE', v.planted.phone);
-      const contactId = `demo-planted-${v.vendorId}`;
-      await insertContact(db, { contactId, ownerType: OWNER.VENDOR, ownerId: v.vendorId, kind: 'PHONE', valueDisplay: display, valueMasked: maskTail(display),
-        valueHash: saltedHash(`PHONE|${display}`), onFileSince: now - v.planted.ageDays * DAY_MS, status: CONTACT_STATUS.ACTIVE, sourceCaseId: 'demo' });
-      await appendLedger(db, `vendor:${v.vendorId}`, { actor, action: 'DEMO_CONTACT_PLANTED', field: 'contact', newValue: maskTail(display), reason: 'Load demo data: planted contact for demo moment 1' }, { now });
-    }
+    const h = hashAccount({ scheme: v.scheme, account: v.account, bankCode: v.bankCode });
+    const contacts = [{ kind: 'PHONE', display: normalizeContact('PHONE', v.phone), onFileSince: now - v.phoneAgeDays * DAY_MS }];
+    // Demo moment 1: a phone number changed 10 days ago by a compromised supplier mailbox.
+    if (v.planted) contacts.push({ kind: 'PHONE', display: normalizeContact('PHONE', v.planted.phone), onFileSince: now - v.planted.ageDays * DAY_MS, contactId: `demo-planted-${v.vendorId}`, sourceCaseId: 'demo' });
+    await applyOnboardingRecord(db, actor, {
+      ownerType: OWNER.VENDOR, ownerId: v.vendorId, legalName: v.legalName, country: v.country, status: v.dormantMonths ? 'DORMANT' : 'ACTIVE', isDemo: true,
+      lastPaidAt: v.dormantMonths ? now - v.dormantMonths * 30 * DAY_MS : now - 20 * DAY_MS,
+      account: { scheme: h.scheme, accountHash: h.accountHash, hashKeyVersion: h.hashKeyVersion, accountMasked: h.accountMasked, bankCode: h.bankCode, bankCountry: v.country, verifiedAt: now - 400 * DAY_MS },
+      contacts, source: 'Load demo data (demo mode): account history verified 400 days ago'
+    }, { via: 'DEMO' }, { now });
     created.push(v.vendorId);
   }
   return { created, skipped: DEMO_VENDORS.length - created.length };

@@ -3,7 +3,7 @@
 // The workflow validator and the in-code hold then only let Jira's status follow what Safi recorded.
 // A run's ledger case id is run:<issueKey>, shared with the in-code hold.
 import { sha256Hex, hashAccount } from '../crypto/hash.js';
-import { appendLedger } from '../ledger/append.js';
+import { appendLedger, appendIntent } from '../ledger/append.js';
 import { readLedger } from '../ledger/read.js';
 import { authorize } from '../gates/policy.js';
 import { checkApprove, checkRelease, BLOCKS, formatBlocks } from '../gates/paymentRun.js';
@@ -12,6 +12,9 @@ import { parseRunCsv } from './csv.js';
 import { getRegistryVersion, ACCOUNT_STATUS, OWNER } from '../registry/repo.js';
 import { KINDS, accountableHuman } from '../actor/resolve.js';
 import { SAFI_ACTOR } from '../cases/hold.js';
+import { isFrozen } from '../controls/freeze.js';
+import { breakGlassFor, applyBreakGlass } from '../controls/breakGlass.js';
+import { raiseAlarm } from '../controls/alarms.js';
 
 const fail = (code, message, extra = {}) => Object.assign(new Error(message), { code, ...extra });
 export const RUN_STATES = Object.freeze({ APPROVED: 'APPROVED', RELEASED: 'RELEASED' });
@@ -22,10 +25,10 @@ export async function registrySnapshot(db) {
   const vendors = new Map((await db.query('SELECT vendor_id, status FROM vendors')).map((v) => [v.vendor_id, { status: v.status }]));
   const verified = new Map();
   const owners = new Map();
-  const rows = await db.query('SELECT account_version_id, owner_id, account_hash, verified_at FROM accounts WHERE owner_type = ? AND status = ?', [OWNER.VENDOR, ACCOUNT_STATUS.VERIFIED]);
+  const rows = await db.query('SELECT account_version_id, owner_id, account_hash, verified_at, hash_key_version FROM accounts WHERE owner_type = ? AND status = ?', [OWNER.VENDOR, ACCOUNT_STATUS.VERIFIED]);
   for (const a of rows) {
     if (!verified.has(a.owner_id)) verified.set(a.owner_id, []);
-    verified.get(a.owner_id).push({ account_version_id: a.account_version_id, account_hash: a.account_hash, verified_at: Number(a.verified_at) });
+    verified.get(a.owner_id).push({ account_version_id: a.account_version_id, account_hash: a.account_hash, verified_at: Number(a.verified_at), key_version: Number(a.hash_key_version ?? 0) });
     if (!owners.has(a.account_hash)) owners.set(a.account_hash, new Set());
     owners.get(a.account_hash).add(a.owner_id);
   }
@@ -38,7 +41,7 @@ export function readFile(text) {
   const fileHash = sha256Hex(String(text ?? ''));
   const lines = parsed.errors.length ? [] : parsed.lines.map((l) => {
     const h = hashAccount({ scheme: l.account_scheme, account: l.account, bankCode: l.bank_code });
-    return { payment_id: l.payment_id, vendor_id: l.vendor_id, payee_name: l.payee_name, amount: l.amount, currency: l.currency, value_date: l.value_date, account_hash: h.accountHash, account_masked: h.accountMasked, scheme: h.scheme, line: l.line };
+    return { payment_id: l.payment_id, vendor_id: l.vendor_id, payee_name: l.payee_name, amount: l.amount, currency: l.currency, value_date: l.value_date, account_hash: h.accountHash, hashes: h.accountHashes, account_masked: h.accountMasked, scheme: h.scheme, line: l.line };
   });
   return { fileHash, lines, errors: parsed.errors, totals: parsed.totals };
 }
@@ -64,7 +67,7 @@ async function snapshotOf(db, run) {
 
 const lineResults = (lines, blocks) => lines.map((l) => {
   const mine = blocks.filter((b) => b.paymentId === l.payment_id);
-  return { ...l, account_hash: undefined, ok: mine.length === 0, blocks: mine.map((b) => ({ code: b.code, detail: b.detail })) };
+  return { ...l, account_hash: undefined, hashes: undefined, ok: mine.length === 0, blocks: mine.map((b) => ({ code: b.code, detail: b.detail })) };
 });
 
 /** Read-only check for the panel: what Approve (or Release, once approved) would say right now. */
@@ -93,6 +96,7 @@ async function block(db, issueKey, actor, step, blocks, now) {
 export async function approveRun(db, issueKey, actor, fileText, { creatorAccountId, now = Date.now() } = {}) {
   const auth = authorize('RUN_APPROVE', actor);
   if (!auth.ok) { await appendLedger(db, runCaseId(issueKey), { actor, action: 'RUN_BLOCKED', reason: auth.message, evidenceRef: { step: 'Approve', codes: [auth.code] } }, { now }); throw fail(auth.code, auth.message); }
+  if (await isFrozen(db)) return block(db, issueKey, actor, 'Approve', [{ code: 'FROZEN', paymentId: null, detail: 'Safi has frozen all releases while an alarm is investigated' }], now);
   if (await getRun(db, issueKey)) throw fail('ALREADY_APPROVED', 'This payment run was already approved. A changed file needs a new payment run.');
   const f = readFile(fileText);
   if (f.errors.length) throw fail('FILE_INVALID', `The payment file has ${f.errors.length} problem${f.errors.length === 1 ? '' : 's'}; fix them and attach it again.`, { parseErrors: f.errors });
@@ -100,11 +104,12 @@ export async function approveRun(db, issueKey, actor, fileText, { creatorAccount
   const r = checkApprove({ approver: actor, creatorAccountId, fileHash: f.fileHash, lines: f.lines, registry: await registrySnapshot(db), registryVersion });
   if (!r.ok) return block(db, issueKey, actor, 'Approve', r.blocks, now);
   const runId = runCaseId(issueKey);
+  await appendIntent(db, runId, actor, 'APPROVE_RUN', { fileHash: f.fileHash }, { now });
   await db.exec('INSERT INTO payment_runs (run_id, issue_key, approved_file_hash, registry_version_at_approval, state, created_by, approved_by, released_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [runId, issueKey, f.fileHash, registryVersion, RUN_STATES.APPROVED, creatorAccountId ?? null, accountableHuman(actor), null]);
   for (const s of r.snapshot) {
-    await db.exec(`INSERT INTO payment_run_lines (run_id, payment_id, vendor_id, account_hash_in_file, verified_account_version_at_approval, verified_account_hash_at_approval, result_code)
-      VALUES (?, ?, ?, ?, ?, ?, ?)`, [runId, s.payment_id, s.vendor_id, s.account_hash_in_file, s.verified_account_version_at_approval, s.verified_account_hash_at_approval, 'APPROVED']);
+    await db.exec(`INSERT INTO payment_run_lines (run_id, payment_id, vendor_id, account_hash_in_file, verified_account_version_at_approval, verified_account_hash_at_approval, result_code, hash_key_version)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [runId, s.payment_id, s.vendor_id, s.account_hash_in_file, s.verified_account_version_at_approval, s.verified_account_hash_at_approval, 'APPROVED', s.hash_key_version]);
   }
   await appendLedger(db, runId, { actor, action: RUN_ACTIONS.APPROVED, meaning: 'Approved payment run', reason: `Approved ${f.lines.length} lines`,
     evidenceRef: { fileHash: f.fileHash, registryVersion, lines: f.lines.length, totals: f.totals } }, { now });
@@ -117,10 +122,20 @@ export async function releaseRun(db, issueKey, actor, fileText, { now = Date.now
   if (!auth.ok) { await appendLedger(db, runCaseId(issueKey), { actor, action: 'RUN_BLOCKED', reason: auth.message, evidenceRef: { step: 'Release', codes: [auth.code] } }, { now }); throw fail(auth.code, auth.message); }
   const run = await getRun(db, issueKey);
   if (!run || run.state !== RUN_STATES.APPROVED) throw fail('NOT_APPROVED', 'Only an approved payment run can be released.');
+  if (await isFrozen(db)) return block(db, issueKey, actor, 'Release', [{ code: 'FROZEN', paymentId: null, detail: 'Safi has frozen all releases while an alarm is investigated' }], now);
   const f = readFile(fileText);
   if (f.errors.length) return block(db, issueKey, actor, 'Release', [{ code: BLOCKS.B1, paymentId: null, detail: 'the attached file no longer parses' }], now);
   const r = checkRelease({ fileHash: f.fileHash, approvedFileHash: run.approved_file_hash, lines: f.lines, snapshot: await snapshotOf(db, run), registry: await registrySnapshot(db), now, firstPayment: await firstPaymentContext(db, issueKey) });
-  if (!r.ok) return block(db, issueKey, actor, 'Release', r.blocks, now);
+  // Break-glass (SPEC.md 6.7) may override only B4 and B7; anything else still blocks.
+  const bg = r.ok ? null : await breakGlassFor(db, issueKey, now);
+  const { blocks, overridden } = applyBreakGlass(r.blocks, bg?.state === 'ACTIVE' ? bg : null);
+  if (blocks.length) return block(db, issueKey, actor, 'Release', blocks, now);
+  if (overridden.length) {
+    await appendLedger(db, runCaseId(issueKey), { actor, action: 'BREAK_GLASS_USED', reason: `Break-glass overrode: ${formatBlocks(overridden)}`.slice(0, 2000), evidenceRef: { bgId: bg.bg_id, codes: [...new Set(overridden.map((b) => b.code))] } }, { now });
+    await db.exec("UPDATE break_glass SET state = 'USED' WHERE bg_id = ? AND state = 'ACTIVE'", [bg.bg_id]);
+    await raiseAlarm(db, 'BREAK_GLASS_USED', `Payment run ${issueKey}: ${[...new Set(overridden.map((b) => b.code))].join(', ')}`, { now });
+  }
+  await appendIntent(db, run.run_id, actor, 'RELEASE_RUN', { fileHash: f.fileHash }, { now });
   const res = await db.exec('UPDATE payment_runs SET state = ?, released_by = ? WHERE run_id = ? AND state = ?', [RUN_STATES.RELEASED, accountableHuman(actor), run.run_id, RUN_STATES.APPROVED]);
   if (res.affectedRows !== 1) throw fail('CONCURRENT_UPDATE', 'The payment run changed while you were working on it.');
   await appendLedger(db, run.run_id, { actor, action: RUN_ACTIONS.RELEASED, meaning: 'Released payment run', reason: `Released ${f.lines.length} lines`, evidenceRef: { fileHash: f.fileHash, totals: f.totals } }, { now });
@@ -145,6 +160,7 @@ export async function confirmFirstPayment(db, issueKey, actor, paymentId, { crea
 export async function validateTransition(db, issueKey, toStatus, fileText, { now = Date.now(), statuses = { approved: 'Approved', released: 'Released' } } = {}) {
   try {
     if (toStatus !== statuses.approved && toStatus !== statuses.released) return { result: true };
+    if (await isFrozen(db)) return { result: false, errorMessage: 'Safi has frozen all releases while an alarm is investigated. Nothing can be approved or released until two admins lift the freeze.' };
     const run = await getRun(db, issueKey);
     const f = readFile(fileText);
     if (!run) return { result: false, errorMessage: 'Safi: approve this payment run in the Safi panel first. Only Safi can approve a run.' };
@@ -152,7 +168,10 @@ export async function validateTransition(db, issueKey, toStatus, fileText, { now
     if (toStatus === statuses.approved) return { result: true };
     if (run.state !== RUN_STATES.RELEASED) return { result: false, errorMessage: 'Safi: release this payment run in the Safi panel first. Only Safi can release a run.' };
     const r = checkRelease({ fileHash: f.fileHash, approvedFileHash: run.approved_file_hash, lines: f.lines, snapshot: await snapshotOf(db, run), registry: await registrySnapshot(db), now, firstPayment: await firstPaymentContext(db, issueKey) });
-    if (!r.ok) {
+    const used = r.ok ? null : await breakGlassFor(db, issueKey, now);
+    const left = applyBreakGlass(r.blocks, used?.state === 'USED' ? used : null).blocks;
+    if (left.length) {
+      r.blocks = left;
       await appendLedger(db, run.run_id, { actor: SAFI_ACTOR, action: 'RUN_BLOCKED', reason: `Release transition blocked: ${formatBlocks(r.blocks)}`.slice(0, 2000), evidenceRef: { step: 'Validator', codes: [...new Set(r.blocks.map((b) => b.code))] } }, { now });
       return { result: false, errorMessage: `Safi blocked this release: ${formatBlocks(r.blocks.slice(0, 3)).replaceAll('\n', '; ')}` };
     }

@@ -3,12 +3,13 @@
 import { randomUUID } from 'node:crypto';
 import { STATES, EVENTS, nextState, isOpen } from './stateMachine.js';
 import { placeHold, liftHoldIfClear, SAFI_ACTOR } from './hold.js';
-import { appendLedger } from '../ledger/append.js';
+import { appendLedger, appendIntent } from '../ledger/append.js';
 import { ROLES, checkRoleEligibility, fourDistinctHumans } from '../actor/rules.js';
 import { KINDS, accountableHuman, describeActor } from '../actor/resolve.js';
 import { authorize } from '../gates/policy.js';
+import { isFrozen } from '../controls/freeze.js';
 import { assertSelectableContact } from '../gates/contacts.js';
-import { canonicalJson, sha256Hex, saltedHash, maskTail, normalizeContact } from '../crypto/hash.js';
+import { canonicalJson, sha256Hex, saltedHash, maskTail, normalizeContact, currentKeyVersion } from '../crypto/hash.js';
 import {
   OWNER, PAYEE_STATUS, ACCOUNT_STATUS, CONTACT_STATUS, getPayee, getContact, insertAccount, insertContact,
   retireVerifiedAccounts, bumpRegistryVersion, requestedContactsForCase, setContactStatus
@@ -103,15 +104,16 @@ export async function openCase(db, request, { now = Date.now() } = {}) {
   const rc = request.requestedContact ?? null;
   const masked = { account: request.requestedAccount?.accountMasked ?? null, contact: request.requestedContact ? maskTail(request.requestedContact.value) : null };
 
+  await appendIntent(db, caseId, SAFI_ACTOR, 'OPEN_CASE', { issueKey: request.issueKey }, { now });
   await db.exec(
     `INSERT INTO cases (case_id, issue_key, type, owner_type, owner_id, state, requester_account_id, requester_kind, filer_account_id,
       requested_values_masked, requested_account_hash, requested_scheme, requested_bank_code, requested_bank_country,
-      requested_contact_kind, requested_contact_display, requested_contact_hash, fraud_suspected, opened_at, closed_at, intake_source)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 0, ?, NULL, ?)`,
+      requested_contact_kind, requested_contact_display, requested_contact_hash, fraud_suspected, opened_at, closed_at, intake_source, requested_hash_key_version)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 0, ?, NULL, ?, ?)`,
     [caseId, request.issueKey, request.type, payee ? request.ownerType : null, payee ? request.ownerId : null, state, requesterId,
       requesterKind, filerId, canonicalJson(masked), ra?.accountHash ?? null, ra?.scheme ?? null, ra?.bankCode ?? null,
       ra?.bankCountry ?? null, rc?.kind ?? null,
-      rc ? saltedHash(`${rc.kind}|${normalizeContact(rc.kind, rc.value)}`) : null, now, request.intakeSource ?? null]
+      rc ? saltedHash(`${rc.kind}|${normalizeContact(rc.kind, rc.value)}`) : null, now, request.intakeSource ?? null, ra ? (ra.hashKeyVersion ?? currentKeyVersion()) : null]
   );
   if (requesterId) await setRole(db, caseId, ROLES.REQUESTER, requesterId, now);
   if (rc && payee) {
@@ -167,6 +169,7 @@ export async function assignVerifier(db, caseId, assigner, verifier, { now = Dat
   const elig = checkRoleEligibility(verifier, ROLES.VERIFIER, roles);
   if (!elig.ok) return refuse(db, caseId, assigner, 'ASSIGN_REFUSED', elig.code, elig.explanation, now);
   if (roles.VERIFIER === verifier.humanAccountId) return getCase(db, caseId);
+  await appendIntent(db, caseId, assigner, 'ASSIGN_VERIFIER', { verifier: verifier.humanAccountId }, { now });
   await setRole(db, caseId, ROLES.VERIFIER, verifier.humanAccountId, now);
   await appendLedger(db, caseId, {
     actor: assigner, action: 'VERIFIER_ASSIGNED', newValue: verifier.humanAccountId,
@@ -196,6 +199,7 @@ export async function recordCallback(db, caseId, actor, input, { now = Date.now(
   const event = { CONFIRMED: EVENTS.CALLBACK_CONFIRMED, DENIED: EVENTS.CALLBACK_DENIED, UNREACHABLE: EVENTS.CALLBACK_UNREACHABLE }[input.outcome];
   const to = nextState(c.state, event);
   const callbackId = randomUUID();
+  await appendIntent(db, caseId, actor, 'RECORD_CALLBACK', { callbackId, outcome: input.outcome }, { now });
   await db.exec(
     `INSERT INTO callbacks (callback_id, case_id, contact_id, contact_age_days, called_by, started_at, duration_s, person_reached, outcome, notes_hash)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -226,8 +230,11 @@ export async function approve(db, caseId, actor, input, { now = Date.now() } = {
   const slot = roles.APPROVER1 ? ROLES.APPROVER2 : ROLES.APPROVER1;
   const elig = checkRoleEligibility(actor, slot, roles);
   if (!elig.ok) return refuse(db, caseId, actor, 'APPROVAL_REFUSED', elig.code, elig.explanation, now);
+  // The second approval releases the case, so it waits while releases are frozen (SPEC.md 6.7).
+  if (slot === ROLES.APPROVER2 && (await isFrozen(db))) return refuse(db, caseId, actor, 'APPROVAL_REFUSED', 'FROZEN', 'Safi has frozen all releases while an alarm is investigated. The second approval can be given once two admins lift the freeze.', now);
 
   const recordHash = await caseRecordHash(db, caseId);
+  await appendIntent(db, caseId, actor, 'APPROVE', { slot }, { now });
   await db.exec('INSERT INTO approvals (case_id, approver, slot, meaning, ts, record_hash) VALUES (?, ?, ?, ?, ?, ?)',
     [caseId, actor.humanAccountId, slot, APPROVAL_MEANING, now, recordHash]);
   await setRole(db, caseId, slot, actor.humanAccountId, now);
@@ -252,6 +259,7 @@ async function releaseCase(db, caseId, { now }) {
   if (!confirmed) problems.push('no confirmed callback by the verifier');
   if (approvals.length !== 2) problems.push('needs exactly two approvals');
   if (!fourDistinctHumans(roles)) problems.push('requester, verifier and two approvers are not four distinct humans');
+  if (await isFrozen(db)) problems.push('releases are frozen');
   if (c.type !== CASE_TYPES.VENDOR_CONTACT_CHANGE && !c.requested_account_hash) problems.push('the request has no readable new account');
   if (c.type === CASE_TYPES.VENDOR_CONTACT_CHANGE && (await requestedContactsForCase(db, caseId)).length !== 1) problems.push('the request has no readable new contact');
   if (problems.length) {
@@ -261,6 +269,7 @@ async function releaseCase(db, caseId, { now }) {
 
   const ownerType = c.owner_type;
   const ownerId = c.owner_id;
+  await appendIntent(db, caseId, SAFI_ACTOR, 'RELEASE_CASE', { type: c.type }, { now });
   if (c.type === CASE_TYPES.VENDOR_CONTACT_CHANGE) {
     // The requested contact becomes ACTIVE now, so its contact age starts now (cooling-off).
     // The prior contacts stay on file (rule 4: the prior contact is always notified).
@@ -274,7 +283,7 @@ async function releaseCase(db, caseId, { now }) {
     const versionId = randomUUID();
     await retireVerifiedAccounts(db, ownerType, ownerId);
     await insertAccount(db, {
-      accountVersionId: versionId, ownerType, ownerId, scheme: c.requested_scheme, accountHash: c.requested_account_hash,
+      accountVersionId: versionId, ownerType, ownerId, scheme: c.requested_scheme, accountHash: c.requested_account_hash, hashKeyVersion: Number(c.requested_hash_key_version ?? 0),
       accountMasked: masked.account ?? '****', bankCode: c.requested_bank_code, bankCountry: c.requested_bank_country, status: ACCOUNT_STATUS.VERIFIED, verifiedCaseId: caseId, verifiedAt: now, createdAt: now
     });
     const version = await bumpRegistryVersion(db);
@@ -290,6 +299,7 @@ async function releaseCase(db, caseId, { now }) {
 }
 
 async function closeRejected(db, caseId, c, { fraudSuspected, now, why }) {
+  await appendIntent(db, caseId, SAFI_ACTOR, 'CLOSE_REJECTED', { fraudSuspected: Boolean(fraudSuspected) }, { now });
   if (fraudSuspected) await db.exec('UPDATE cases SET fraud_suspected = 1, fraud_review_state = ? WHERE case_id = ?', [FRAUD_REVIEW.OPEN, caseId]);
   for (const rc of await requestedContactsForCase(db, caseId)) await setContactStatus(db, rc.contact_id, CONTACT_STATUS.REQUESTED, CONTACT_STATUS.RETIRED);
   await appendLedger(db, caseId, { actor: SAFI_ACTOR, action: 'CASE_REJECTED', reason: why, evidenceRef: { fraudSuspected: Boolean(fraudSuspected) } }, { now });
@@ -325,6 +335,7 @@ export async function approveFraudReview(db, caseId, actor, input, { now = Date.
 
   const slot = reviews.length === 0 ? 'REVIEWER1' : 'REVIEWER2';
   const recordHash = await caseRecordHash(db, caseId);
+  await appendIntent(db, caseId, actor, 'FRAUD_REVIEW', { slot }, { now });
   await db.exec('INSERT INTO fraud_reviews (case_id, reviewer, slot, reason, ts, record_hash) VALUES (?, ?, ?, ?, ?, ?)', [caseId, human, slot, input.reason, now, recordHash]);
   await appendLedger(db, caseId, { actor, action: 'FRAUD_REVIEW_APPROVED', meaning: FRAUD_CLEAR_MEANING, reason: input.reason, recordHash, evidenceRef: { slot } }, { now });
   if (slot === 'REVIEWER1') return getCase(db, caseId);
@@ -350,6 +361,7 @@ export async function reject(db, caseId, actor, input, { now = Date.now() } = {}
     return refuse(db, caseId, actor, 'REJECT_REFUSED', asVerifier.code, asVerifier.explanation, now);
   }
   if (!String(input?.reason ?? '').trim()) throw fail('REASON_REQUIRED', 'A reason is required to reject');
+  await appendIntent(db, caseId, actor, 'REJECT', { fraudSuspected: Boolean(input.fraudSuspected) }, { now });
   await setState(db, caseId, c.state, nextState(c.state, EVENTS.REJECT), now);
   await appendLedger(db, caseId, { actor, action: 'REJECTED', reason: input.reason, evidenceRef: { fraudSuspected: Boolean(input.fraudSuspected) } }, { now });
   await closeRejected(db, caseId, c, { fraudSuspected: input.fraudSuspected, now, why: input.reason });

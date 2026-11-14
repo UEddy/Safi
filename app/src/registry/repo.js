@@ -1,3 +1,4 @@
+import { currentKeyVersion } from '../crypto/hash.js';
 // Vendor / payee registry storage (SPEC.md 7). Writes here are called only from Safi services.
 export const OWNER = Object.freeze({ VENDOR: 'VENDOR', EMPLOYEE: 'EMPLOYEE' });
 export const PAYEE_STATUS = Object.freeze({ ACTIVE: 'ACTIVE', HOLD: 'HOLD', DORMANT: 'DORMANT', PENDING: 'PENDING' });
@@ -17,8 +18,8 @@ export async function bumpRegistryVersion(db) {
 
 export async function insertVendor(db, v) {
   await db.exec(
-    'INSERT INTO vendors (vendor_id, legal_name, country, status, last_paid_at, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-    [v.vendorId, v.legalName, v.country, v.status, v.lastPaidAt ?? null, v.createdAt]
+    'INSERT INTO vendors (vendor_id, legal_name, country, status, last_paid_at, created_at, is_demo) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [v.vendorId, v.legalName, v.country, v.status, v.lastPaidAt ?? null, v.createdAt, v.isDemo ? 1 : 0]
   );
 }
 
@@ -31,7 +32,7 @@ export async function insertEmployeePayee(db, p) {
 
 export async function getPayee(db, ownerType, ownerId) {
   if (ownerType === OWNER.VENDOR) {
-    const rows = await db.query('SELECT vendor_id, legal_name, country, status, status_before_hold, last_paid_at, created_at FROM vendors WHERE vendor_id = ?', [ownerId]);
+    const rows = await db.query('SELECT vendor_id, legal_name, country, status, status_before_hold, last_paid_at, created_at, is_demo FROM vendors WHERE vendor_id = ?', [ownerId]);
     return rows[0] ? { ownerType, ownerId, ...rows[0] } : null;
   }
   if (ownerType === OWNER.EMPLOYEE) {
@@ -42,7 +43,7 @@ export async function getPayee(db, ownerType, ownerId) {
 }
 
 export const listVendors = (db) =>
-  db.query('SELECT vendor_id, legal_name, country, status, last_paid_at, created_at FROM vendors ORDER BY vendor_id');
+  db.query('SELECT vendor_id, legal_name, country, status, last_paid_at, created_at, is_demo FROM vendors ORDER BY vendor_id');
 
 const payeeTable = (ownerType) => {
   if (ownerType === OWNER.VENDOR) return { table: 'vendors', key: 'vendor_id' };
@@ -56,18 +57,19 @@ export async function setPayeeStatus(db, ownerType, ownerId, status, statusBefor
 }
 
 export async function insertAccount(db, a) {
+  if (!Number.isInteger(a.hashKeyVersion)) throw new Error('insertAccount: hashKeyVersion is required');
   await db.exec(
     `INSERT INTO accounts (account_version_id, owner_type, owner_id, scheme, account_hash, account_masked, bank_code,
-      bank_country, status, verified_case_id, verified_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      bank_country, status, verified_case_id, verified_at, created_at, hash_key_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [a.accountVersionId, a.ownerType, a.ownerId, a.scheme, a.accountHash, a.accountMasked, a.bankCode ?? null,
-      a.bankCountry ?? null, a.status, a.verifiedCaseId ?? null, a.verifiedAt ?? null, a.createdAt]
+      a.bankCountry ?? null, a.status, a.verifiedCaseId ?? null, a.verifiedAt ?? null, a.createdAt, a.hashKeyVersion]
   );
 }
 
 export const verifiedAccounts = (db, ownerType, ownerId) =>
   db.query(
     `SELECT account_version_id, owner_type, owner_id, scheme, account_hash, account_masked, bank_code, bank_country,
-      status, verified_case_id, verified_at FROM accounts WHERE owner_type = ? AND owner_id = ? AND status = ?`,
+      status, verified_case_id, verified_at, hash_key_version FROM accounts WHERE owner_type = ? AND owner_id = ? AND status = ?`,
     [ownerType, ownerId, ACCOUNT_STATUS.VERIFIED]
   );
 
@@ -82,8 +84,8 @@ export async function retireVerifiedAccounts(db, ownerType, ownerId) {
 export async function insertContact(db, c) {
   await db.exec(
     `INSERT INTO contacts (contact_id, owner_type, owner_id, kind, value_display, value_masked, value_hash, on_file_since,
-      status, source_case_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [c.contactId, c.ownerType, c.ownerId, c.kind, c.valueDisplay, c.valueMasked, c.valueHash, c.onFileSince, c.status, c.sourceCaseId ?? null]
+      status, source_case_id, hash_key_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [c.contactId, c.ownerType, c.ownerId, c.kind, c.valueDisplay, c.valueMasked, c.valueHash, c.onFileSince, c.status, c.sourceCaseId ?? null, c.hashKeyVersion ?? currentKeyVersion()]
   );
 }
 

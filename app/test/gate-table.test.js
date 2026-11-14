@@ -308,6 +308,16 @@ describe('row 14: is_safe_to_pay answers (CODE, read-only)', () => {
     assert.equal(r.reason_code, 'ACCOUNT_MISMATCH');
     assert.doesNotMatch(JSON.stringify(r), new RegExp(H('1')));
   });
+  test('F50 B8: a DORMANT, PENDING or otherwise not-ACTIVE payee never gets PAY, even with the matching account; a freeze makes everything DO_NOT_PAY', () => {
+    const acct = [{ account_hash: 'h1', verified_at: NOW - 400 * DAY }];
+    for (const [status, code] of [['DORMANT', 'NOT_ACTIVE'], ['PENDING', 'PENDING_VERIFICATION'], ['RETIRED', 'NOT_ACTIVE'], ['HOLD', 'ON_HOLD']]) {
+      const r = isSafeToPay({ vendor: { status }, verifiedAccounts: acct, accountHash: 'h1', registryVersion: 3, now: NOW });
+      assert.equal(r.decision, 'DO_NOT_PAY', status);
+      assert.equal(r.reason_code, code, status);
+    }
+    assert.equal(isSafeToPay({ vendor: { status: 'ACTIVE' }, verifiedAccounts: acct, accountHash: 'h1', registryVersion: 3, now: NOW }).decision, 'PAY');
+    assert.equal(isSafeToPay({ vendor: { status: 'ACTIVE' }, verifiedAccounts: acct, accountHash: 'h1', registryVersion: 3, now: NOW, frozen: true }).reason_code, 'FROZEN');
+  });
   test('unknown vendor, pending vendor, first-payment watch', () => {
     assert.equal(isSafeToPay({ vendor: null, verifiedAccounts: [], accountHash: H('1'), registryVersion: 7, now: NOW }).decision, 'UNKNOWN_VENDOR');
     assert.equal(isSafeToPay({ vendor: { status: 'PENDING' }, verifiedAccounts: accts, accountHash: H('1'), registryVersion: 7, now: NOW }).reason_code, 'PENDING_VERIFICATION');

@@ -73,7 +73,7 @@ export function callbackHandlers(db, deps) {
         const accounts = await verifiedAccounts(db, OWNER.VENDOR, v.vendor_id);
         const contacts = callbackOptions(await listContacts(db, OWNER.VENDOR, v.vendor_id), t);
         vendors.push({
-          vendorId: v.vendor_id, name: v.legal_name, country: v.country, status: v.status,
+          vendorId: v.vendor_id, name: v.legal_name, country: v.country, status: v.status, isDemo: Number(v.is_demo) === 1,
           account: accounts[0] ? { masked: accounts[0].account_masked, scheme: accounts[0].scheme, verifiedDays: Math.floor((t - Number(accounts[0].verified_at)) / DAY_MS) } : null,
           contacts: contacts.map((c) => ({ kind: c.kind, ageDays: c.ageDays, selectable: c.selectable, reason: c.reason })),
           lastPaid: v.last_paid_at ? formatWhen(v.last_paid_at).split(',')[0] : null

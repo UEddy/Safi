@@ -20,6 +20,13 @@ export const BLOCKS = Object.freeze({
   DUPLICATE_PAYMENT_ID: 'DUPLICATE_PAYMENT_ID'
 });
 
+// Key versioning (SPEC.md 7): a line carries its account hash under every key version in use (hashes),
+// and matches a stored account only under that account's own version. Lines without hashes (pure tests)
+// fall back to account_hash.
+const hashFor = (line, version) => (line.hashes ? line.hashes[Number(version ?? 0)] : line.account_hash);
+const matches = (line, acct) => Boolean(acct?.account_hash) && hashFor(line, acct.key_version ?? acct.hash_key_version) === acct.account_hash;
+const allHashes = (line) => (line.hashes ? Object.values(line.hashes) : [line.account_hash]);
+
 const block = (code, line, detail) => ({ code, paymentId: line?.payment_id ?? null, vendorId: line?.vendor_id ?? null, detail });
 
 function registryBlocks(lines, registry) {
@@ -34,13 +41,13 @@ function registryBlocks(lines, registry) {
     if (vendor.status === 'HOLD') out.push(block(BLOCKS.B4, line, 'payee is on HOLD'));
     else if (vendor.status !== 'ACTIVE') out.push(block(BLOCKS.B8, line, `payee is ${String(vendor.status).toLowerCase()}, not active`));
     const verified = registry.verified.get(line.vendor_id) ?? [];
-    if (!verified.some((a) => a.account_hash === line.account_hash)) out.push(block(BLOCKS.B3, line, 'account differs from the current verified registry'));
+    if (!verified.some((a) => matches(line, a))) out.push(block(BLOCKS.B3, line, 'account differs from the current verified registry'));
     if (!accountVendors.has(line.account_hash)) accountVendors.set(line.account_hash, new Set());
     accountVendors.get(line.account_hash).add(line.vendor_id);
   }
   // B6: one account under two or more vendor IDs, in the file or in the registry.
   for (const line of lines) {
-    const vendorsForAccount = new Set([...(accountVendors.get(line.account_hash) ?? []), ...(registry.owners.get(line.account_hash) ?? [])]);
+    const vendorsForAccount = new Set([...(accountVendors.get(line.account_hash) ?? []), ...allHashes(line).flatMap((h) => [...(registry.owners.get(h) ?? [])])]);
     if (vendorsForAccount.size > 1) out.push(block(BLOCKS.B6, line, `account appears under ${[...vendorsForAccount].sort().join(', ')}`));
   }
   return out;
@@ -53,9 +60,9 @@ export function checkApprove({ approver, creatorAccountId, fileHash, lines, regi
   else if (accountableHuman(approver) === creatorAccountId) blocks.push(block(BLOCKS.SELF_APPROVAL, null, 'the run creator cannot approve it'));
   blocks.push(...registryBlocks(lines, registry));
   const snapshot = lines.map((line) => {
-    const match = (registry.verified.get(line.vendor_id) ?? []).find((a) => a.account_hash === line.account_hash) ?? null;
+    const match = (registry.verified.get(line.vendor_id) ?? []).find((a) => matches(line, a)) ?? null;
     return { payment_id: line.payment_id, vendor_id: line.vendor_id, account_hash_in_file: line.account_hash,
-      verified_account_version_at_approval: match?.account_version_id ?? null, verified_account_hash_at_approval: match?.account_hash ?? null };
+      verified_account_version_at_approval: match?.account_version_id ?? null, verified_account_hash_at_approval: match?.account_hash ?? null, hash_key_version: match ? Number(match.key_version ?? match.hash_key_version ?? 0) : null };
   });
   return { ok: blocks.length === 0, blocks, snapshot, approvedFileHash: fileHash, registryVersionAtApproval: registryVersion };
 }
@@ -70,7 +77,7 @@ export function checkRelease({ fileHash, approvedFileHash, lines, snapshot, regi
   const snap = new Map((snapshot ?? []).map((s) => [s.payment_id, s]));
   for (const line of lines) {
     const s = snap.get(line.payment_id);
-    if (!s || s.verified_account_hash_at_approval !== line.account_hash) {
+    if (!s || !s.verified_account_hash_at_approval || hashFor(line, s.hash_key_version) !== s.verified_account_hash_at_approval) {
       blocks.push(block(BLOCKS.B2, line, s ? 'account differs from the approval snapshot' : 'line was not in the approved file'));
     }
   }
@@ -78,8 +85,8 @@ export function checkRelease({ fileHash, approvedFileHash, lines, snapshot, regi
   const confirmations = firstPayment.confirmations ?? new Set();
   const paid = firstPayment.paidAccountHashes ?? new Set();
   for (const line of lines) {
-    const acct = (registry.verified.get(line.vendor_id) ?? []).find((a) => a.account_hash === line.account_hash);
-    const inWatch = acct && Number(acct.verified_at) > now - CONFIG.firstPaymentWatchDays * DAY_MS && !paid.has(line.account_hash);
+    const acct = (registry.verified.get(line.vendor_id) ?? []).find((a) => matches(line, a));
+    const inWatch = acct && Number(acct.verified_at) > now - CONFIG.firstPaymentWatchDays * DAY_MS && !allHashes(line).some((h) => paid.has(h));
     if (inWatch && !confirmations.has(line.payment_id)) blocks.push(block(BLOCKS.B7, line, 'first payment to a newly verified account needs an extra confirmation'));
   }
   return { ok: blocks.length === 0, blocks };
