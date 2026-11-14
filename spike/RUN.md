@@ -21,35 +21,43 @@ Dependencies are pinned: `@forge/api` 8.5.0, `@forge/bridge` 7.3.0, `@forge/reac
 
 ## What was run in the cloud workspace (2026-11-14)
 
+### First session (no credentials)
+
 | Step | Result |
 |---|---|
 | Node version | v22.23.4; `@forge/cli` 15.1.0 requires `^22.23.4 \|\| ^24.22.1 \|\| >=26.12.1`: OK |
 | `npm install -g @forge/cli@latest` | OK, `forge --version` = 15.1.0 |
-| `forge settings set usage-analytics false` | OK (required before `--non-interactive` commands) |
 | `npm install` in `spike/` | OK |
 | Manifest vs the CLI's bundled JSON schema (`@forge/manifest` 13.9.0, ajv) | **valid**; negative control (bogus module + bogus field) correctly **invalid** |
-| `forge lint` | Not run: needs `app.id` (from `forge register`) and a login |
-| `FORGE_EMAIL`, `FORGE_API_TOKEN` | **Not set** in this session when checked (values never printed) |
-| `forge site provision` | **Not run** (no credentials) |
-| `forge register` | **Not run** |
-| `forge deploy` | **Not run** |
-| `forge install --demo-site` | **Not run** |
-| `forge eligibility` | **Not run** |
-| Upload host from deploy | **Unknown until a deploy runs.** Run `forge deploy --verbose` and check `$HTTPS_PROXY/__agentproxy/status`, or watch the upload URL in the verbose log |
+| `FORGE_EMAIL`, `FORGE_API_TOKEN` | Not set at the time |
 
-## To finish (in the cloud session once the variables are set, or in WSL)
+### Second session (credentials set)
+
+| Step | Result |
+|---|---|
+| `FORGE_EMAIL`, `FORGE_API_TOKEN` | Both **set** (values never printed) |
+| Fresh container | Reinstalled `@forge/cli` 15.1.0 and ran `npm install` again. `forge whoami` OK |
+| `forge settings set usage-analytics false` | OK |
+| `forge site provision` | OK. Site **https://one-atlas-huex.atlassian.net** (cloud name `one-atlas-huex`), created 2026-11-14, **expires 2027-02-12**, status `active`. The CLI's wait timed out while the job was still `RUNNING`; it finished in the background and `forge install --demo-site` found it |
+| `forge register clearside-spike` | OK after creating a Developer Space. The account had none, and the CLI asks for a space name with no flag for it, so it was answered through a pseudo-terminal. Developer Space **Safi** (`e4fb997e-4aed-4c5a-a096-bfd78f3c61b7`). Terms accepted with `--accept-terms`. App id `ari:cloud:ecosystem::app/4415decf-804c-45cb-b50e-2a1b3e907039` written to `manifest.yml`. Environments created: production, staging, development |
+| `forge lint` | **No issues found.** No extra scope requested for Forge SQL |
+| `forge deploy --verbose` | **Deployed** to `development`, app version 2.0.0. Hosted resources uploaded (1). CLI printed "We've detected new scopes or egress URLs", which is expected on a first deploy before install |
+| Upload host | **`deployment-artifacts-914424261525-us-west-2.s3.us-west-2.amazonaws.com`** (pre-signed S3 PUT for the manifest and the app archive). All other calls went to `api.atlassian.com/graphql`. Nothing was blocked by the session proxy |
+| `forge install --demo-site` | Run as `forge install --demo-site --product jira --environment development --confirm-scopes --non-interactive` (non-interactive mode needs product and environment). **Installed in Jira on one-atlas-huex.atlassian.net.** Scopes: `read:jira-work` |
+| `forge eligibility` | **Eligible for Runs on Atlassian** (version 2.0.0, `development`). No Forge SQL note shown |
+
+## To repeat elsewhere (WSL)
 
 ```bash
 cd spike
-forge site provision            # report site URL and expiry
-forge register clearside-spike  # writes app.id into manifest.yml
+forge site provision
 forge lint
-forge deploy --verbose          # note the artifact upload host
-forge install --demo-site       # short form: forge install -d
+forge deploy --verbose
+forge install --demo-site --product jira --environment development
 forge eligibility
 ```
 
-`forge register` changes `manifest.yml` (adds `app.id`). The app ID is not a secret; committing it is fine. Never commit `.env` files or tokens; `spike/.gitignore` excludes `.env*` and `node_modules/`.
+`manifest.yml` now carries `app.id`. The app ID is not a secret; committing it is fine. Never commit `.env` files or tokens; `spike/.gitignore` excludes `.env*` and `node_modules/`.
 
 ## Browser checklist (Eddy confirms on the demo site)
 
@@ -73,5 +81,5 @@ Result notes:
 | Validator blocks | | |
 | SQL write / read | | |
 | MCP tool listed | | |
-| Eligibility | | |
-| Upload host | | |
+| Eligibility | Pass (CLI) | `forge eligibility`: eligible for Runs on Atlassian, version 2.0.0 in development. Confirm nothing changes after the browser checks |
+| Upload host | Recorded | `deployment-artifacts-914424261525-us-west-2.s3.us-west-2.amazonaws.com` |
