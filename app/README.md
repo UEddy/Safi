@@ -174,3 +174,10 @@ If you only have three users: steps 1 to 3 still show the separation of duties; 
 ### Check 17: demo mode marks (backlog #4)
 1. After **Load demo data**, the Registry tab and the case panel show a blue **Demo** tag next to each demo payee.
 2. After a real import is approved (check 16), **Load demo data** is no longer offered and the loader refuses with "Demo mode has ended on this site".
+
+### Check 18: judge mode, on a site with no real Safi data (SPEC.md 16)
+1. Open **Apps > Safi** (the Safi page). Expect a "Judging Safi?" message with **Open the Safi admin page**. Press it (UNVERIFIED: whether the bridge router opens an admin page; if not, go to Jira settings > Apps > Safi).
+2. On the admin page, the card **Judge demo**: pick a project, press **Set up judge demo**. Expect a green **Set up** lozenge and seven numbered links, `[Safi demo] ...`, each with what to do. The blue **Demo mode** banner reads "These cases and people are sample data. Safi's rules run exactly as they would for real. Demo mode switches off for good after your first real import."
+3. In the project, the seven work items exist with the label `safi-demo`; items 6 and 7 also have `safi-payment-run` and a CSV attachment each (UNVERIFIED: the attachment upload from Forge; if items 6 and 7 have no attachment, tell Claude).
+4. Follow the judge path in JUDGES.md, steps 2 to 7, as yourself. Expect every result in its "What you see" column. Demo people appear as "Tunde Bello (demo person)" with a **Demo person** badge in the activity and a **Demo data** tag in People.
+5. Press **Set up judge demo** again (reload the admin page first): nothing new is created; the same checklist shows.

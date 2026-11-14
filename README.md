@@ -4,7 +4,9 @@
 
 A Forge app for Jira Service Management, built for Atlassian Codegeist 2026 (Apps for Business Teams). It runs entirely on Atlassian: no egress, no external servers, no app-side AI spend.
 
-> Screenshots are added after the browser checks on the demo site. Install link: added with the production deploy. Judges: start with [JUDGES.md](JUDGES.md).
+> Screenshots are added after the browser checks on the demo site. Install link: added with the production deploy.
+
+**Judges, step 1:** after installing, open **Jira settings > Apps > Safi** and press **Set up judge demo**. Safi creates seven sample cases and payment runs in a project you pick, and you try every moment alone, as yourself, in under 5 minutes. The full path with timings is in [JUDGES.md](JUDGES.md).
 
 ## Why this matters
 

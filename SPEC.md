@@ -603,7 +603,7 @@ These cuts make room for backlog #9 (Nov 23), #10 (Nov 24 to 25) and the reconci
 
 ---
 
-## 16. Judge mode (design, pending Eddy's approval; nothing built)
+## 16. Judge mode (built 2026-11-14, version 3.9.0; parts (a) and (c) as designed, part (b) not built)
 
 **Goal (Eddy, 2026-11-14):** a judge experiences every core moment alone, in under 5 minutes, on a fresh site. Parts: (a) seeded demo cases at every stage, (b) demo personas (designed separately, shown to Eddy before it is built), (c) every setup step Forge allows is automated, with a 3-step guide for the one manual step, the workflow validator.
 
@@ -634,16 +634,16 @@ One admin action, **Set up judge demo** on the Safi admin page, available only i
 |---|---|---|---|---|
 | 1 | Acme Supplies: change bank details (planted phone 10 days ago) | HELD, no verifier | Assign themselves, open the callback screen, see the 10-day number greyed out, call the 400-day number, record "Confirmed" | 1 |
 | 2 | Lagos Freight: change bank details | AWAITING APPROVAL, 1 of 2 (verifier and approver 1 are demo people) | Approve (2 of 2): the case is released, the new account is verified | core path |
-| 3 | Northwind: change bank details | RELEASED, full history | Read the ledger, press Verify ledger | attribution |
-| 4 | Dormant Paper: bank change, callback denied ("we never asked") | REJECTED, fraud suspected, payee held, fraud review open | See the blocked fraud attempt; give fraud review 1 of 2 | blocked fraud |
-| 5 | A change requested **by the judge** | HELD, requester = the judge | Ask Safi Analyst "Can I be the verifier on this case?": refused, "counts as the requester" | 2 |
-| 6 | Payment run: tomorrow's suppliers (clean file) | Approved by a demo person, created by another | Release it as the third person | gate |
-| 7 | Payment run: change and revert | DRAFT with the change-and-revert file | See line P-1002 blocked, Approve disabled | 3 |
+| 3 | Harbor Office Supplies: change bank details | RELEASED, full history | Read the ledger, press Verify ledger | attribution |
+| 4 | Kestrel Logistics: bank change, callback denied ("we never asked") | REJECTED, fraud suspected, payee held, fraud review open | See the blocked fraud attempt; give fraud review 1 of 2 | blocked fraud |
+| 5 | Dormant Paper: a change requested **by the judge** | HELD, requester = the judge | Ask Safi Analyst "Can I be the verifier on this case?": refused, "counts as the requester" | 2 |
+| 6 | Payment run: tomorrow, Northwind (clean file) | Approved by a demo person, created by another | Release it as the third person | gate |
+| 7 | Payment run: change and revert | DRAFT with the change-and-revert file | See line P-2002 blocked, Approve disabled | 3 |
 
 Moment 4 (`is_safe_to_pay`) is asked in Rovo chat against the seeded vendors. Moment 5 (freeze) is one button on the admin page and two people to undo; in judge mode the second unfreeze approval can come from a demo person only through part (b).
 
 **Rules for seeded data:**
-- Every seeded ledger row is marked demo (how exactly is part of the persona design, 16.4) and every Safi screen shows the Demo data badge and a persistent judge-mode banner.
+- Every seeded step by a demo person is a ledger row of kind `DEMO_PERSON` (16.4); every Safi screen shows the Demo data badge and the demo-mode banner. Safi's own rows on demo cases are ordinary Safi rows on cases marked `is_demo`.
 - Demo people can never hold a role on a non-demo case, and seeding refuses to run outside demo mode.
 - Seeding is idempotent: running it twice doesn't duplicate work items (it checks the `safi-demo` label).
 - Seeding writes through the same services as real use where a real path exists (cases, approvals, runs), so the gates are exercised, not bypassed; only the demo people's identities are synthetic.
@@ -654,12 +654,12 @@ Automated on install or on first open: migrations, the hourly ledger check, the 
 
 **Manual, optional for the 5-minute path:** the workflow validator. The blocked payment run (moment 3) is shown in the Safi panel without it. A judge who wants to see Jira itself refuse a transition follows the 3-step guide in JUDGES.md.
 
-### 16.4 (b) Demo personas
+### 16.4 Decisions (Eddy, 2026-11-14) and what was built
 
-Designed next and shown to Eddy before it is built. Constraints already fixed: only in demo mode; a persistent banner; a DEMO mark on every ledger row; demo mode impossible on a site with real Safi data (section 7.3).
+- **No personas (part b is not built).** The judge acts as themselves; demo people did the earlier steps. Personas are proposed again only if a judge moment truly can't be reached without them.
+- **Demo people are a separate actor kind, `DEMO_PERSON`.** Ids start `demo-person:`, display names end "(demo person)", and the timeline shows a "Demo person" badge and a "Demo data" tag. A demo person is an object issued only by `src/actor/demoPeople.js`, tracked in a WeakSet: a lookalike object with the same fields is refused, `resolveActor` never produces one (an id like `demo-person:ngozi` from the UI resolves as UNKNOWN), and only `src/judge/seed.js` may issue one (static test). The seeder runs only in demo mode, only on the cases it creates, which are marked `cases.is_demo`.
+- **"Set up judge demo" lives on the Safi admin page**, linked from the Safi page ("Judging Safi?") and listed as step 1 in the README and JUDGES.md.
+- **Banner, on every Safi surface while demo mode is on:** "Demo mode. These cases and people are sample data. Safi's rules run exactly as they would for real. Demo mode switches off for good after your first real import."
+- The demo registry has six vendors (V-1001 to V-1006); V-1005 Kestrel Logistics and V-1006 Harbor Office Supplies were added for the fraud and released cases.
+- Seeded payment-run files are generated in code (`JUDGE_RUN_FILES`): a clean file paying Northwind twice, and a change-and-revert file whose line P-2002 pays an account never verified.
 
-### 16.5 Open questions for Eddy
-
-1. Seeded steps by demo people (16.2 step 3) mean ledger rows whose actor is a synthetic id. Mark them as `actor_kind` HUMAN with a demo flag, or as a new kind `DEMO_PERSON`? A new kind keeps them clearly apart from real people (recommended), but every rule that requires HUMAN must then accept DEMO_PERSON only on demo cases.
-2. Should **Set up judge demo** live on the admin page (admins only, recommended) or the Safi page?
-3. Judge-mode banner text, recommended: "Judge mode. Demo data on this site. Real payees can't be added until demo mode ends."

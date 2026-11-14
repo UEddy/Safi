@@ -31,6 +31,8 @@ New controls from section 6: the release freeze (6.1), break-glass (6.1), alarms
 
 **Counts now (72 surfaces):** 23 covered (YES), 38 partial, 11 uncovered (NO). Was 15, 40 and 17.
 
+**New surface from judge mode (2026-11-14, version 3.9.0): demo people.** Sample people of kind `DEMO_PERSON` can hold deciding roles, which would break separation of duties if they could reach a real case. Controls: a demo person is an object issued only by `src/actor/demoPeople.js` and tracked in a WeakSet (a lookalike object is refused by `authorize` and the eligibility rules); `resolveActor` never produces one; only `src/judge/seed.js` issues them (static test); the seeder runs only in demo mode, which can't start on a site with real Safi data and ends for good after a real import; seeded cases are marked `is_demo`. Tests: `judge.test.js`. Status: YES (unit tests and planted bugs; not yet seen in a browser).
+
 ## 1. Principle, assets, trust boundary
 
 **We don't detect fraud, we make it irrelevant.** A payee can be paid only to an account that is in the verified registry. An account enters the registry only through a callback to a contact on file for at least N days, made by a human who is not the requester, then two more distinct human approvals, all through Safi's own UI, all recorded in an insert-only, hash-chained ledger. Content signals only add scrutiny.

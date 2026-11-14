@@ -6,19 +6,24 @@
 
 1. Use a **desktop browser**. Forge panels don't render in the Jira mobile app.
 2. Install Safi from the install link (added with the production deploy).
-3. As a Jira admin, open any work item, open the **Safi** panel and press **Load demo data**. Demo data loads only in demo mode: into a registry with no real payees, and never after a real import was approved. Demo payees are marked **Demo**.
+3. **Step 1 of the judge path:** Jira settings > Apps > **Safi** > **Set up judge demo** (below). It works only in demo mode: on a site with no real Safi data, and never after a real import was approved.
 4. Follow the browser checks in [app/README.md](app/README.md).
 
-## Judge path, under 5 minutes (design, pending Eddy's approval; SPEC.md section 16)
+## Judge path: every core moment, alone, in under 5 minutes
 
-1. **Install** from the link (production, later) on any Jira site with a company-managed project. Use a desktop browser.
-2. **Set up (30 seconds):** Jira settings > Apps > **Safi** > **Set up judge demo**, pick a project. Safi creates seven "[Safi demo]" work items and shows a checklist.
-3. **Moment 1, the planted number (60 seconds):** open item 1, **Assign me as verifier**, **Open callback screen**. The 10-day number is greyed out; call the 400-day number, record **Confirmed**.
-4. **Core path (30 seconds):** open item 2, **Approve (2 of 2)**. Released; the activity shows four different people.
-5. **Moment 2, the agent for the requester (45 seconds):** open item 5 (you are its requester), open Rovo, pick **Safi Analyst**, ask "Can I be the verifier on this case?". It refuses: it counts as you, the requester.
-6. **Moment 3, change and revert (30 seconds):** open item 7. Line P-1002 is blocked; Approve is disabled. Open item 6 and release the clean run as the third person.
-7. **Moment 4, ask before paying (30 seconds):** in Rovo, "Is it safe to pay V-1001 account GB33 BUKB 2020 1555 5555 55?": **DO_NOT_PAY, ON_HOLD**.
-8. **Moment 5, the blocked fraud attempt and the freeze (45 seconds):** open item 4 (fraud suspected, payee held). On the admin page press **Freeze all releases**; every panel shows the banner.
+You act as yourself. Sample "demo people" did the steps before yours, so every Safi rule still applies to you: you can't approve a case you verified, or verify a case you requested. A banner on every Safi screen says demo mode is on.
+
+| Time | Step | Where | What you do | What you see |
+|---|---|---|---|---|
+| 0:00 to 0:30 | **1. Set up judge demo** | Jira settings > Apps > **Safi** (admin page), card **Judge demo** | Pick a project, press **Set up judge demo** | A checklist of seven "[Safi demo]" work items with links (the Safi page also links here: "Judging Safi?") |
+| 0:30 to 1:30 | **2. The planted callback number** (moment 1) | Item 1, Acme Supplies, Safi panel | **Assign me as verifier**, **Open callback screen**, **Start callback** | The 10-day number is greyed out, "Cooling off, 4 days left". Press **Show number** on the 400-day number, record **Confirmed** |
+| 1:30 to 2:00 | **3. The second approval** (core path) | Item 2, Lagos Freight | **Approve (2 of 2)**, tick, give a reason | **Released**; People shows four different people, two of them demo people |
+| 2:00 to 2:45 | **4. The agent for the requester** (moment 2) | Item 5, Dormant Paper (you are its requester), then Rovo chat, agent **Safi Analyst** | Ask "Can I be the verifier on this case?" | Refused: "Safi Analyst (agent) for you counts as the requester; an agent can never act as verifier" |
+| 2:45 to 3:30 | **5. Change and revert** (moment 3) | Item 7, then item 6 | Look at item 7; then on item 6 press **Release payment run** | Item 7: P-2002 **Account not verified for this payee**, Approve disabled. Item 6: **Released** (you are the third person) |
+| 3:30 to 4:00 | **6. Ask before paying** (moment 4) | Rovo chat, Safi Analyst | "Is it safe to pay V-1003 account 000987654321 routing 021000021?" | **DO_NOT_PAY, ACCOUNT_MISMATCH**, without revealing the account on record |
+| 4:00 to 4:45 | **7. The blocked fraud attempt and the freeze** (moment 5) | Item 4, Kestrel Logistics; then the admin page | Read the case; press **Freeze all releases** with a reason | Item 4: **Rejected**, **Fraud suspected**, payee held. After freezing, every Safi panel shows "All releases are frozen" |
+
+Optional, 15 seconds: open item 3 (Harbor Office Supplies, released) and press **Verify ledger**.
 
 ### Optional: see Jira itself refuse a transition (the workflow validator, 3 steps)
 
