@@ -1,0 +1,82 @@
+// Kill switch "Freeze all releases" (SPEC.md 6.7, THREAT-MODEL.md 6.1, backlog #3).
+//   - One Jira admin turns it on with a reason, or Safi turns it on by itself when the hourly ledger check fails.
+//   - While on: no case release, no hold lifted, no payment run approved or released, the validator refuses,
+//     and is_safe_to_pay answers DO_NOT_PAY / FROZEN.
+//   - Turning it off needs two distinct Jira admins, each with a reason. Holds that could not be lifted
+//     during the freeze are re-checked once it is off.
+// Every step is ledgered on controls:global, with an intent row before each change (backlog #6).
+import { appendLedger, appendIntent } from '../ledger/append.js';
+import { readLedger } from '../ledger/read.js';
+import { KINDS } from '../actor/resolve.js';
+import { getControl, setControl } from './store.js';
+import { raiseAlarm } from './alarms.js';
+
+const fail = (code, message) => Object.assign(new Error(message), { code });
+export const CONTROLS_CASE = 'controls:global';
+const SAFI = Object.freeze({ kind: 'SYSTEM', via: 'system', displayName: 'Safi', humanAccountId: null, agentId: null });
+
+export async function isFrozen(db) {
+  return (await getControl(db, 'freeze'))?.value === 'ON';
+}
+
+const requireAdmin = (actor, isAdmin) => {
+  if (actor?.kind !== KINDS.HUMAN || !actor.humanAccountId || !isAdmin) throw fail('ADMIN_ONLY', 'Only a Jira admin can do this.');
+};
+
+export async function freezeStatus(db) {
+  const ctl = await getControl(db, 'freeze');
+  const on = ctl?.value === 'ON';
+  const rows = await readLedger(db, CONTROLS_CASE);
+  const lastEngage = rows.map((r) => r.action).lastIndexOf('FREEZE_ENGAGED');
+  const since = lastEngage >= 0 ? rows[lastEngage] : null;
+  const liftApprovals = on && since ? rows.slice(lastEngage + 1).filter((r) => r.action === 'FREEZE_LIFT_APPROVED').map((r) => r.human_account_id) : [];
+  return { on, since: since ? Number(since.ts) : null, reason: on ? since?.reason ?? null : null, engagedBy: on ? (since?.human_account_id ?? 'Safi') : null, liftApprovals };
+}
+
+/** One admin (or Safi itself, auto) turns the freeze on. */
+export async function engageFreeze(db, actor, { reason, now = Date.now(), isAdmin = false, auto = false } = {}) {
+  const who = auto ? SAFI : actor;
+  if (!auto) requireAdmin(actor, isAdmin);
+  if (!String(reason ?? '').trim()) throw fail('REASON_REQUIRED', 'A reason is required to freeze releases.');
+  if (await isFrozen(db)) return { on: true, already: true };
+  await appendIntent(db, CONTROLS_CASE, who, 'ENGAGE_FREEZE', { auto }, { now });
+  await setControl(db, 'freeze', 'ON', now);
+  await appendLedger(db, CONTROLS_CASE, { actor: who, action: 'FREEZE_ENGAGED', newValue: 'ON', reason, evidenceRef: { auto } }, { now });
+  await raiseAlarm(db, 'FREEZE_ENGAGED', reason, { now });
+  return { on: true, already: false };
+}
+
+/**
+ * Two distinct admins turn it off. The first call records an approval; the second, from a different
+ * admin, lifts the freeze. liftHeldPayees(db, now) re-checks holds that couldn't be lifted meanwhile.
+ */
+export async function approveFreezeLift(db, actor, { reason, now = Date.now(), isAdmin = false, liftHeldPayees = null } = {}) {
+  requireAdmin(actor, isAdmin);
+  if (!String(reason ?? '').trim()) throw fail('REASON_REQUIRED', 'Say what you checked before unfreezing.');
+  const st = await freezeStatus(db);
+  if (!st.on) throw fail('NOT_FROZEN', 'Releases are not frozen.');
+  if (st.liftApprovals.includes(actor.humanAccountId)) throw fail('SAME_PERSON', 'A second, different admin must approve unfreezing.');
+  await appendLedger(db, CONTROLS_CASE, { actor, action: 'FREEZE_LIFT_APPROVED', meaning: 'Approved unfreezing releases', reason, evidenceRef: { slot: st.liftApprovals.length + 1 } }, { now });
+  if (st.liftApprovals.length === 0) return { on: true, approvals: 1 };
+  await appendIntent(db, CONTROLS_CASE, actor, 'LIFT_FREEZE', {}, { now });
+  await setControl(db, 'freeze', 'OFF', now);
+  await appendLedger(db, CONTROLS_CASE, { actor, action: 'FREEZE_LIFTED', newValue: 'OFF', reason: 'Two admins approved unfreezing releases', evidenceRef: { approvers: [...st.liftApprovals, actor.humanAccountId] } }, { now });
+  await raiseAlarm(db, 'FREEZE_LIFTED', `Unfrozen by two admins`, { now });
+  if (liftHeldPayees) await liftHeldPayees(db, now);
+  return { on: false, approvals: 2 };
+}
+
+/** The hourly ledger check (backlog #7): a failure raises an alarm and freezes releases automatically. */
+export async function hourlyIntegrityCheck(db, verifyAnchor, { now = Date.now() } = {}) {
+  let result;
+  try {
+    result = await verifyAnchor(db);
+  } catch (e) {
+    result = { ok: false, problems: [{ code: 'CHECK_ERROR' }], message: `The ledger check could not run: ${e?.message ?? 'error'}` };
+  }
+  if (result.ok) return { ok: true, message: result.message, frozen: await isFrozen(db) };
+  const detail = result.message;
+  await raiseAlarm(db, 'LEDGER_INTEGRITY_FAILED', detail, { now });
+  await engageFreeze(db, null, { reason: `Automatic: ${detail}`, now, auto: true });
+  return { ok: false, message: detail, frozen: true };
+}

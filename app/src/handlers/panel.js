@@ -12,9 +12,12 @@ import { progressStages, whyHeld, nextAction, actorBadge, actionText, formatWhen
 import { CALLBACK_SCREEN_MODULE_KEY } from '../reveal/contactReveal.js';
 import { previewRun, approveRun, releaseRun, confirmFirstPayment, getRun } from '../payments/service.js';
 import { CONFIG } from '../config.js';
+import { isFrozen } from '../controls/freeze.js';
+import { openAlarms } from '../controls/alarms.js';
 
 // Ledger rows as timeline entries: newest first, with a kind badge so people and agents differ.
-export const timeline = (rows) => rows.slice().reverse().map((r) => ({
+// Intent rows (backlog #6) stay in the ledger and its hash chain but are not shown as separate events.
+export const timeline = (rows) => rows.filter((r) => !String(r.action).startsWith('INTENT_')).reverse().map((r) => ({
   seq: Number(r.seq), when: formatWhen(r.ts), action: r.action, text: actionText(r.action), ...actorBadge(r),
   actor: describeActor({ kind: r.actor_kind, humanAccountId: r.human_account_id, agentId: r.agent_id, displayName: r.display_name_at_time }),
   accountId: r.actor_kind === 'HUMAN' ? r.human_account_id : null,
@@ -89,12 +92,14 @@ export function panelHandlers(db, deps) {
       const c = issueKey ? await getCaseByIssue(db, issueKey) : null;
       const registry = { version: await getRegistryVersion(db), vendors: (await listVendors(db)).length };
       const viewer = { label: describeActor(actor), kind: actor.kind, accountId: actor.humanAccountId ?? null };
+      // Kill switch and alarms show on every Safi panel until two admins deal with them (SPEC.md 6.7).
+      const controls = { frozen: await isFrozen(db), alarms: (await openAlarms(db)).map((a) => a.text) };
       if (!c) {
         const runRows = issueKey ? await readLedger(db, runCaseId(issueKey)) : [];
         const runInfo = issueKey && deps.getRunFile ? await deps.getRunFile(issueKey).catch(() => null) : null;
         const isRun = runInfo?.issueType === CONFIG.paymentRun.issueTypeName;
         return {
-          viewer, registry, canLoadDemo: !isRun && registry.vendors === 0 && (await isAdmin()), case: null,
+          viewer, registry, controls, canLoadDemo: !isRun && registry.vendors === 0 && (await isAdmin()), case: null,
           run: isRun ? await runView(issueKey, runInfo, actor, runRows) : runRows.length ? { timeline: timeline(runRows) } : null
         };
       }
@@ -102,7 +107,7 @@ export function panelHandlers(db, deps) {
       const counts = await decisionCounts(db, c.case_id);
       const people = await namesFor([roles.REQUESTER, roles.VERIFIER, roles.APPROVER1, roles.APPROVER2], deps.lookupUser);
       const payeeRow = c.owner_type ? await getPayee(db, c.owner_type, c.owner_id) : null;
-      const payee = payeeRow && { id: c.owner_id, type: c.owner_type, status: payeeRow.status, name: payeeRow.legal_name ?? payeeRow.display_name };
+      const payee = payeeRow && { id: c.owner_id, type: c.owner_type, status: payeeRow.status, name: payeeRow.legal_name ?? payeeRow.display_name, isDemo: Number(payeeRow.is_demo) === 1 };
       const contacts = payeeRow ? callbackOptions(await listContacts(db, c.owner_type, c.owner_id), now()) : [];
       const accounts = payeeRow ? (await verifiedAccounts(db, c.owner_type, c.owner_id)).map((a) => ({ masked: a.account_masked, scheme: a.scheme, verifiedAt: formatWhen(a.verified_at) })) : [];
       const chain = [
@@ -112,7 +117,7 @@ export function panelHandlers(db, deps) {
         { role: 'Approver 2', id: roles.APPROVER2 }
       ].map((p) => ({ role: p.role, accountId: p.id ?? null, displayName: p.id ? people[p.id]?.displayName : null, isCustomer: p.id ? people[p.id]?.kind === 'customer' : false }));
       return {
-        viewer, registry,
+        viewer, registry, controls,
         case: {
           caseId: c.case_id, type: c.type, state: c.state, fraudSuspected: Number(c.fraud_suspected) === 1, fraudReview: c.fraud_review_state ?? null,
           intakeSource: c.intake_source ?? null, requested: { ...JSON.parse(c.requested_values_masked ?? '{}'), scheme: c.requested_scheme ?? null }, payee, contacts, accounts, chain,

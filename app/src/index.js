@@ -4,6 +4,8 @@ import { forgeDb, ensureSchema, runMigrations, listMigrations, expectedMigration
 import { lookupUser, getIssue, getRequestFields, getChannel, transitionTo, addComment, isJiraAdmin, getStatusName, getRunFile } from './platform/jira.js';
 import { validateTransition } from './payments/service.js';
 import { CONFIG } from './config.js';
+import { hourlyIntegrityCheck } from './controls/freeze.js';
+import { verifyAnchor } from './ledger/anchor.js';
 import { panelHandlers } from './handlers/panel.js';
 import { callbackHandlers } from './handlers/callback.js';
 import { adminHandlers } from './handlers/admin.js';
@@ -33,7 +35,7 @@ const resolverFor = (handlers) => {
 // Three resolvers, one per UI module. Only callbackResolver can reveal contact values.
 export const panelResolver = resolverFor(panelHandlers(forgeDb, { ...deps, isJiraAdmin, getRunFile }));
 export const callbackResolver = resolverFor(callbackHandlers(forgeDb, deps));
-export const adminResolver = resolverFor(adminHandlers(forgeDb, { ...deps, isJiraAdmin, runMigrations, listMigrations, expectedMigrations }));
+export const adminResolver = resolverFor(adminHandlers(forgeDb, { ...deps, isJiraAdmin, runMigrations, listMigrations, expectedMigrations, getRunFile }));
 
 export const onIssueCreated = async (event) => {
   await ensureSchema();
@@ -49,10 +51,13 @@ export const onIssueUpdated = async (event) => {
   return r;
 };
 
-// Hourly: migrations (week 1). Cooling-off, recovery clocks and run checks join later.
+// Hourly: migrations, then the whole-ledger integrity check (backlog #7). A failed check raises an alarm
+// and freezes releases automatically (SPEC.md 6.7).
 export const hourly = async () => {
-  const applied = await ensureSchema();
-  console.log('Safi migrations applied', JSON.stringify(applied));
+  await ensureSchema();
+  const r = await hourlyIntegrityCheck(forgeDb, verifyAnchor, { now: Date.now() });
+  console.log('Safi hourly ledger check', JSON.stringify({ ok: r.ok, frozen: r.frozen }));
+  return r;
 };
 
 // jira:workflowValidator on the payment-run Approve and Release transitions. The payload carries the
