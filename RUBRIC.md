@@ -20,12 +20,12 @@ Stage Two judges score "the following equally weighted criteria" (Codegeist 2026
 
 | Criterion | Target | Now | Last update | Evidence for "now" |
 |---|---|---|---|---|
-| Technological Implementation | 9.5 | 6.9 (was 6.8) | 2026-11-14, decisions 2 to 6 | Initiator, approver and releaser now three different people; first-payment confirmation excludes the creator, the account's verifier and both import admins; a payment run is gated by Safi's record, so removing a label or changing the work type can't bypass it; demo history only while demo mode is on. 230 tests; 6 more planted-bug checks, each failed as expected. Deployed 3.8.0. Still not seen in a browser, so capped below 7 |
-| Design | 9.5 | 5.4 (was 5.3) | 2026-11-14 | "Demo data" badges and demo-history notes on the panel, callback screen and registry; Release and Confirm offered only to people the gate allows. Judge mode designed (SPEC.md 16), not built |
-| Potential Impact | 9.5 | 7.7 (was 7.3) | 2026-11-14 | The root README makes the case with sourced numbers (IC3 2025, FinCEN), names where the user already works (JSM AP desks) and states the limits plainly. No screenshots or video yet |
-| Innovation | 9.5 | 7.9 (was 7.8) | 2026-11-14 | The README states the four ideas ("make it irrelevant", the agent without authority, agent for X counts as X, a ledger that freezes releases when tampered with). Not yet shown on video |
-| Presentation | 9.5 | 2.8 (was 1.3) | 2026-11-14 | Root README for judges (pitch, how it works, the five moments, architecture, security, known limitations); JUDGES.md with the 5-minute judge path design and the 3-step validator guide. No screenshots, video, install link or Devpost page yet |
-| **Total** | **95%** | **61%** (was 57%) | | average of the five |
+| Technological Implementation | 9.5 | 6.9 | 2026-11-14, judge mode | Judge mode built: Set up judge demo seeds seven items through the real services; demo people are a separate DEMO_PERSON kind that only the seeder can issue (a lookalike object is refused). 238 tests; 6 planted-bug checks this milestone (one masked by a second guard by design, then caught with both removed). Deployed 3.9.0. Still not seen in a browser, so capped below 7 |
+| Design | 9.5 | 5.8 (was 5.4) | 2026-11-14 | Judge demo card with a project picker and a numbered checklist; the demo-mode banner on every surface in Eddy's words; demo people shown with "(demo person)" and Demo data tags; a "Judging Safi?" entry on the Safi page. No screenshot review yet |
+| Potential Impact | 9.5 | 7.8 (was 7.7) | 2026-11-14 | A judge can see the product stop the real attack patterns on their own site in under 5 minutes, which is what "based on what's demonstrated" asks for |
+| Innovation | 9.5 | 7.9 | 2026-11-14 | Unchanged: the ideas are the same; judge mode makes them visible but nothing new is invented |
+| Presentation | 9.5 | 4.0 (was 2.8) | 2026-11-14 | Judge path with timings (4:45, every core moment, alone); README step 1; VIDEO.md: 12-shot, 3:00 script with narration and on-screen per shot. No recording, screenshots, install link or Devpost page yet |
+| **Total** | **95%** | **65%** (was 61%) | | average of the five |
 
 **Top gaps now, by points per hour** (one criterion point = 2 percentage points of the total):
 
@@ -128,3 +128,4 @@ One point on one criterion is worth 2 percentage points of the total (each crite
 | 2026-11-14 | Week 2 milestone (core path, screens, payment gate, Safi Analyst) | Tech 5.0 to 6.5, Design 3.0 to 5.0, Impact 6.5 to 7.0, Innovation 7.0 to 7.5, Presentation 1.0. Total 54% |
 | 2026-11-14 | Threat-model backlog (#1, #2, #3, #4, #5, #6 minimal, #7, #8) | Tech 6.5 to 6.8, Design 5.0 to 5.3, Impact 7.0 to 7.3, Innovation 7.5 to 7.8, Presentation 1.0 to 1.3. Total 57% |
 | 2026-11-14 | Decisions 2 to 6, root README, judge mode design | Tech 6.8 to 6.9, Design 5.3 to 5.4, Impact 7.3 to 7.7, Innovation 7.8 to 7.9, Presentation 1.3 to 2.8. Total 61% |
+| 2026-11-14 | Judge mode (seeding, setup, banner), VIDEO.md | Design 5.4 to 5.8, Impact 7.7 to 7.8, Presentation 2.8 to 4.0; Tech and Innovation unchanged. Total 65% |
