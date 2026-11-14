@@ -59,8 +59,8 @@ describe('runs on Atlassian shape (rule 8, gate row 16)', () => {
     assert.equal(manifest.permissions?.external, undefined);
     assert.doesNotMatch(text, /"llm"|rovo:agentConnector|"remotes"/);
   });
-  test('scopes are the week 1 minimum', () => {
-    assert.deepEqual(manifest.permissions.scopes, ['read:jira-work', 'write:jira-work', 'read:jira-user']);
+  test('scopes are the current minimum', () => {
+    assert.deepEqual(manifest.permissions.scopes, ['read:jira-work', 'write:jira-work', 'read:jira-user', 'read:servicedesk-request']);
   });
   test('every module function exists in src/index.js', () => {
     const index = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');

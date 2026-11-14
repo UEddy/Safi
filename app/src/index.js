@@ -1,12 +1,14 @@
 // Forge entry points. Thin: each one wires Forge SQL and Jira into the handlers.
 import Resolver from '@forge/resolver';
-import { forgeDb, ensureSchema } from './platform/db.js';
-import { lookupUser, getIssue, transitionTo, addComment } from './platform/jira.js';
+import { forgeDb, ensureSchema, runMigrations, listMigrations, expectedMigrations } from './platform/db.js';
+import { lookupUser, getIssue, getRequestFields, getChannel, transitionTo, addComment, isJiraAdmin } from './platform/jira.js';
 import { panelHandlers } from './handlers/panel.js';
+import { callbackHandlers } from './handlers/callback.js';
+import { adminHandlers } from './handlers/admin.js';
 import { handleIssueCreated } from './handlers/issueCreated.js';
 import { handleIssueUpdated } from './handlers/issueUpdated.js';
 
-const deps = { lookupUser, getIssue, transitionTo, addComment };
+const deps = { lookupUser, getIssue, getRequestFields, getChannel, transitionTo, addComment };
 
 // Expected refusals (SoD, UI-only, cooling-off) go back to the UI as data, not as crashes.
 const safe = (fn) => async (req) => {
@@ -20,10 +22,16 @@ const safe = (fn) => async (req) => {
   }
 };
 
-const resolver = new Resolver();
-const handlers = panelHandlers(forgeDb, deps);
-for (const [name, fn] of Object.entries(handlers)) resolver.define(name, safe(fn));
-export const panelResolver = resolver.getDefinitions();
+const resolverFor = (handlers) => {
+  const r = new Resolver();
+  for (const [name, fn] of Object.entries(handlers)) r.define(name, safe(fn));
+  return r.getDefinitions();
+};
+
+// Three resolvers, one per UI module. Only callbackResolver can reveal contact values.
+export const panelResolver = resolverFor(panelHandlers(forgeDb, deps));
+export const callbackResolver = resolverFor(callbackHandlers(forgeDb, deps));
+export const adminResolver = resolverFor(adminHandlers(forgeDb, { ...deps, isJiraAdmin, runMigrations, listMigrations, expectedMigrations }));
 
 export const onIssueCreated = async (event) => {
   await ensureSchema();

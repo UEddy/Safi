@@ -10,6 +10,23 @@ modules:
       title: Safi
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
 
+  # The callback screen. The only module whose resolver can reveal on-file contact values.
+  jira:globalPage:
+    - key: safi-callback-screen
+      resource: callback
+      resolver:
+        function: callback-resolver
+      render: native
+      title: Safi callback screen
+
+  jira:adminPage:
+    - key: safi-admin
+      resource: admin
+      resolver:
+        function: admin-resolver
+      render: native
+      title: Safi self-test
+
   trigger:
     - key: safi-issue-created
       function: issue-created
@@ -32,6 +49,10 @@ modules:
   function:
     - key: panel-resolver
       handler: index.panelResolver
+    - key: callback-resolver
+      handler: index.callbackResolver
+    - key: admin-resolver
+      handler: index.adminResolver
     - key: issue-created
       handler: index.onIssueCreated
     - key: issue-updated
@@ -42,12 +63,17 @@ modules:
 resources:
   - key: panel
     path: src/frontend/index.jsx
+  - key: callback
+    path: src/frontend/callback.jsx
+  - key: admin
+    path: src/frontend/admin.jsx
 
 permissions:
   scopes:
     - read:jira-work
     - write:jira-work
     - read:jira-user
+    - read:servicedesk-request
 
 app:
   runtime:

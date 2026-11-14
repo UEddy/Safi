@@ -24,6 +24,10 @@ export function migrations() {
   return runner;
 }
 
+export const runMigrations = () => migrations().run();
+export const listMigrations = () => migrations().list();
+export const expectedMigrations = MIGRATIONS.length;
+
 // Run pending migrations once per warm invocation.
 export async function ensureSchema() {
   if (!migrated) migrated = migrations().run().catch((e) => { migrated = null; throw e; });
