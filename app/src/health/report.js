@@ -1,0 +1,64 @@
+// Health check (SPEC.md 10, admin page tab "Health"). Pure: facts in, a list of checks out. Every check says
+// what Safi refuses while it isn't OK (fail closed), and "check by hand" where Forge can't see the answer.
+// Statuses: OK, WARN (works, needs attention), FAIL (Safi is refusing something), MANUAL (Safi can't tell).
+import { HOUR_MS } from '../config.js';
+
+export const DECLARED_SCOPES = Object.freeze(['read:jira-work', 'write:jira-work', 'read:jira-user', 'read:servicedesk-request', 'read:chat:rovo']);
+const ago = (now, at) => (at ? `${Math.max(0, Math.round((now - at) / HOUR_MS))} hours ago` : 'never');
+
+export function buildHealth(f) {
+  const now = f.now;
+  const out = [];
+  const add = (key, label, status, detail, whileNotOk = null) => out.push({ key, label, status, detail, whileNotOk });
+
+  // Hash key: without it Safi can't hash, so nothing can match or open.
+  add('hash_key', 'Hash key', f.hashKey.ok ? 'OK' : 'FAIL',
+    f.hashKey.ok ? `Configured, key version ${f.hashKey.version}.` : 'SAFI_HASH_SALT is missing or too short.',
+    'Safi refuses to open cases or check payment files, so nothing can be released or paid through Safi.');
+
+  // Migrations.
+  const migOk = f.migrations.applied >= f.migrations.expected;
+  add('migrations', 'Database schema', migOk ? 'OK' : 'FAIL', `${f.migrations.applied} of ${f.migrations.expected} migrations applied.`,
+    'Safi answers "Nothing was changed or released" to every action until the schema is complete.');
+
+  // Ledger check (hourly).
+  const lc = f.ledgerCheck;
+  if (!lc) add('ledger_check', 'Hourly ledger check', 'WARN', 'Has not run yet. It runs every hour.', 'Tampering would not be noticed until the first check runs.');
+  else if (!lc.ok) add('ledger_check', 'Hourly ledger check', 'FAIL', `Failed ${ago(now, lc.at)}: ${lc.message}`, 'Releases were frozen automatically. Follow the runbook in JUDGES.md.');
+  else if (now - lc.at > 2 * HOUR_MS) add('ledger_check', 'Hourly ledger check', 'WARN', `Last passed ${ago(now, lc.at)}; it should run every hour.`, 'Tampering may go unnoticed until the next check.');
+  else add('ledger_check', 'Hourly ledger check', 'OK', `Passed ${ago(now, lc.at)}: ${lc.message}`);
+
+  // Freeze and alarms.
+  add('freeze', 'Release freeze', f.frozen ? 'FAIL' : 'OK', f.frozen ? 'All releases are frozen.' : 'Releases are allowed.',
+    'Nothing can be approved, released or paid; is_safe_to_pay answers DO_NOT_PAY. Two admins must lift the freeze.');
+  add('alarms', 'Open alarms', f.openAlarms === 0 ? 'OK' : 'WARN', f.openAlarms === 0 ? 'None.' : `${f.openAlarms} open. Two admins acknowledge each one.`);
+  if (f.overdueRecoveries > 0) add('recoveries', 'Recovery clocks', 'FAIL', `${f.overdueRecoveries} recovery deadline${f.overdueRecoveries === 1 ? '' : 's'} passed with steps open.`, 'The chance of getting the money back drops with every hour.');
+
+  // Scopes: declared vs probed.
+  for (const s of DECLARED_SCOPES) {
+    const p = f.scopeProbes.find((x) => x.scope === s);
+    if (!p) add(`scope_${s}`, `Scope ${s}`, 'MANUAL', 'Declared in the manifest; Safi has no safe read-only probe for it.');
+    else add(`scope_${s}`, `Scope ${s}`, p.ok ? 'OK' : 'FAIL', p.ok ? `Granted (probe answered ${p.status}).` : `Probe failed (${p.status ?? p.error}).`,
+      'The features that need it refuse to work rather than guess.');
+  }
+
+  // Workflow validator: Forge can't read workflow configuration without manage:jira-configuration (kept out).
+  const v = f.validatorLastSeen;
+  add('validator', 'Workflow validator on Approved and Released', v ? 'OK' : 'MANUAL',
+    v ? `Safi's validator last ran ${ago(now, v.at)} (${v.issueKey} to ${v.to}).` : "Safi can't read workflow settings without a scope it deliberately doesn't request. Check by hand: JUDGES.md, the 3-step validator guide.",
+    'Without the validator, the in-code hold still moves any payment run that reaches Approved or Released without Safi\'s record back, within about 3 minutes.');
+
+  // Rovo: Forge can't ask whether Rovo is on.
+  const a = f.agentLastSeen;
+  add('rovo', 'Rovo and Safi Analyst', a ? 'OK' : 'MANUAL',
+    a ? `Safi Analyst last answered ${ago(now, a.at)}.` : 'Safi can\'t tell whether Rovo is on for this site. Check by hand: open Rovo and look for Safi Analyst in the agent selector.',
+    'Every gate works without Rovo; only explanations and the agent checks are unavailable.');
+
+  // Demo mode.
+  const d = f.demo;
+  add('demo', 'Demo mode', d.on ? 'WARN' : 'OK',
+    d.on ? 'On: the registry holds sample data. Safi\'s rules run exactly as they would for real.' : d.reason === 'DEMO_MODE_ENDED' ? 'Ended for good: real payees were imported.' : d.available ? 'Off; available while the site has no real Safi data.' : 'Off; the registry has real payees.');
+
+  const worst = out.some((c) => c.status === 'FAIL') ? 'FAIL' : out.some((c) => c.status === 'WARN') ? 'WARN' : out.some((c) => c.status === 'MANUAL') ? 'MANUAL' : 'OK';
+  return { status: worst, checks: out };
+}

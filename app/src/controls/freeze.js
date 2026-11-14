@@ -74,6 +74,8 @@ export async function hourlyIntegrityCheck(db, verifyAnchor, { now = Date.now() 
   } catch (e) {
     result = { ok: false, problems: [{ code: 'CHECK_ERROR' }], message: `The ledger check could not run: ${e?.message ?? 'error'}` };
   }
+  // The health check shows the last result (admin page, Health tab).
+  await setControl(db, 'ledger_check', JSON.stringify({ ok: Boolean(result.ok), at: now, message: result.message }), now);
   if (result.ok) return { ok: true, message: result.message, frozen: await isFrozen(db) };
   const detail = result.message;
   await raiseAlarm(db, 'LEDGER_INTEGRITY_FAILED', detail, { now });

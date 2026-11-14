@@ -194,3 +194,10 @@ If you only have three users: steps 1 to 3 still show the separation of duties; 
 3. Expect a card "72 hours left" (or 71), "MC-42: GBP 48250.00, sent 2026-11-13, to ****5555", three steps "To do", each with a drafted text: the recall request asks for "a Hold Harmless Letter or Letter of Indemnity"; the IC3 checklist starts "File at https://www.ic3.gov". The tab now reads **Recovery (1)** and the **Alarms** tab has "A payment was reported as sent to a wrong account".
 4. Typing a full account number in "Last 4 digits only" is refused: "Give only the last four digits of the wrong account".
 5. For each step, type a note and press **Mark done**. After the third, the card shows **Closed**.
+
+### Check 21: health check (SPEC.md 10, version 4.1.0)
+1. Admin page, tab **Health**. Expect a headline lozenge and the sentence "Safi fails closed: when something here isn't OK, Safi refuses the actions it affects rather than guess."
+2. Expect rows for Hash key, Database schema, Hourly ledger check, Release freeze, Open alarms, five Scope rows, Workflow validator on Approved and Released, Rovo and Safi Analyst, Demo mode. `read:jira-work` and `read:servicedesk-request` show **OK**; the other three scopes show **Check by hand**.
+3. Before any payment run has moved and before Safi Analyst has answered, the validator and Rovo rows show **Check by hand** with the instructions. After Check 12 and Check 6, press **Check again**: both show **OK** with "last ran" and "last answered" times.
+4. Engage the release freeze (Check 13). Press **Check again**: Release freeze shows **Refusing** with "Nothing can be approved, released or paid; is_safe_to_pay answers DO_NOT_PAY." Lift it with two admins afterwards.
+5. Switch Jira to dark theme: lozenges and text stay readable.

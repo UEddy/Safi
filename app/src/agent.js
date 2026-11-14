@@ -5,6 +5,7 @@
 import { sql } from '@forge/sql';
 import { lookupUser, canBrowseAsUser } from './platform/jira.js';
 import { agentHandlers, asAction } from './agent/handlers.js';
+import { setControl } from './controls/store.js';
 
 const db = Object.freeze({
   async query(statement, params = []) {
@@ -18,8 +19,10 @@ const db = Object.freeze({
 });
 
 const h = agentHandlers(db, { lookupUser, canBrowse: canBrowseAsUser });
+// Evidence for the health check that Rovo reaches Safi: the last time any agent action ran.
+const seen = (fn) => async (payload, context) => { await setControl(db, 'agent_last_seen', JSON.stringify({ at: Date.now() }), Date.now()).catch(() => null); return fn(payload, context); };
 
-export const getCaseStatus = asAction(h.getCaseStatus);
-export const checkRoleEligibility = asAction(h.checkRoleEligibility);
-export const getVendorStatus = asAction(h.getVendorStatus);
-export const isSafeToPay = asAction(h.isSafeToPay);
+export const getCaseStatus = seen(asAction(h.getCaseStatus));
+export const checkRoleEligibility = seen(asAction(h.checkRoleEligibility));
+export const getVendorStatus = seen(asAction(h.getVendorStatus));
+export const isSafeToPay = seen(asAction(h.isSafeToPay));

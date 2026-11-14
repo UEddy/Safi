@@ -466,6 +466,8 @@ The README publishes every row as LIVE or FIXTURE with date and commit.
 - ledger chain intact;
 - `forge eligibility` result recorded at build time.
 
+**Built (2026-11-14, version 4.1.0), as Eddy asked: on the admin page, tab Health, not the global page.** Checks: hash key, database schema, hourly ledger check (warns if older than 2 hours), release freeze, open alarms, overdue recovery clocks, each declared scope (probed where a safe read-only call exists, otherwise "Check by hand"), workflow validator (Safi can't read workflow configuration without manage:jira-configuration, which it deliberately doesn't request, so it shows when the validator last ran, or "Check by hand" with the JUDGES.md guide), Rovo (when Safi Analyst last answered, or "Check by hand"), demo mode. Every check that isn't OK says what Safi refuses meanwhile. Not built yet: workflow condition present, request types present, MCP external access item, eligibility result.
+
 ---
 
 ## 11. Rubric plan (target 9/10 each)

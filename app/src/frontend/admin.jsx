@@ -211,6 +211,30 @@ const Recovery = ({ c, act }) => {
   );
 };
 
+// Health (SPEC.md 10): what is OK, what Safi refuses while something isn't, and what to check by hand.
+const HEALTH = { OK: ['success', 'OK'], WARN: ['moved', 'Attention'], FAIL: ['removed', 'Refusing'], MANUAL: ['default', 'Check by hand'] };
+const Health = () => {
+  const [h, setH] = useState(null);
+  const [error, setError] = useState(null);
+  const load = () => { setH(null); call('getHealth').then(setH).catch((e) => setError(e.message)); };
+  useEffect(() => { load(); }, []);
+  if (error) return <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>;
+  if (!h) return <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Checking Safi's health...</Text></Inline>;
+  const [loz, word] = HEALTH[h.status];
+  return (
+    <Stack space="space.150">
+      <Inline space="space.100" alignBlock="center"><Lozenge appearance={loz} isBold>{word}</Lozenge><Text color="color.text.subtle">Safi fails closed: when something here isn't OK, Safi refuses the actions it affects rather than guess.</Text></Inline>
+      <DynamicTable caption="Health checks" head={{ cells: [{ key: 'c', content: 'Check' }, { key: 's', content: 'Status' }, { key: 'd', content: 'Detail' }] }}
+        rows={h.checks.map((c) => ({ key: c.key, cells: [
+          { key: 'c', content: <Text weight="medium">{c.label}</Text> },
+          { key: 's', content: <Lozenge appearance={HEALTH[c.status][0]}>{HEALTH[c.status][1]}</Lozenge> },
+          { key: 'd', content: <Stack space="space.050"><Text size="small">{c.detail}</Text>{c.status !== 'OK' && c.whileNotOk && <Text size="small" color="color.text.subtle">{c.whileNotOk}</Text>}</Stack> }
+        ] }))} />
+      <Inline><Button onClick={load}>Check again</Button></Inline>
+    </Stack>
+  );
+};
+
 const SelfTest = () => {
   const [result, setResult] = useState(null);
   const [ledger, setLedger] = useState(null);
@@ -252,12 +276,14 @@ const App = () => {
       <Freeze c={c} act={act} />
       <Tabs id="safi-admin-tabs">
         <TabList>
+          <Tab>Health</Tab>
           <Tab>{`Alarms (${c.alarms.length})`}</Tab>
           <Tab>Break-glass</Tab>
           <Tab>Import payees</Tab>
           <Tab>{`Recovery (${c.recoveries.filter((r) => !r.closed).length})`}</Tab>
           <Tab>Self-test</Tab>
         </TabList>
+        <TabPanel><Box xcss={pad}><Health /></Box></TabPanel>
         <TabPanel><Box xcss={pad}><Alarms c={c} act={act} /></Box></TabPanel>
         <TabPanel><Box xcss={pad}><BreakGlass c={c} act={act} /></Box></TabPanel>
         <TabPanel><Box xcss={pad}><Import c={c} act={act} /></Box></TabPanel>

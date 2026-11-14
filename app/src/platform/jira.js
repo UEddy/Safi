@@ -116,3 +116,19 @@ export async function addAttachment(issueKey, filename, text) {
   const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/attachments`, { method: 'POST', headers: { 'X-Atlassian-Token': 'no-check' }, body: form });
   return res.ok;
 }
+
+// Health check scope probes (read-only). A 2xx or 404 means the scope is granted; 401 or 403 means it isn't.
+export async function probeScopes() {
+  const probe = async (scope, path) => {
+    try {
+      const res = await api.asApp().requestJira(path);
+      return { scope, ok: res.ok || res.status === 404, status: res.status };
+    } catch (e) {
+      return { scope, ok: false, status: null, error: e?.message ?? 'error' };
+    }
+  };
+  return [
+    await probe('read:jira-work', route`/rest/api/3/project/search?maxResults=1`),
+    await probe('read:servicedesk-request', route`/rest/servicedeskapi/servicedesk?limit=1`)
+  ];
+}

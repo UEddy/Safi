@@ -17,6 +17,10 @@ import { formatWhen } from '../cases/view.js';
 import { setUpJudgeDemo, judgeDemoChecklist } from '../judge/seed.js';
 import { CONFIG } from '../config.js';
 import { startRecovery, markRecoveryStep, listRecoveries } from '../recovery/service.js';
+import { buildHealth } from '../health/report.js';
+import { getControl } from '../controls/store.js';
+import { getSalt, currentKeyVersion } from '../crypto/hash.js';
+import { isFrozen } from '../controls/freeze.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 
@@ -75,6 +79,23 @@ export function adminHandlers(db, deps) {
       const actor = await admin(req);
       const [bg] = await db.query('SELECT issue_key FROM break_glass WHERE bg_id = ?', [req.payload?.bgId]);
       return approveBreakGlass(db, actor, req.payload?.bgId, opts({ reason: req.payload?.reason, creatorAccountId: bg ? await creatorOf(bg.issue_key) : null }));
+    },
+    // Health tab (SPEC.md 10). Gathers facts; buildHealth decides and words them.
+    async getHealth(req) {
+      await admin(req);
+      const t = now();
+      const json = async (k) => { const c = await getControl(db, k); try { return c?.value ? JSON.parse(c.value) : null; } catch { return null; } };
+      let hashKey;
+      try { getSalt(); hashKey = { ok: true, version: currentKeyVersion() }; } catch { hashKey = { ok: false }; }
+      let applied = 0;
+      try { applied = (await deps.listMigrations()).length; } catch { applied = 0; }
+      return buildHealth({
+        now: t, hashKey, migrations: { applied, expected: deps.expectedMigrations ?? 0 },
+        ledgerCheck: await json('ledger_check'), frozen: await isFrozen(db), openAlarms: (await openAlarms(db)).length,
+        overdueRecoveries: (await listRecoveries(db, t)).filter((r) => r.overdue).length,
+        scopeProbes: deps.probeScopes ? await deps.probeScopes().catch(() => []) : [],
+        validatorLastSeen: await json('validator_last_seen'), agentLastSeen: await json('agent_last_seen'), demo: await demoModeState(db)
+      });
     },
     async startRecovery(req) { return startRecovery(db, await admin(req), req.payload ?? {}, { now: now() }); },
     async markRecoveryStep(req) { return markRecoveryStep(db, await admin(req), req.payload?.id, req.payload?.step, { note: req.payload?.note, now: now() }); },

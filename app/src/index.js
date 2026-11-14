@@ -1,12 +1,13 @@
 // Forge entry points. Thin: each one wires Forge SQL and Jira into the handlers.
 import Resolver from '@forge/resolver';
 import { forgeDb, ensureSchema, runMigrations, listMigrations, expectedMigrations } from './platform/db.js';
-import { lookupUser, getIssue, getRequestFields, getChannel, transitionTo, addComment, isJiraAdmin, getStatusName, getRunFile, listProjects, getProjectIssueTypes, createWorkItem, addAttachment } from './platform/jira.js';
+import { lookupUser, getIssue, getRequestFields, getChannel, transitionTo, addComment, isJiraAdmin, getStatusName, getRunFile, listProjects, getProjectIssueTypes, createWorkItem, addAttachment, probeScopes } from './platform/jira.js';
 import { validateTransition } from './payments/service.js';
 import { CONFIG } from './config.js';
 import { hourlyIntegrityCheck } from './controls/freeze.js';
 import { verifyAnchor } from './ledger/anchor.js';
 import { checkRecoveryClocks } from './recovery/service.js';
+import { setControl } from './controls/store.js';
 import { panelHandlers } from './handlers/panel.js';
 import { callbackHandlers } from './handlers/callback.js';
 import { adminHandlers } from './handlers/admin.js';
@@ -36,7 +37,7 @@ const resolverFor = (handlers) => {
 // Three resolvers, one per UI module. Only callbackResolver can reveal contact values.
 export const panelResolver = resolverFor(panelHandlers(forgeDb, { ...deps, isJiraAdmin, getRunFile }));
 export const callbackResolver = resolverFor(callbackHandlers(forgeDb, deps));
-export const adminResolver = resolverFor(adminHandlers(forgeDb, { ...deps, isJiraAdmin, runMigrations, listMigrations, expectedMigrations, getRunFile, listProjects, getProjectIssueTypes, createWorkItem, addAttachment }));
+export const adminResolver = resolverFor(adminHandlers(forgeDb, { ...deps, isJiraAdmin, runMigrations, listMigrations, expectedMigrations, getRunFile, listProjects, getProjectIssueTypes, createWorkItem, addAttachment, probeScopes }));
 
 export const onIssueCreated = async (event) => {
   await ensureSchema();
@@ -72,6 +73,8 @@ export const validatePaymentRun = async (args) => {
     const info = await getRunFile(key);
     // No work-type check: wherever an admin attached the validator, a transition to Approved or Released
     // needs Safi's matching payment-run record (fail closed).
+    // Evidence for the health check: Forge can't read workflow configuration without manage:jira-configuration.
+    await setControl(forgeDb, 'validator_last_seen', JSON.stringify({ at: Date.now(), issueKey: key, to }), Date.now()).catch(() => null);
     const r = await validateTransition(forgeDb, key, to, info.file?.text ?? '');
     if (!r.result) console.log('Safi validator refused', JSON.stringify({ key, to }));
     return r;
