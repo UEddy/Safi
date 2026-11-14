@@ -14,6 +14,7 @@ export const BLOCKS = Object.freeze({
   B5: 'B5_UNKNOWN_VENDOR',
   B6: 'B6_SPLIT_VENDOR_ACCOUNT',
   B7: 'B7_FIRST_PAYMENT_UNCONFIRMED',
+  B8: 'B8_PAYEE_NOT_ACTIVE', // THREAT-MODEL.md A14: DORMANT or PENDING payees need a reactivation or onboarding case first
   NOT_HUMAN: 'APPROVER_NOT_HUMAN',
   SELF_APPROVAL: 'APPROVER_IS_CREATOR',
   DUPLICATE_PAYMENT_ID: 'DUPLICATE_PAYMENT_ID'
@@ -31,6 +32,7 @@ function registryBlocks(lines, registry) {
     const vendor = registry.vendors.get(line.vendor_id);
     if (!vendor) { out.push(block(BLOCKS.B5, line, 'vendor_id is not in the registry')); continue; }
     if (vendor.status === 'HOLD') out.push(block(BLOCKS.B4, line, 'payee is on HOLD'));
+    else if (vendor.status !== 'ACTIVE') out.push(block(BLOCKS.B8, line, `payee is ${String(vendor.status).toLowerCase()}, not active`));
     const verified = registry.verified.get(line.vendor_id) ?? [];
     if (!verified.some((a) => a.account_hash === line.account_hash)) out.push(block(BLOCKS.B3, line, 'account differs from the current verified registry'));
     if (!accountVendors.has(line.account_hash)) accountVendors.set(line.account_hash, new Set());

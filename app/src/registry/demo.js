@@ -33,7 +33,7 @@ export async function loadDemoData(db, actor, { now = Date.now(), isAdmin = fals
       vendorId: v.vendorId, legalName: v.legalName, country: v.country, dormant: Boolean(v.dormantMonths),
       lastPaidAt: v.dormantMonths ? now - v.dormantMonths * 30 * DAY_MS : now - 20 * DAY_MS, reason: 'Load demo data'
     }, { now });
-    await seedInitialAccount(db, actor, { ownerType: OWNER.VENDOR, ownerId: v.vendorId, scheme: v.scheme, account: v.account, bankCode: v.bankCode, bankCountry: v.country, reason: 'Load demo data' }, { now });
+    await seedInitialAccount(db, actor, { ownerType: OWNER.VENDOR, ownerId: v.vendorId, scheme: v.scheme, account: v.account, bankCode: v.bankCode, bankCountry: v.country, reason: 'Load demo data (account history: verified 400 days ago)', verifiedAt: now - 400 * DAY_MS }, { now });
     await seedInitialContact(db, actor, { ownerType: OWNER.VENDOR, ownerId: v.vendorId, kind: 'PHONE', value: v.phone, onFileSince: now - v.phoneAgeDays * DAY_MS, reason: 'Load demo data' }, { now });
     if (v.planted) {
       // Demo moment 1: a phone number changed 10 days ago by a compromised supplier mailbox.

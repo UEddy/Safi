@@ -39,7 +39,9 @@ export async function createEmployeePayee(db, actor, p, { now = Date.now() } = {
 }
 
 // First verified account only. Afterwards: open a bank-change case.
-export async function seedInitialAccount(db, actor, { ownerType, ownerId, scheme, account, bankCode, bankCountry, reason }, { now = Date.now() } = {}) {
+// verifiedAt (optional) is passed only by the admin-only demo loader, so demo payees have a payment history;
+// it is ledgered. Real onboarding with history needs the dual-approved import (THREAT-MODEL.md A13, not built).
+export async function seedInitialAccount(db, actor, { ownerType, ownerId, scheme, account, bankCode, bankCountry, reason, verifiedAt }, { now = Date.now() } = {}) {
   requireHuman(actor);
   if (!(await getPayee(db, ownerType, ownerId))) throw fail('NOT_FOUND', 'Payee not found');
   if ((await verifiedAccounts(db, ownerType, ownerId)).length > 0) {
@@ -49,12 +51,12 @@ export async function seedInitialAccount(db, actor, { ownerType, ownerId, scheme
   const accountVersionId = randomUUID();
   await insertAccount(db, {
     accountVersionId, ownerType, ownerId, scheme: h.scheme, accountHash: h.accountHash, accountMasked: h.accountMasked,
-    bankCode: h.bankCode || null, bankCountry: bankCountry ?? null, status: ACCOUNT_STATUS.VERIFIED, verifiedCaseId: null, verifiedAt: now, createdAt: now
+    bankCode: h.bankCode || null, bankCountry: bankCountry ?? null, status: ACCOUNT_STATUS.VERIFIED, verifiedCaseId: null, verifiedAt: verifiedAt ?? now, createdAt: now
   });
   const version = await bumpRegistryVersion(db);
   await appendLedger(db, registryCaseId(ownerType, ownerId), {
     actor, action: 'ACCOUNT_SEEDED', field: 'verified_account', newValue: h.accountMasked, reason: reason ?? 'Onboarding import',
-    evidenceRef: { accountVersionId, registryVersion: version }
+    evidenceRef: { accountVersionId, registryVersion: version, verifiedAt: verifiedAt ?? now }
   }, { now });
   return { accountVersionId, accountHash: h.accountHash };
 }

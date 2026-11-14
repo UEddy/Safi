@@ -37,6 +37,14 @@ modules:
       events:
         - avi:jira:updated:issue
 
+  # Payment run gate (gate rows 10 and 11). Preview module, company-managed projects; an admin adds it to
+  # the payment-run workflow's Approve and Release transitions. It only lets Jira follow what Safi recorded.
+  jira:workflowValidator:
+    - key: safi-payment-run-validator
+      name: Safi payment run check
+      description: Allows a payment run to reach Approved or Released only when Safi recorded that step for this exact payment file and every line still matches the registry.
+      function: payment-run-validator
+
   scheduledTrigger:
     - key: safi-hourly
       function: hourly
@@ -59,6 +67,8 @@ modules:
       handler: index.onIssueUpdated
     - key: hourly
       handler: index.hourly
+    - key: payment-run-validator
+      handler: index.validatePaymentRun
 
 resources:
   - key: panel

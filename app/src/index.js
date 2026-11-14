@@ -1,7 +1,9 @@
 // Forge entry points. Thin: each one wires Forge SQL and Jira into the handlers.
 import Resolver from '@forge/resolver';
 import { forgeDb, ensureSchema, runMigrations, listMigrations, expectedMigrations } from './platform/db.js';
-import { lookupUser, getIssue, getRequestFields, getChannel, transitionTo, addComment, isJiraAdmin } from './platform/jira.js';
+import { lookupUser, getIssue, getRequestFields, getChannel, transitionTo, addComment, isJiraAdmin, getStatusName, getRunFile } from './platform/jira.js';
+import { validateTransition } from './payments/service.js';
+import { CONFIG } from './config.js';
 import { panelHandlers } from './handlers/panel.js';
 import { callbackHandlers } from './handlers/callback.js';
 import { adminHandlers } from './handlers/admin.js';
@@ -29,7 +31,7 @@ const resolverFor = (handlers) => {
 };
 
 // Three resolvers, one per UI module. Only callbackResolver can reveal contact values.
-export const panelResolver = resolverFor(panelHandlers(forgeDb, { ...deps, isJiraAdmin }));
+export const panelResolver = resolverFor(panelHandlers(forgeDb, { ...deps, isJiraAdmin, getRunFile }));
 export const callbackResolver = resolverFor(callbackHandlers(forgeDb, deps));
 export const adminResolver = resolverFor(adminHandlers(forgeDb, { ...deps, isJiraAdmin, runMigrations, listMigrations, expectedMigrations }));
 
@@ -51,4 +53,22 @@ export const onIssueUpdated = async (event) => {
 export const hourly = async () => {
   const applied = await ensureSchema();
   console.log('Safi migrations applied', JSON.stringify(applied));
+};
+
+// jira:workflowValidator on the payment-run Approve and Release transitions. The payload carries the
+// issue key and status ids (validator docs, VERIFIED). Any error fails closed: the transition is refused.
+export const validatePaymentRun = async (args) => {
+  try {
+    await ensureSchema();
+    const key = args?.issue?.key;
+    const to = await getStatusName(args?.transition?.to?.id);
+    const info = await getRunFile(key);
+    if (info.issueType !== CONFIG.paymentRun.issueTypeName) return { result: true };
+    const r = await validateTransition(forgeDb, key, to, info.file?.text ?? '');
+    if (!r.result) console.log('Safi validator refused', JSON.stringify({ key, to }));
+    return r;
+  } catch (e) {
+    console.error('Safi validator error', e?.message);
+    return { result: false, errorMessage: 'Safi could not check this payment run, so it stays where it is. Nothing was sent.' };
+  }
 };

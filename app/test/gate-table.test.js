@@ -249,6 +249,16 @@ describe('row 11: Payment run Approved -> Released (HUMAN + CODE, B1 to B7)', ()
     assert.equal(checkRelease(releaseInput({ registry: reg, firstPayment: { confirmations: new Set(['P2']) } })).ok, true);
     assert.equal(checkRelease(releaseInput({ registry: reg, firstPayment: { paidAccountHashes: new Set([H('2')]) } })).ok, true);
   });
+  test('F50 B8: a DORMANT or PENDING payee is blocked at approve and release, even with a matching account (THREAT-MODEL.md A14)', () => {
+    for (const status of ['DORMANT', 'PENDING']) {
+      const reg = registry();
+      reg.vendors.set('V-2', { status });
+      assert.deepEqual(codes(checkRelease(releaseInput({ registry: reg }))), [BLOCKS.B8], status);
+      const a = checkApprove({ approver: PEOPLE.amara, creatorAccountId: PEOPLE.ngozi.humanAccountId, fileHash: 'F', lines, registry: reg, registryVersion: 7 });
+      assert.deepEqual(codes(a), [BLOCKS.B8], status);
+      assert.equal(a.blocks[0].paymentId, 'P2');
+    }
+  });
   test('a release with no approval record at all is blocked', () => {
     assert.ok(codes(checkRelease(releaseInput({ approvedFileHash: null, snapshot: [] }))).includes(BLOCKS.B1));
   });

@@ -10,6 +10,8 @@ import { runCaseId } from '../gates/inCodeHold.js';
 import { loadDemoData } from '../registry/demo.js';
 import { progressStages, whyHeld, nextAction, actorBadge, actionText, formatWhen } from '../cases/view.js';
 import { CALLBACK_SCREEN_MODULE_KEY } from '../reveal/contactReveal.js';
+import { previewRun, approveRun, releaseRun, confirmFirstPayment, getRun } from '../payments/service.js';
+import { CONFIG } from '../config.js';
 
 // Ledger rows as timeline entries: newest first, with a kind badge so people and agents differ.
 export const timeline = (rows) => rows.slice().reverse().map((r) => ({
@@ -38,7 +40,49 @@ export function panelHandlers(db, deps) {
   const now = () => deps.now ?? Date.now();
   const issueKeyOf = (req) => req.context?.extension?.issue?.key;
   const isAdmin = async () => (deps.isJiraAdmin ? deps.isJiraAdmin().catch(() => false) : false);
+  // Payment run panel (gate rows 10 to 12): the file check, the line table and one primary action.
+  async function runView(issueKey, info, actor, runRows) {
+    const run = await getRun(db, issueKey);
+    const base = { isPaymentRun: true, timeline: timeline(runRows), state: run?.state ?? 'DRAFT', file: info.file ? { name: info.file.name, size: info.file.size, tooLarge: Boolean(info.file.tooLarge) } : null };
+    if (!info.file || info.file.tooLarge) return { ...base, check: null, next: null };
+    const check = await previewRun(db, issueKey, info.file.text, { now: now(), creatorAccountId: info.creatorAccountId });
+    const me = actor.kind === 'HUMAN' ? actor.humanAccountId : null;
+    const isCreator = me && me === info.creatorAccountId;
+    let next = null;
+    if (!me) next = { primary: null, waiting: 'Only a named person can approve or release a payment run.' };
+    else if (!run) next = isCreator ? { primary: null, waiting: 'You created this payment run, so someone else must approve it.' } : { primary: 'APPROVE_RUN', label: 'Approve payment run', disabled: !check.ok };
+    else if (run.state === 'APPROVED') next = { primary: 'RELEASE_RUN', label: 'Release payment run', disabled: !check.ok };
+    else next = { primary: null, waiting: 'Released. Upload exactly this file to the bank and match the control totals.' };
+    const needsConfirm = check.lines.filter((l) => l.blocks.some((b) => b.code === 'B7_FIRST_PAYMENT_UNCONFIRMED')).map((l) => l.payment_id);
+    return { ...base, check, next, canConfirmFirstPayments: Boolean(me) && !isCreator && needsConfirm.length > 0, needsConfirm, approvedHash: run?.approved_file_hash ?? null };
+  }
+  const runAction = async (req, fn) => {
+    const actor = await caller(req, deps);
+    const key = issueKeyOf(req);
+    const info = await deps.getRunFile(key);
+    if (info.issueType !== CONFIG.paymentRun.issueTypeName) throw Object.assign(new Error('This work item is not a payment run.'), { code: 'NOT_A_RUN' });
+    if (!info.file?.text) throw Object.assign(new Error('Attach the payment file (CSV) first.'), { code: 'NO_FILE' });
+    return fn(actor, key, info);
+  };
+
   return {
+    async approveRun(req) {
+      return runAction(req, async (actor, key, info) => {
+        const run = await approveRun(db, key, actor, info.file.text, { creatorAccountId: info.creatorAccountId, now: now() });
+        const moved = deps.transitionTo ? await deps.transitionTo(key, CONFIG.paymentRun.statuses.approved) : { ok: false };
+        return { run, moved: moved.ok };
+      });
+    },
+    async releaseRun(req) {
+      return runAction(req, async (actor, key, info) => {
+        const run = await releaseRun(db, key, actor, info.file.text, { now: now() });
+        const moved = deps.transitionTo ? await deps.transitionTo(key, CONFIG.paymentRun.statuses.released) : { ok: false };
+        return { run, moved: moved.ok };
+      });
+    },
+    async confirmFirstPayment(req) {
+      return runAction(req, (actor, key, info) => confirmFirstPayment(db, key, actor, req.payload?.paymentId, { creatorAccountId: info.creatorAccountId, reason: req.payload?.reason, now: now() }));
+    },
     async getPanel(req) {
       const actor = await caller(req, deps);
       const issueKey = issueKeyOf(req);
@@ -47,7 +91,12 @@ export function panelHandlers(db, deps) {
       const viewer = { label: describeActor(actor), kind: actor.kind, accountId: actor.humanAccountId ?? null };
       if (!c) {
         const runRows = issueKey ? await readLedger(db, runCaseId(issueKey)) : [];
-        return { viewer, registry, canLoadDemo: registry.vendors === 0 && (await isAdmin()), case: null, run: runRows.length ? { timeline: timeline(runRows) } : null };
+        const runInfo = issueKey && deps.getRunFile ? await deps.getRunFile(issueKey).catch(() => null) : null;
+        const isRun = runInfo?.issueType === CONFIG.paymentRun.issueTypeName;
+        return {
+          viewer, registry, canLoadDemo: !isRun && registry.vendors === 0 && (await isAdmin()), case: null,
+          run: isRun ? await runView(issueKey, runInfo, actor, runRows) : runRows.length ? { timeline: timeline(runRows) } : null
+        };
       }
       const roles = await getRoles(db, c);
       const counts = await decisionCounts(db, c.case_id);
