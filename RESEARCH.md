@@ -397,3 +397,88 @@ For you:
 | Community thread bodies (1850435, 2011993, 3216372, HR templates) | URLs in 7 and 8.2 | Rendered by script; titles confirmed only |
 | MHRA 2016 GDP deficiency data | URL in 8.1 | Not downloaded |
 | ELPRO and Sensitech export formats | URLs in 8.4 | Snippets only |
+
+---
+
+## 11. (Reserved for the SPEC.md work, paused)
+
+---
+
+## 12. Feasibility test: "Principal" (separation of duties when AI agents do the work)
+
+Idea: every actor in Jira and Bitbucket resolves to an accountable human. A transition or merge is blocked when the same human is on both sides, or when no human approved. Agents never count as approvers. Feasibility test only, no code. Checked 2026-11-14 with plain `curl` on the docs, plus web search; claims are VERIFIED where the downloaded page says it.
+
+### 12.1 Can a Forge app tell agent actions from human ones?
+
+| Signal | What the docs say | Can Forge read it? | Source |
+|---|---|---|---|
+| Jira user `accountType` | Values: `atlassian` (regular account), `app` ("system account used for Connect applications and OAuth to represent external systems"), `customer` (JSM). VERIFIED. | Yes, via the Jira users REST API (`read:jira-user`) | https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-users/ |
+| Jira user `appType` | "The app type of the user account when accountType is 'app'": `service` (Service Account), **`agent` (Rovo Agent Account)**, `unknown`. VERIFIED. | Yes, same API. This is the cleanest agent signal found. | same |
+| Jira changelog author | Changelog endpoints exist (`Get changelogs`, `Bulk fetch changelogs`), and entries carry an author user object (VERIFIED that the endpoints exist; that the author object includes `accountType` / `appType` is my reading of the shared user schema, UNVERIFIED). | Yes (`read:jira-work`) | https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/ |
+| Jira event actor | Forge Jira events carry `atlassianId`: "The ID of the user that has caused the event". VERIFIED. | Yes, in `trigger` payloads | https://developer.atlassian.com/platform/forge/events-reference/jira/ |
+| **Invoking human for Rovo agents in Jira** | "only the person who adds the agent as an assignee, or transitions a work item that triggers an agent, can interact with the agent directly". VERIFIED. So the invoking human is the user who assigned the agent or made the triggering transition. | Partly: the assignee change or transition is in the changelog and events with its author. Linking each later agent write back to that assignment is inference, not a platform field (UNVERIFIED). | https://support.atlassian.com/jira-software-cloud/docs/collaborate-on-work-items-with-ai-agents/ |
+| **Invoking human for Forge Rovo actions** | "The context contains the user's accountId." VERIFIED. | Yes, exactly, inside your own app's actions. Not for other vendors' agents. | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-action/ |
+| **Remote agents (`rovo:agentConnector`)** | A remote agent "works with the user who assigned them work". It gets an `appUserToken`: "Requests made using this token will be attributed to the user in audit logs and the UI." Adding a connector makes the agent connector user, not the app system user, mentionable. VERIFIED. | **Blind spot.** A remote agent's writes made with `appUserToken` show up as the human. A Forge app reading the changelog cannot tell them apart from the human's own edits. | https://developer.atlassian.com/platform/forge/remote-agents-in-jira/ ; https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent-connector/ |
+| Rovo Dev PR authorship in Bitbucket | Rovo Dev code review credits are "charged to the pull request author's allocation" and only the PR author can trigger a review (search snippets of Atlassian support and a Jira feature request). Whether a PR **written** by Rovo Dev is authored by a bot account or the user: **not found**. | UNVERIFIED | https://support.atlassian.com/rovo/docs/trigger-a-code-review/ ; https://jira.atlassian.com/browse/BCLOUD-24271 |
+| Third-party coding agents assigned in Jira (for example GitHub Copilot coding agent) | Jira lets you assign work to "third-party agents like the GitHub Copilot coding agent" (VERIFIED). How their writes are attributed: not found. | UNVERIFIED | https://jira.launchnotes.io/announcements/put-ai-teammates-to-work-right-inside-jira |
+
+Answer: **partly.** Agents that write with their own account are detectable (`accountType: app`, `appType: agent`). Your own Forge actions know the invoking human exactly. But a remote agent writing with `appUserToken` is recorded as the human, so "same human on both sides" cannot be told apart from "agent acting for that human". The rule still holds: **treat agent-on-behalf-of-X as X**. That is exactly what SoD needs, but it means you cannot prove *whether* an agent was involved.
+
+### 12.2 Enforcement hooks
+
+| Hook | Status | Can block? | Identity available at the hook | Source |
+|---|---|---|---|---|
+| `jira:workflowValidator` | **Preview**, company-managed projects | Yes: lambda returns `result: false` + `errorMessage` | Payload has issue key, transition, modified fields; the acting user is not listed in the lambda payload shown in the docs (UNVERIFIED whether available); Jira-expression validators get a `user` variable (VERIFIED) | https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-workflow-validator/ |
+| `jira:workflowCondition` | **Preview** (page updated Oct 26, 2026) | Hides the transition | Not checked in detail | https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-workflow-condition/ |
+| `bitbucket:mergeCheck` | Available (page updated Jan 13, 2026; no Preview label seen). A workspace admin must enable custom merge checks; a check blocks only if set to **Required**. Triggers: `on-code-pushed`, `on-reviewer-status-changed`, `on-merge`. VERIFIED. | Yes, if Required. Blocking a merge on failed checks needs **Bitbucket Premium** ("Enforce merge checks" is a Premium merge check). VERIFIED. | **The payload has only workspace, repository, pull request id, trigger and merge properties. It does not say who is merging.** VERIFIED. PR author and approvals would come from Bitbucket REST (UNVERIFIED in this pass). | https://developer.atlassian.com/platform/forge/manifest-reference/modules/bitbucket-merge-check/ ; https://support.atlassian.com/bitbucket-cloud/docs/suggest-or-require-checks-before-a-merge/ |
+| Bitbucket native | Self-approval never counts toward minimum approvals, but there is no native way to stop an author self-merging (community answers, snippets) | Partly | n/a | https://community.atlassian.com/forums/Bitbucket-questions/Inquiry-about-Preventing-Self-Merge-for-Authors/qaq-p/2926530 (UNVERIFIED) |
+| JSM approvals | Native; not re-checked in this pass | Approval step, not an SoD engine | UNVERIFIED | n/a |
+
+Answer: Jira enforcement is feasible (Preview validator). Bitbucket enforcement is **partial**: it needs a Premium workspace, an admin to set the check to Required, and a REST lookup for author and approvers, because the merging user is not in the payload.
+
+### 12.3 Evidence of the problem
+
+- **SOX ITGC change management:** practitioner guidance says "The individual who develops a code change should not be the same person who promotes it to production", and auditors ask whether "the developer or person who made the change in the software also promote[d] the change" (search snippets of secondary sources; PCAOB AS 2201 primary text not opened). https://open-exam-prep.com/study-guides/cpa-isc/ch-3-itgc-sdlc-application-controls/change-management ; https://esj.com/articles/2007/02/06/seven-strategies-for-compliance-change-management.aspx (UNVERIFIED)
+- **AI agents and SoD, 2026 commentary (snippets; the PwC page did not render with curl):**
+  - PwC (July 2026): SoD conflicts surface "when tasks are viewed collectively, across platforms and agents", and the agent orchestration layer should be in scope for ITGC and SOX testing. https://www.pwc.com/us/en/services/consulting/cybersecurity-data-tech-risk/library/agentic-ai-controls-across-platforms.html (UNVERIFIED)
+  - Uniqus (Sept 2026): controls should govern the end-to-end workflow, not the AI tool. https://uniqus.com/wp-content/uploads/2026/09/Controlling-the-Agentic-Finance-Function.pdf (UNVERIFIED)
+  - FloQast (Feb 2026): classic two-human SoD does not map cleanly onto AI. https://www.floqast.com/blog/7-biggest-sox-compliance-risks-of-using-ai-in-accounting-and-what-to-do-about-them (UNVERIFIED)
+
+The problem is real and current, but the primary-source evidence (PCAOB, the Big Four documents themselves) was not verified here.
+
+### 12.4 Competition
+
+| Where | Entries | Notes | Source |
+|---|---|---|---|
+| Marketplace (Jira) | **Approval Flow: Required Sign-Offs for Jira** (1 install; "separation of duties, audit trail"), **Quorum: Multi-Level Approval Workflows** (5 installs), **Approval Gate for Jira** (validator that blocks the transition), **Workflow Guardrails for Jira** (no installs) | Human SoD exists already; none of them mentions agents (VERIFIED on the listings) | https://marketplace.atlassian.com/apps/1065963381 ; https://marketplace.atlassian.com/apps/151849546/quorum-approvals-for-jira ; https://marketplace.atlassian.com/apps/21996072/approval-gate-for-jira ; https://marketplace.atlassian.com/apps/1739185710/workflow-guardrails-for-jira |
+| Marketplace (Bitbucket) | Workzone for Bitbucket Cloud enforces review patterns (snippet) | | UNVERIFIED |
+| 2026 Codegeist repos | **agent-change-gate** ("Context-aware approval gate for AI agents (Rovo, MCP) that write to Jira"), **Warden** ("A policy firewall for Rovo agents in Jira. The model proposes, plain code decides"), **ticket-conductor-safety** (gated, undoable agent writes), **Permis** (permit register for code agents), **Merge Policy Gate**, **Merge avec contexte**, **Delegable ou pas**, **Chantiers en collision** | The agent-governance lane (section 3) already has about 10 entries in Software Teams | https://github.com/mubudot/agent-change-gate ; https://github.com/MuhammadNabiyev/warden ; https://github.com/LeoLin990405/ticket-conductor-safety ; https://github.com/Tradoooo/permis-forge ; https://github.com/vigohan95/merge-policy-gate |
+
+No entry found frames it as "resolve every actor to an accountable human and enforce SoD across Jira and Bitbucket", but agent-change-gate and Warden are close neighbours.
+
+### 12.5 Verdict
+
+**Partly feasible.**
+- Jira: feasible. `appType: agent` identifies agent accounts, your own actions know the invoking human, and the validator can block.
+- Bitbucket: partial. It needs Premium, a Required check and REST lookups, and the merging user is not in the payload.
+- Remote agents with `appUserToken` are indistinguishable from the human. Rovo Dev authorship is unverified.
+
+Best category: **Apps for Software Teams**, the most crowded category, in the agent-governance lane with about 10 public entries.
+
+| Criterion | Clearside Guard | Principal (standalone) | Clearside + reusable SoD engine (hybrid) |
+|---|---|---|---|
+| Technological Implementation | 4 | 4 (Jira + Bitbucket + identity resolution, but Bitbucket half is Premium-gated) | 5 (Clearside plus an actor-resolution engine using `appType` and action context, reused by every gate) |
+| Design | 5 | 3 (abstract governance UI; partial Bitbucket story) | 5 |
+| Potential Impact | 5 | 4 (SOX ITGC is real; commentary is current) | 5 |
+| Innovation | 3 | 3 (crowded lane; human-SoD apps already on Marketplace) | 4 ("agent on behalf of X counts as X", enforced in code, as a reusable rovo:skill / action) |
+| Presentation | 5 | 3 (no money moving; harder to make vivid) | 4 (must not dilute the AP story in 3 minutes) |
+| **Total /25** | **22** | **17** | **23** |
+| Gate theme | 5 | 5 | 5 |
+| Attribution theme | 5 | 4 (blind spot on `appUserToken` agents) | 5 |
+
+Recommendation: **don't build Principal as a separate entry.** Fold its strongest idea into Clearside Guard as the hybrid:
+- an actor-resolution module (human, agent via `appType: agent`, or agent-on-behalf-of-X via action context) that every Clearside gate uses;
+- exposed as a reusable `rovo:skill` plus read-only actions, which also strengthens the Best Agents write-up;
+- Bitbucket left out.
+
+This matches the confused-deputy rule already planned for the spec ("agent on behalf of <user> inherits that user's role").
