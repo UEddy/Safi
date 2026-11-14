@@ -2,7 +2,7 @@
   "name": "safi",
   "version": "0.1.0",
   "private": true,
-  "description": "Safi: payment-detail change verification for Jira Service Management (Codegeist 2026)",
+  "description": "Safi: Payment Verification (Codegeist 2026)",
   "license": "UNLICENSED",
   "scripts": {
     "test": "node --test --disable-warning=ExperimentalWarning \"test/**/*.test.js\""

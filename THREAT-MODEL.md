@@ -1,6 +1,6 @@
-# Safi: threat model
+# Safi: Payment Verification
 
-Scope: vendor and payroll bank-detail (and contact-detail) changes handled through a JSM AP desk, plus the payment runs that pay those payees. Companion to [SPEC.md](SPEC.md); rule numbers (rule 1 to 8), actor rules (R1 to R5), payment-file blocks (B1 to B7) and signals (S1 to S10) refer to SPEC.md. Date: 2026-11-14. Sources marked VERIFIED were read from the downloaded page; UNVERIFIED means no primary source was read.
+**Threat model.** Scope: vendor and payroll bank-detail (and contact-detail) changes handled through a JSM AP desk, plus the payment runs that pay those payees. Companion to [SPEC.md](SPEC.md); rule numbers (rule 1 to 8), actor rules (R1 to R5), payment-file blocks (B1 to B7) and signals (S1 to S10) refer to SPEC.md. Date: 2026-11-14. Sources marked VERIFIED were read from the downloaded page; UNVERIFIED means no primary source was read.
 
 ## 1. Principle
 

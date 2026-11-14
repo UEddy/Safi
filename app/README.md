@@ -1,6 +1,6 @@
-# Safi app (week 1)
+# Safi: Payment Verification
 
-The real Forge app. `spike/` stays as it was. Spec: [../SPEC.md](../SPEC.md). Threat model: [../THREAT-MODEL.md](../THREAT-MODEL.md).
+The Forge app, week 1. `spike/` stays as it was. Spec: [../SPEC.md](../SPEC.md). Threat model: [../THREAT-MODEL.md](../THREAT-MODEL.md).
 
 ## What week 1 contains
 

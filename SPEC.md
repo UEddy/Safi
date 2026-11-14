@@ -1,6 +1,6 @@
-# Safi: product and build spec
+# Safi: Payment Verification
 
-Codegeist 2026 entry. Category: **Apps for Business Teams**. Primary bonus: **Best Agents**. Bitbucket is out of scope.
+**Product and build spec.** Codegeist 2026 entry. Category: **Apps for Business Teams**. Primary bonus: **Best Agents**. Bitbucket is out of scope.
 Status: spec only, no app code. Companion documents: [THREAT-MODEL.md](THREAT-MODEL.md) (attack surfaces and fixtures) and [RESEARCH.md](RESEARCH.md) (evidence, sections 1 to 12).
 Spec date: 2026-11-14. Every Forge module, scope and CLI command below was checked against the current docs, fetched with `curl` the same day. Where a claim is not confirmed it is marked **UNVERIFIED**.
 
@@ -22,6 +22,8 @@ The one-line principle for the pitch: **"We don't detect fraud. We make it irrel
 ---
 
 ## 1. User, pitch and theme
+
+**Name:** the product is **Safi**, tagline **Payment Verification**. Where a full title is needed (Devpost, the app listing in the developer console and on the install page, the video title card, the README heading) it is written **"Safi: Payment Verification"**. Inside the product UI (panel titles, page titles, ledger rows, the agent name "Safi Analyst") the short name Safi is used.
 
 **Named user (fictional persona):** Ngozi Adeyemi, Accounts Payable Lead at Larchmont Logistics, a 600-person company. AP already runs as a JSM service desk that suppliers and employees reach by portal or email, just like Atlassian's own Accounts Payable Service Desk at `fin-ops.atlassian.net` (RESEARCH.md section 7). Ngozi and two colleagues hold the JSM agent seats. Suppliers and employees are free, unlicensed customers. "Customers are free and don't require a Service Collection license", and requests can arrive "through the customer portal or by email" (https://www.atlassian.com/software/jira/service-management/pricing, VERIFIED).
 
@@ -463,10 +465,10 @@ Code freeze Dec 20 (end of day, Lagos). Video Dec 21. Submit Dec 22 before 12:00
 | Dec 11 | Health check screen |
 | Dec 12 | Recovery clock + drafts |
 | Dec 13 | Polish pass: tokens, lozenges, empty and error states |
-| Dec 14 | Production deploy, distribution "Sharing", install link tested on a second, clean site (Eddy) |
+| Dec 14 | Production deploy, app listing titled "Safi: Payment Verification", distribution "Sharing", install link tested on a second, clean site (Eddy) |
 | Dec 15 | FIXTURE suite complete (F01 to F44), coverage on rules |
 | Dec 16 | LIVE evals on demo site; record results |
-| Dec 17 | JUDGES.md, README, Devpost draft |
+| Dec 17 | JUDGES.md, README, Devpost draft (title "Safi: Payment Verification") |
 | Dec 18 | Fresh-site judge run-through with a timer (< 5 minutes) |
 | Dec 19 | Fix list from the run-through; video script final; capture shots |
 | Dec 20 | **Code freeze**; final production deploy; tag release |

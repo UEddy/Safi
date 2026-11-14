@@ -1,5 +1,7 @@
 // Defaults for week 1. Admin settings (SPEC.md 2.2 step 15) replace these later.
 export const CONFIG = Object.freeze({
+  productName: 'Safi',
+  productTitle: 'Safi: Payment Verification', // full title: Devpost, app listing, page headings
   contactMinAgeDays: 14, // callbacks use only contacts on file at least this long (rule 4)
   firstPaymentWatchDays: 30, // SPEC.md 2.2 step 11
   recoveryClockHours: 72, // SPEC.md 2.4
