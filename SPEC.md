@@ -362,6 +362,7 @@ The README publishes every row as LIVE or FIXTURE with date and commit.
 
 **JUDGES.md** (written at build time; outline):
 1. Requirements: a Jira site with JSM (any plan; Rovo features need Standard or above; Forge demo sites include Rovo).
+   **Use a desktop browser** (a phone browser in desktop mode also works). Forge panels do not render in the Jira native mobile app (seen in the spike test, 2026-11-14).
 2. Install link (production deploy, distribution "Sharing"; only site admins can install, RESEARCH.md C2).
 3. Open **Apps > Safi > Setup**: the wizard picks or creates the AP service desk, creates the four request types (Experimental API) or shows manual steps, and creates the "Payment run" work type and workflow statuses.
 4. **Manual step (2 minutes, screenshots):** add the Safi validator to the payment-run workflow's Approve and Release transitions (Preview module, company-managed projects only).

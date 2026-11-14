@@ -64,25 +64,30 @@ forge eligibility
 
 ## Browser checklist (Eddy confirms on the demo site)
 
-- [ ] **Agent visible in Rovo Chat:** open Rovo Chat, open the agent list, find "Safi spike agent".
-- [ ] **Action invoked:** ask "What is the spike status?". The reply includes a row count. `forge logs` shows `get-spike-status-fn` ran. Note where the invoking user's accountId appears: `invokedBy` in the reply should be your accountId, not `unknown`. This answers the open question about context shape for the actor engine.
+- [x] **Agent visible in Rovo Chat:** open Rovo Chat, open the agent list, find "Safi spike agent".
+- [x] **Action invoked:** ask "What is the spike status?". The reply includes a row count. `forge logs` shows `get-spike-status-fn` ran. Note where the invoking user's accountId appears: `invokedBy` in the reply should be your accountId, not `unknown`. This answers the open question about context shape for the actor engine.
 - [ ] **Skill listed:** the agent's configuration in Studio shows `spike-status-check`. Ask a question that should route through the skill and check the logs.
 - [ ] **Validator addable to a company-managed workflow:** in a company-managed Jira project, edit the workflow, add a validator to a transition, pick "Safi spike hold validator", publish.
 - [ ] **Validator blocks a transition:** create a work item with `[HOLD]` in the summary, try the transition: blocked with "Safi spike: blocked because the summary contains [HOLD]." Remove `[HOLD]`: the transition succeeds.
-- [ ] **SQL write and read:** open the work item, expand "Safi spike" panel, press "Write a SQL row". The row count goes up and "Latest" shows the work item key. Reload: the count persists.
+- [x] **SQL write and read:** open the work item, expand "Safi spike" panel, press "Write a SQL row". The row count goes up and "Latest" shows the work item key. Reload: the count persists.
 - [ ] **MCP tool listed:** Rovo Studio custom agent > Connected apps > Safi spike shows `get-spike-status`. Optional external client: Admin > Apps > Sites > Connected apps > Safi spike > Tools on, then `claude mcp add --transport http safi-spike https://mcp.atlassian.com/forge/<appId>` and `/mcp` to sign in.
-- [ ] **Eligibility result:** paste the `forge eligibility` output here (Runs on Atlassian yes / no and why). Watch for the known Forge SQL note.
+- [x] **Eligibility result:** paste the `forge eligibility` output here (Runs on Atlassian yes / no and why). Watch for the known Forge SQL note.
 
-Result notes:
+Result notes. Browser test by Eddy on 2026-11-14, on a phone browser in desktop mode, on one-atlas-huex.atlassian.net with safi-spike 2.1.0.
+
+- Forge panels do not render in the Jira native mobile app; use a desktop browser (or a phone browser in desktop mode). Added to the JUDGES.md plan in SPEC.md section 10.
+- The Rovo Chat header kept the old agent name after the rename; the agent selector shows the new one. Expect the same cache effect after any rename before the demo.
+- Still pending: validator (addable and blocks), skill listing, MCP tool.
+
 
 | Check | Pass / fail | Notes |
 |---|---|---|
-| Agent visible | | |
-| Action invoked (+ where accountId appears) | | |
-| Skill listed | | |
-| Validator addable | | |
-| Validator blocks | | |
-| SQL write / read | | |
-| MCP tool listed | | |
-| Eligibility | Pass (CLI) | `forge eligibility`: eligible for Runs on Atlassian, version 2.0.0 in development. Confirm nothing changes after the browser checks |
+| Agent visible | **PASS** (2026-11-14) | "Safi spike agent" in the Rovo Chat agent selector, and its action ran. The chat header still showed the old name "Clearside spike agent" (cached from before the rename) |
+| Action invoked (+ where accountId appears) | **PASS** (2026-11-14) | The action reported the invoking user as Eddy Hamez with his accountId, not `unknown`. So the action context carries the invoking user's accountId, as the actor engine assumes |
+| Skill listed | Pending | |
+| Validator addable | Pending | |
+| Validator blocks | Pending | |
+| SQL write / read | **PASS** (2026-11-14) | Issue panel rendered on MC-8. "Write a SQL row" wrote row #1 and the panel read it back. The agent then reported 1 event on MC-8 created by Eddy, so the panel and the agent's action read the same Forge SQL data |
+| MCP tool listed | Pending | |
+| Eligibility | Pass (CLI) | `forge eligibility`: eligible for Runs on Atlassian, version 2.0.0 in development; `forge deploy` reported 2.1.0 eligible too. Confirm nothing changes after the remaining checks |
 | Upload host | Recorded | `deployment-artifacts-914424261525-us-west-2.s3.us-west-2.amazonaws.com` |
