@@ -1,0 +1,22 @@
+// Defaults for week 1. Admin settings (SPEC.md 2.2 step 15) replace these later.
+export const CONFIG = Object.freeze({
+  contactMinAgeDays: 14, // callbacks use only contacts on file at least this long (rule 4)
+  firstPaymentWatchDays: 30, // SPEC.md 2.2 step 11
+  recoveryClockHours: 72, // SPEC.md 2.4
+  agentName: 'Safi Analyst',
+  paymentRun: Object.freeze({
+    issueTypeName: 'Payment run',
+    statuses: Object.freeze({ draft: 'Draft', approved: 'Approved', released: 'Released' })
+  }),
+  // JSM request type names (SPEC.md 2.2 step 1) mapped to case types.
+  requestTypes: Object.freeze({
+    'Change supplier bank details': 'VENDOR_BANK_CHANGE',
+    'Change supplier contact': 'VENDOR_CONTACT_CHANGE',
+    'New supplier': 'NEW_VENDOR',
+    'Change my payroll bank account': 'PAYROLL_BANK_CHANGE',
+    'Reactivate supplier': 'DORMANT_REACTIVATION'
+  })
+});
+
+export const DAY_MS = 24 * 60 * 60 * 1000;
+export const HOUR_MS = 60 * 60 * 1000;
