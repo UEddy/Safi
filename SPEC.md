@@ -124,11 +124,14 @@ Legend: **CODE** = enforced by Safi code (validator, condition, in-code hold, re
 | Place hold | CODE | automatic, Safi-only write |
 | Compute risk signals | CODE | advisory only |
 | Explain signals, draft verification packet, draft incident and recovery text | AGENT | comments marked "Drafted by Safi Analyst (agent) for <human>" |
-| Choose callback contact | CODE | only contacts on file at least N days are selectable |
-| Make callback and record outcome | HUMAN (verifier) | UI-only resolver; verifier != requester |
+| Choose callback contact | CODE | only contacts on file at least N days are selectable; REQUESTED contacts never |
+| Assign verifier | HUMAN | UI-only resolver; the assigner and the assignee must both pass the verifier eligibility check (not the requester, not conflicted) |
+| Reveal an on-file contact value | HUMAN (assigned verifier) | callback screen only (`jira:globalPage` `safi-callback-screen`), case HELD, selectable contact, ledgered before the value is read (section 7.2) |
+| Make callback and record outcome | HUMAN (verifier) | callback-screen resolver; only the assigned verifier; verifier != requester |
 | Approve (x2) | HUMAN (approvers) | UI-only resolver with re-confirmation; approvers distinct from requester, verifier and each other |
 | Write verified account, lift hold | CODE | only after the CODE checks pass on HUMAN inputs |
 | Reject / escalate fraud | HUMAN | any verifier or approver |
+| Lift fraud hold | HUMAN (x2) | UI-only resolver; two distinct humans who are neither the requester nor the original verifier, each with a logged reason (section 2.5) |
 | Payment run Draft -> Approved | HUMAN + CODE | `jira:workflowValidator` lambda (Preview) plus in-code hold |
 | Payment run Approved -> Released | HUMAN + CODE | validator lambda (Preview), rules B1 to B7, plus in-code hold |
 | Hide release while blocked | CODE | `jira:workflowCondition` (Preview), cosmetic only |

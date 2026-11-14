@@ -11,7 +11,7 @@ import { assertSelectableContact } from '../gates/contacts.js';
 import { canonicalJson, sha256Hex, saltedHash, maskTail, normalizeContact } from '../crypto/hash.js';
 import {
   OWNER, PAYEE_STATUS, ACCOUNT_STATUS, CONTACT_STATUS, getPayee, getContact, insertAccount, insertContact,
-  retireVerifiedAccounts, bumpRegistryVersion
+  retireVerifiedAccounts, bumpRegistryVersion, requestedContactsForCase, setContactStatus
 } from '../registry/repo.js';
 
 export const CASE_TYPES = Object.freeze({
@@ -23,6 +23,8 @@ export const CASE_TYPES = Object.freeze({
 });
 
 export const APPROVAL_MEANING = 'Approved bank change';
+export const FRAUD_CLEAR_MEANING = 'Cleared fraud hold';
+export const FRAUD_REVIEW = Object.freeze({ OPEN: 'OPEN', CLEARED: 'CLEARED' });
 export const CALLBACK_MEANING = 'Verified callback';
 export const OUTCOMES = Object.freeze({ CONFIRMED: 'CONFIRMED', DENIED: 'DENIED', UNREACHABLE: 'UNREACHABLE' });
 
@@ -75,7 +77,8 @@ async function setRole(db, caseId, role, humanAccountId, now) {
  * Open a case from an intake request and hold the payee (gate rows 1 and 2).
  * request: { issueKey, type, ownerType, ownerId, requester (resolved actor), filer (resolved actor),
  *            requestedAccount?: { accountHash, accountMasked, scheme, bankCode, bankCountry },
- *            requestedContact?: { kind, value } }
+ *            requestedContact?: { kind, value }, intakeSource?: 'FORM' | 'EMAIL_TEXT' }
+ * A requested contact is stored as REQUESTED: never offered for a callback.
  */
 export async function openCase(db, request, { now = Date.now() } = {}) {
   const auth = authorize('OPEN_CASE', SAFI_ACTOR);
@@ -103,14 +106,22 @@ export async function openCase(db, request, { now = Date.now() } = {}) {
   await db.exec(
     `INSERT INTO cases (case_id, issue_key, type, owner_type, owner_id, state, requester_account_id, requester_kind, filer_account_id,
       requested_values_masked, requested_account_hash, requested_scheme, requested_bank_code, requested_bank_country,
-      requested_contact_kind, requested_contact_display, requested_contact_hash, fraud_suspected, opened_at, closed_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, NULL)`,
+      requested_contact_kind, requested_contact_display, requested_contact_hash, fraud_suspected, opened_at, closed_at, intake_source)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 0, ?, NULL, ?)`,
     [caseId, request.issueKey, request.type, payee ? request.ownerType : null, payee ? request.ownerId : null, state, requesterId,
       requesterKind, filerId, canonicalJson(masked), ra?.accountHash ?? null, ra?.scheme ?? null, ra?.bankCode ?? null,
-      ra?.bankCountry ?? null, rc?.kind ?? null, rc ? normalizeContact(rc.kind, rc.value) : null,
-      rc ? saltedHash(`${rc.kind}|${normalizeContact(rc.kind, rc.value)}`) : null, now]
+      ra?.bankCountry ?? null, rc?.kind ?? null,
+      rc ? saltedHash(`${rc.kind}|${normalizeContact(rc.kind, rc.value)}`) : null, now, request.intakeSource ?? null]
   );
   if (requesterId) await setRole(db, caseId, ROLES.REQUESTER, requesterId, now);
+  if (rc && payee) {
+    const display = normalizeContact(rc.kind, rc.value);
+    await insertContact(db, {
+      contactId: randomUUID(), ownerType: request.ownerType, ownerId: request.ownerId, kind: rc.kind, valueDisplay: display,
+      valueMasked: maskTail(display), valueHash: saltedHash(`${rc.kind}|${display}`), onFileSince: now,
+      status: CONTACT_STATUS.REQUESTED, sourceCaseId: caseId
+    });
+  }
 
   await appendLedger(db, caseId, {
     actor: SAFI_ACTOR, action: 'CASE_OPENED', newValue: state,
@@ -140,14 +151,41 @@ async function refuse(db, caseId, actor, action, code, message, now) {
   throw fail(code, message);
 }
 
-/** Gate row "Make callback and record outcome": HUMAN verifier, not the requester, on-file contact. */
+/**
+ * Gate row "Assign verifier": a human who could verify assigns an eligible human (possibly
+ * themselves). Only the assigned verifier sees on-file contact values and records the callback.
+ */
+export async function assignVerifier(db, caseId, assigner, verifier, { now = Date.now(), reason } = {}) {
+  const c = await loadOpenCase(db, caseId);
+  if (c.state !== STATES.HELD) throw fail('WRONG_STATE', `A verifier is assigned while HELD, not ${c.state}`);
+  const auth = authorize('ASSIGN_VERIFIER', assigner);
+  if (!auth.ok) return refuse(db, caseId, assigner, 'ASSIGN_REFUSED', auth.code, auth.message, now);
+  const roles = await getRoles(db, c);
+  // The assigner must be someone who could verify: the requester cannot pick an accomplice.
+  const asAssigner = checkRoleEligibility(assigner, ROLES.VERIFIER, { ...roles, VERIFIER: null });
+  if (!asAssigner.ok) return refuse(db, caseId, assigner, 'ASSIGN_REFUSED', asAssigner.code, asAssigner.explanation, now);
+  const elig = checkRoleEligibility(verifier, ROLES.VERIFIER, roles);
+  if (!elig.ok) return refuse(db, caseId, assigner, 'ASSIGN_REFUSED', elig.code, elig.explanation, now);
+  if (roles.VERIFIER === verifier.humanAccountId) return getCase(db, caseId);
+  await setRole(db, caseId, ROLES.VERIFIER, verifier.humanAccountId, now);
+  await appendLedger(db, caseId, {
+    actor: assigner, action: 'VERIFIER_ASSIGNED', newValue: verifier.humanAccountId,
+    reason: reason ?? `Assigned ${describeActor(verifier)} as verifier`
+  }, { now });
+  return getCase(db, caseId);
+}
+
+/** Gate row "Make callback and record outcome": the assigned HUMAN verifier, on-file contact. */
 export async function recordCallback(db, caseId, actor, input, { now = Date.now() } = {}) {
   const c = await loadOpenCase(db, caseId);
   const auth = authorize('RECORD_CALLBACK', actor);
   if (!auth.ok) return refuse(db, caseId, actor, 'CALLBACK_REFUSED', auth.code, auth.message, now);
   const roles = await getRoles(db, c);
-  const elig = checkRoleEligibility(actor, ROLES.VERIFIER, roles);
+  const elig = checkRoleEligibility(actor, ROLES.VERIFIER, { ...roles, VERIFIER: null });
   if (!elig.ok) return refuse(db, caseId, actor, 'CALLBACK_REFUSED', elig.code, elig.explanation, now);
+  if (roles.VERIFIER !== actor.humanAccountId) {
+    return refuse(db, caseId, actor, 'CALLBACK_REFUSED', 'NOT_ASSIGNED_VERIFIER', 'Only the assigned verifier records the callback.', now);
+  }
   if (c.state !== STATES.HELD) throw fail('WRONG_STATE', `Callback is recorded while HELD, not ${c.state}`);
   if (!Object.values(OUTCOMES).includes(input.outcome)) throw fail('BAD_OUTCOME', 'Outcome must be CONFIRMED, DENIED or UNREACHABLE');
 
@@ -164,7 +202,6 @@ export async function recordCallback(db, caseId, actor, input, { now = Date.now(
     [callbackId, caseId, contact.contact_id, sel.ageDays, actor.humanAccountId, now, input.durationS ?? null, input.personReached ?? null,
       input.outcome, input.notes ? sha256Hex(input.notes) : null]
   );
-  if (!roles.VERIFIER) await setRole(db, caseId, ROLES.VERIFIER, actor.humanAccountId, now);
   if (to !== c.state) await setState(db, caseId, c.state, to, now);
   await appendLedger(db, caseId, {
     actor, action: 'CALLBACK_RECORDED', newValue: input.outcome, reason: input.reason ?? 'Callback recorded',
@@ -216,6 +253,7 @@ async function releaseCase(db, caseId, { now }) {
   if (approvals.length !== 2) problems.push('needs exactly two approvals');
   if (!fourDistinctHumans(roles)) problems.push('requester, verifier and two approvers are not four distinct humans');
   if (c.type !== CASE_TYPES.VENDOR_CONTACT_CHANGE && !c.requested_account_hash) problems.push('the request has no readable new account');
+  if (c.type === CASE_TYPES.VENDOR_CONTACT_CHANGE && (await requestedContactsForCase(db, caseId)).length !== 1) problems.push('the request has no readable new contact');
   if (problems.length) {
     await appendLedger(db, caseId, { actor: SAFI_ACTOR, action: 'RELEASE_BLOCKED', reason: problems.join('; ') }, { now });
     throw fail('RELEASE_BLOCKED', problems.join('; '));
@@ -224,17 +262,13 @@ async function releaseCase(db, caseId, { now }) {
   const ownerType = c.owner_type;
   const ownerId = c.owner_id;
   if (c.type === CASE_TYPES.VENDOR_CONTACT_CHANGE) {
-    // The new contact enters the registry now, so its contact age starts now (cooling-off).
+    // The requested contact becomes ACTIVE now, so its contact age starts now (cooling-off).
     // The prior contacts stay on file (rule 4: the prior contact is always notified).
-    if (!c.requested_contact_display) throw fail('RELEASE_BLOCKED', 'Contact change has no requested contact');
-    const contactId = randomUUID();
-    await insertContact(db, {
-      contactId, ownerType, ownerId, kind: c.requested_contact_kind, valueDisplay: c.requested_contact_display,
-      valueMasked: maskTail(c.requested_contact_display), valueHash: c.requested_contact_hash, onFileSince: now,
-      status: CONTACT_STATUS.ACTIVE, sourceCaseId: caseId
-    });
+    const [requested] = await requestedContactsForCase(db, caseId);
+    if (!requested) throw fail('RELEASE_BLOCKED', 'Contact change has no requested contact');
+    await setContactStatus(db, requested.contact_id, CONTACT_STATUS.REQUESTED, CONTACT_STATUS.ACTIVE, now);
     await bumpRegistryVersion(db);
-    await appendLedger(db, caseId, { actor: SAFI_ACTOR, action: 'CONTACT_VERIFIED', field: 'contact', newValue: maskTail(c.requested_contact_display), reason: 'New contact added; usable for callbacks after the minimum contact age.', evidenceRef: { contactId } }, { now });
+    await appendLedger(db, caseId, { actor: SAFI_ACTOR, action: 'CONTACT_VERIFIED', field: 'contact', newValue: requested.value_masked, reason: 'Requested contact verified; usable for callbacks after the minimum contact age.', evidenceRef: { contactId: requested.contact_id } }, { now });
   } else if (c.requested_account_hash) {
     const masked = JSON.parse(c.requested_values_masked ?? '{}');
     const versionId = randomUUID();
@@ -256,11 +290,50 @@ async function releaseCase(db, caseId, { now }) {
 }
 
 async function closeRejected(db, caseId, c, { fraudSuspected, now, why }) {
-  if (fraudSuspected) await db.exec('UPDATE cases SET fraud_suspected = 1 WHERE case_id = ?', [caseId]);
+  if (fraudSuspected) await db.exec('UPDATE cases SET fraud_suspected = 1, fraud_review_state = ? WHERE case_id = ?', [FRAUD_REVIEW.OPEN, caseId]);
+  for (const rc of await requestedContactsForCase(db, caseId)) await setContactStatus(db, rc.contact_id, CONTACT_STATUS.REQUESTED, CONTACT_STATUS.RETIRED);
   await appendLedger(db, caseId, { actor: SAFI_ACTOR, action: 'CASE_REJECTED', reason: why, evidenceRef: { fraudSuspected: Boolean(fraudSuspected) } }, { now });
   // The payee stays on its old verified account. With fraud suspected the hold stays until a
-  // human reviews it (week 2: fraud review flow); otherwise the hold lifts.
+  // fraud review clears it (two approvers, neither requester nor original verifier); otherwise it lifts.
   if (c.owner_type && !fraudSuspected) await liftHoldIfClear(db, { ownerType: c.owner_type, ownerId: c.owner_id, caseId, now, released: false });
+}
+
+/**
+ * Gate row "Lift fraud hold": two humans, neither the requester nor the original verifier, and
+ * distinct from each other, each with a logged reason. The second approval lifts the hold if no
+ * other case or fraud review still holds the payee.
+ */
+export async function approveFraudReview(db, caseId, actor, input, { now = Date.now() } = {}) {
+  const c = await getCase(db, caseId);
+  if (!c) throw fail('CASE_NOT_FOUND', 'Case not found');
+  if (Number(c.fraud_suspected) !== 1 || c.fraud_review_state !== FRAUD_REVIEW.OPEN) throw fail('NO_FRAUD_HOLD', 'This case has no open fraud hold');
+  const auth = authorize('LIFT_FRAUD_HOLD', actor);
+  if (!auth.ok) return refuse(db, caseId, actor, 'FRAUD_REVIEW_REFUSED', auth.code, auth.message, now);
+  if (input?.reconfirm !== true || input?.meaning !== FRAUD_CLEAR_MEANING) {
+    return refuse(db, caseId, actor, 'FRAUD_REVIEW_REFUSED', 'NOT_RECONFIRMED', `Clearing must be re-confirmed with the meaning "${FRAUD_CLEAR_MEANING}".`, now);
+  }
+  if (!String(input?.reason ?? '').trim()) throw fail('REASON_REQUIRED', 'A reason is required to clear a fraud hold');
+  const roles = await getRoles(db, c);
+  const human = actor.humanAccountId;
+  const reviews = await db.query('SELECT reviewer, slot FROM fraud_reviews WHERE case_id = ? ORDER BY ts ASC', [caseId]);
+  let code = null;
+  if (human === roles.REQUESTER) code = 'IS_REQUESTER';
+  else if ((roles.CONFLICTED ?? []).includes(human)) code = 'CONFLICTED';
+  else if (human === roles.VERIFIER) code = 'IS_ORIGINAL_VERIFIER';
+  else if (reviews.some((r) => r.reviewer === human)) code = 'IS_OTHER_REVIEWER';
+  if (code) return refuse(db, caseId, actor, 'FRAUD_REVIEW_REFUSED', code, `${describeActor(actor)} cannot clear this fraud hold (${code}).`, now);
+
+  const slot = reviews.length === 0 ? 'REVIEWER1' : 'REVIEWER2';
+  const recordHash = await caseRecordHash(db, caseId);
+  await db.exec('INSERT INTO fraud_reviews (case_id, reviewer, slot, reason, ts, record_hash) VALUES (?, ?, ?, ?, ?, ?)', [caseId, human, slot, input.reason, now, recordHash]);
+  await appendLedger(db, caseId, { actor, action: 'FRAUD_REVIEW_APPROVED', meaning: FRAUD_CLEAR_MEANING, reason: input.reason, recordHash, evidenceRef: { slot } }, { now });
+  if (slot === 'REVIEWER1') return getCase(db, caseId);
+
+  const res = await db.exec('UPDATE cases SET fraud_review_state = ? WHERE case_id = ? AND fraud_review_state = ?', [FRAUD_REVIEW.CLEARED, caseId, FRAUD_REVIEW.OPEN]);
+  if (res.affectedRows !== 1) throw fail('CONCURRENT_UPDATE', 'The fraud review changed while you were working on it.');
+  await appendLedger(db, caseId, { actor: SAFI_ACTOR, action: 'FRAUD_HOLD_CLEARED', reason: 'Two fraud reviewers cleared the hold' }, { now });
+  if (c.owner_type) await liftHoldIfClear(db, { ownerType: c.owner_type, ownerId: c.owner_id, caseId, now, released: false });
+  return getCase(db, caseId);
 }
 
 /** Gate row "Reject / escalate fraud": HUMAN, any verifier or approver (not the requester). */

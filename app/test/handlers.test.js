@@ -5,6 +5,7 @@ import { seedAcme, seedEmployee } from './helpers/fixtures.js';
 import { handleIssueCreated } from '../src/handlers/issueCreated.js';
 import { handleIssueUpdated } from '../src/handlers/issueUpdated.js';
 import { panelHandlers } from '../src/handlers/panel.js';
+import { callbackHandlers } from '../src/handlers/callback.js';
 import { classifyIssue, parseRequestText, adfToText } from '../src/intake/parse.js';
 import { getPayee, OWNER } from '../src/registry/repo.js';
 import { readLedger } from '../src/ledger/read.js';
@@ -42,9 +43,11 @@ describe('issue created trigger (gate rows 1 and 2)', () => {
   test('a supplier bank-change request opens a held case with a masked requested account', async () => {
     const db = makeDb();
     await seedAcme(db);
-    const issue = jsmIssue('AP-7', 'Change supplier bank details', 'Vendor ID: V-1001\nIBAN: GB33 BUKB 2020 1555 5555 55');
-    const r = await handleIssueCreated(db, { issue: { key: 'AP-7' }, atlassianId: 'cust-acme' }, { getIssue: async () => issue, lookupUser, now: NOW });
+    const issue = jsmIssue('AP-7', 'Change supplier bank details', 'Please pay us at our new bank.');
+    const form = [{ fieldId: 'customfield_10101', label: 'Vendor ID', value: 'V-1001' }, { fieldId: 'customfield_10102', label: 'New account number', value: 'GB33 BUKB 2020 1555 5555 55' }];
+    const r = await handleIssueCreated(db, { issue: { key: 'AP-7' }, atlassianId: 'cust-acme' }, { getIssue: async () => issue, getRequestFields: async () => form, getChannel: async () => 'portal', lookupUser, now: NOW });
     assert.equal(r.state, 'HELD');
+    assert.equal(r.intakeSource, 'FORM');
     assert.equal((await getPayee(db, OWNER.VENDOR, 'V-1001')).status, 'HOLD');
     const c = (await db.query('SELECT * FROM cases WHERE issue_key = ?', ['AP-7']))[0];
     assert.equal(c.requester_kind, 'EXTERNAL_CUSTOMER');
@@ -55,15 +58,17 @@ describe('issue created trigger (gate rows 1 and 2)', () => {
     const db = makeDb();
     await seedAcme(db);
     const issue = jsmIssue('AP-8', 'Change supplier bank details', 'Vendor ID: V-1001\nAccount: 12345\nScheme: SWIFT');
-    const r = await handleIssueCreated(db, { issue: { key: 'AP-8' } }, { getIssue: async () => issue, lookupUser, now: NOW });
+    const r = await handleIssueCreated(db, { issue: { key: 'AP-8' } }, { getIssue: async () => issue, getChannel: async () => 'email', lookupUser, now: NOW });
+    assert.equal(r.intakeSource, 'EMAIL_TEXT');
     assert.equal(r.state, 'HELD');
     assert.match(r.accountError, /Unknown account scheme/);
   });
   test('payroll request from the employee resolves the payee by account id', async () => {
     const db = makeDb();
     await seedEmployee(db);
-    const issue = jsmIssue('HR-3', 'Change my payroll bank account', 'Account: 0987654321\nScheme: NUBAN\nBank code: 044', 'u-emp');
-    const r = await handleIssueCreated(db, { issue: { key: 'HR-3' }, atlassianId: 'u-emp' }, { getIssue: async () => issue, lookupUser, now: NOW });
+    const issue = jsmIssue('HR-3', 'Change my payroll bank account', '', 'u-emp');
+    const form = [{ fieldId: 'f1', label: 'New account number', value: '0987654321' }, { fieldId: 'f2', label: 'Account scheme', value: { value: 'NUBAN' } }, { fieldId: 'f3', label: 'Bank code', value: '044' }];
+    const r = await handleIssueCreated(db, { issue: { key: 'HR-3' }, atlassianId: 'u-emp' }, { getIssue: async () => issue, getRequestFields: async () => form, lookupUser, now: NOW });
     assert.equal(r.state, 'HELD');
     assert.equal((await getPayee(db, OWNER.EMPLOYEE, 'E-77')).status, 'HOLD');
   });
@@ -140,7 +145,7 @@ describe('panel resolver (UI-only, F40)', () => {
     assert.equal(demo.created.length, 4);
     assert.equal((await h.loadDemoData(ctx('u-ngozi'))).skipped, 4);
     const issue = jsmIssue('AP-7', 'Change supplier bank details', 'Vendor ID: V-1001\nIBAN: GB33 BUKB 2020 1555 5555 55');
-    await handleIssueCreated(db, { issue: { key: 'AP-7' } }, { getIssue: async () => issue, lookupUser, now: NOW });
+    await handleIssueCreated(db, { issue: { key: 'AP-7' } }, { getIssue: async () => issue, getChannel: async () => 'email', lookupUser, now: NOW });
     const p = await h.getPanel(ctx('u-ngozi'));
     assert.equal(p.case.state, 'HELD');
     assert.deepEqual(p.case.contacts.map((c) => c.selectable), [true, false]); // 400-day phone, planted 10-day phone
@@ -166,13 +171,16 @@ describe('panel resolver (UI-only, F40)', () => {
     await assert.rejects(h.loadDemoData(ctx('cust-acme')), { code: 'NOT_HUMAN' });
   });
 
-  test('callback through the resolver: the cooling-off contact is refused with a clear code', async () => {
+  test('callback through the resolvers: assigned on the panel, the cooling-off contact refused on the callback screen', async () => {
     const db = makeDb();
     const h = panelHandlers(db, { lookupUser, now: NOW });
+    const cb = callbackHandlers(db, { lookupUser, now: NOW });
     await h.loadDemoData(ctx('u-ngozi'));
     const issue = jsmIssue('AP-7', 'Change supplier bank details', 'Vendor ID: V-1001\nIBAN: GB33 BUKB 2020 1555 5555 55');
-    const { caseId } = await handleIssueCreated(db, { issue: { key: 'AP-7' } }, { getIssue: async () => issue, lookupUser, now: NOW });
-    await assert.rejects(h.recordCallback({ ...ctx('u-tunde'), payload: { caseId, contactId: 'demo-planted-V-1001', outcome: 'CONFIRMED', reason: 'x' } }), { code: 'CONTACT_COOLING_OFF' });
+    const { caseId } = await handleIssueCreated(db, { issue: { key: 'AP-7' } }, { getIssue: async () => issue, getChannel: async () => 'email', lookupUser, now: NOW });
+    await h.assignVerifier({ ...ctx('u-tunde'), payload: { caseId } });
+    const screen = { context: { accountId: 'u-tunde', moduleKey: 'safi-callback-screen', extension: { type: 'jira:globalPage' } } };
+    await assert.rejects(cb.recordCallback({ ...screen, payload: { caseId, contactId: 'demo-planted-V-1001', outcome: 'CONFIRMED', reason: 'x' } }), { code: 'CONTACT_COOLING_OFF' });
     const p = await h.getPanel(ctx('u-tunde'));
     assert.equal(p.case.state, 'HELD');
     assert.equal(p.timeline[0].action, 'CALLBACK_REFUSED');

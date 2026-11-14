@@ -148,5 +148,40 @@ export const MIGRATIONS = Object.freeze([
   prev_hash CHAR(64) NOT NULL,
   hash CHAR(64) NOT NULL`),
   ix('ux_ledger_case_seq', 'ledger', 'case_id, seq', true),
-  ix('ix_ledger_case_action', 'ledger', 'case_id, action')
+  ix('ix_ledger_case_action', 'ledger', 'case_id, action'),
+
+  // ----- Week 1 follow-up. Append only: migrations above may already have run on a site. -----
+  { name: 'cases_add_intake_source', sql: 'ALTER TABLE cases ADD COLUMN intake_source VARCHAR(16)' },
+  { name: 'cases_add_fraud_review_state', sql: 'ALTER TABLE cases ADD COLUMN fraud_review_state VARCHAR(16)' },
+  t('fraud_reviews', `  case_id VARCHAR(64) NOT NULL,
+  reviewer VARCHAR(128) NOT NULL,
+  slot VARCHAR(16) NOT NULL,
+  reason TEXT NOT NULL,
+  ts BIGINT NOT NULL,
+  record_hash CHAR(64) NOT NULL,
+  PRIMARY KEY (case_id, slot)`),
+  // Global ledger anchor: a monotonic counter across all cases, so a deleted case is detectable.
+  t('anchor_meta', `  id INT NOT NULL PRIMARY KEY,
+  counter BIGINT NOT NULL,
+  head_hash CHAR(64) NOT NULL`),
+  { name: 'seed_anchor_meta', sql: "INSERT INTO anchor_meta (id, counter, head_hash) VALUES (1, 0, '0000000000000000000000000000000000000000000000000000000000000000')" },
+  t('anchor_log', `  counter BIGINT NOT NULL PRIMARY KEY,
+  case_id VARCHAR(64) NOT NULL,
+  seq INT NOT NULL,
+  row_hash CHAR(64) NOT NULL,
+  prev_anchor_hash CHAR(64) NOT NULL,
+  anchor_hash CHAR(64) NOT NULL,
+  ts BIGINT NOT NULL`),
+  ix('ux_anchor_case_seq', 'anchor_log', 'case_id, seq', true),
+  t('case_heads', `  case_id VARCHAR(64) NOT NULL PRIMARY KEY,
+  head_seq INT NOT NULL,
+  head_hash CHAR(64) NOT NULL,
+  first_counter BIGINT NOT NULL,
+  last_counter BIGINT NOT NULL`),
+  // Self-test scratch rows (admin self-test page). Never holds business data.
+  t('selftest_scratch', `  run_id VARCHAR(64) NOT NULL,
+  k VARCHAR(32) NOT NULL,
+  big BIGINT,
+  txt TEXT,
+  PRIMARY KEY (run_id, k)`)
 ]);

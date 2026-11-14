@@ -2,7 +2,7 @@
 import { createVendor, createEmployeePayee, seedInitialAccount, seedInitialContact } from '../../src/registry/service.js';
 import { insertContact, OWNER } from '../../src/registry/repo.js';
 import { hashAccount, maskTail, saltedHash } from '../../src/crypto/hash.js';
-import { openCase, CASE_TYPES } from '../../src/cases/service.js';
+import { openCase, CASE_TYPES, assignVerifier, recordCallback } from '../../src/cases/service.js';
 import { PEOPLE, NOW, DAY } from './db.js';
 
 export const ACME_OLD_IBAN = 'GB82 WEST 1234 5698 7654 32';
@@ -31,3 +31,10 @@ export const requestedIban = (iban = ACME_NEW_IBAN) => ({ ...hashAccount({ schem
 
 export const openAcmeBankChange = (db, { requester = PEOPLE.supplier, issueKey = 'AP-1', now = NOW } = {}) =>
   openCase(db, { issueKey, type: CASE_TYPES.VENDOR_BANK_CHANGE, ownerType: OWNER.VENDOR, ownerId: 'V-1001', requester, requestedAccount: requestedIban() }, { now });
+
+// The assigned-verifier flow: the verifier assigns themselves, then records the callback.
+// Refusals keep their codes: assignVerifier refuses requesters, agents and conflicted filers.
+export async function verifyCall(db, caseId, verifier, input, opts) {
+  await assignVerifier(db, caseId, verifier, verifier, opts);
+  return recordCallback(db, caseId, verifier, input, opts);
+}

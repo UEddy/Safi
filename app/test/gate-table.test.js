@@ -3,7 +3,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeDb, NOW, DAY, PEOPLE, agentFor } from './helpers/db.js';
-import { seedAcme, openAcmeBankChange } from './helpers/fixtures.js';
+import { seedAcme, openAcmeBankChange, verifyCall } from './helpers/fixtures.js';
 import { GATE_TABLE, AUTHORITY, authorize, assertUiContext, draftLabel, startRecoveryClock } from '../src/gates/policy.js';
 import { callbackOptions } from '../src/gates/contacts.js';
 import { checkApprove, checkRelease, showReleaseTransition, BLOCKS } from '../src/gates/paymentRun.js';
@@ -116,7 +116,7 @@ describe('row 5: Choose callback contact (CODE, on file at least N days)', () =>
     const { oldContactId } = await seedAcme(db);
     await db.exec("UPDATE contacts SET owner_id = 'V-2002' WHERE contact_id = ?", [oldContactId]);
     const c = await openAcmeBankChange(db);
-    await assert.rejects(recordCallback(db, c.case_id, PEOPLE.tunde, confirmed(oldContactId), { now: NOW }), { code: 'CONTACT_NOT_ON_FILE_FOR_PAYEE' });
+    await assert.rejects(verifyCall(db, c.case_id, PEOPLE.tunde, confirmed(oldContactId), { now: NOW }), { code: 'CONTACT_NOT_ON_FILE_FOR_PAYEE' });
   });
 });
 
@@ -125,9 +125,9 @@ describe('row 6: Make callback and record outcome (HUMAN verifier, UI-only, veri
     const db = makeDb();
     const { oldContactId } = await seedAcme(db);
     const c = await openAcmeBankChange(db, { requester: PEOPLE.buyer });
-    for (const a of ALL_NON_HUMANS) await assert.rejects(recordCallback(db, c.case_id, a, confirmed(oldContactId), { now: NOW }));
-    await assert.rejects(recordCallback(db, c.case_id, PEOPLE.buyer, confirmed(oldContactId), { now: NOW }), { code: 'IS_REQUESTER' });
-    const r = await recordCallback(db, c.case_id, PEOPLE.tunde, confirmed(oldContactId), { now: NOW });
+    for (const a of ALL_NON_HUMANS) await assert.rejects(verifyCall(db, c.case_id, a, confirmed(oldContactId), { now: NOW }));
+    await assert.rejects(verifyCall(db, c.case_id, PEOPLE.buyer, confirmed(oldContactId), { now: NOW }), { code: 'IS_REQUESTER' });
+    const r = await verifyCall(db, c.case_id, PEOPLE.tunde, confirmed(oldContactId), { now: NOW });
     assert.equal(r.state, STATES.AWAITING_APPROVAL);
   });
   test('the gate is UI-only', () => assert.equal(GATE_TABLE.find((g) => g.op === 'RECORD_CALLBACK').uiOnly, true));
@@ -138,7 +138,7 @@ describe('row 7: Approve x2 (HUMAN, UI-only, re-confirmation, distinct people)',
     const db = makeDb();
     const { oldContactId } = await seedAcme(db);
     const c = await openAcmeBankChange(db, { requester: PEOPLE.buyer });
-    await recordCallback(db, c.case_id, PEOPLE.tunde, confirmed(oldContactId), { now: NOW });
+    await verifyCall(db, c.case_id, PEOPLE.tunde, confirmed(oldContactId), { now: NOW });
     await assert.rejects(approve(db, c.case_id, PEOPLE.buyer, ok, { now: NOW }), { code: 'IS_REQUESTER' });
     await assert.rejects(approve(db, c.case_id, PEOPLE.tunde, ok, { now: NOW }), { code: 'IS_VERIFIER' });
     await assert.rejects(approve(db, c.case_id, PEOPLE.amara, { ...ok, reconfirm: false }, { now: NOW }), { code: 'NOT_RECONFIRMED' });
@@ -158,7 +158,7 @@ describe('row 8: Write verified account, lift hold (CODE, only after CODE checks
     const db = makeDb();
     const { oldContactId } = await seedAcme(db);
     const c = await openAcmeBankChange(db);
-    await recordCallback(db, c.case_id, PEOPLE.tunde, confirmed(oldContactId), { now: NOW });
+    await verifyCall(db, c.case_id, PEOPLE.tunde, confirmed(oldContactId), { now: NOW });
     await approve(db, c.case_id, PEOPLE.amara, ok, { now: NOW });
     // Out-of-band edit: someone rewrites the verifier role to the first approver.
     await db.exec("UPDATE case_roles SET human_account_id = 'u-amara' WHERE case_id = ? AND role = 'VERIFIER'", [c.case_id]);
@@ -173,7 +173,7 @@ describe('row 9: Reject / escalate fraud (HUMAN, any verifier or approver)', () 
     const db = makeDb();
     const { oldContactId } = await seedAcme(db);
     const c = await openAcmeBankChange(db, { requester: PEOPLE.buyer });
-    await recordCallback(db, c.case_id, PEOPLE.tunde, confirmed(oldContactId), { now: NOW });
+    await verifyCall(db, c.case_id, PEOPLE.tunde, confirmed(oldContactId), { now: NOW });
     await assert.rejects(reject(db, c.case_id, agentFor(PEOPLE.tunde), { reason: 'x' }, { now: NOW }), { code: 'AGENT_CANNOT_ACT' });
     await assert.rejects(reject(db, c.case_id, PEOPLE.buyer, { reason: 'x' }, { now: NOW }), { code: 'IS_REQUESTER' });
     const r = await reject(db, c.case_id, PEOPLE.tunde, { reason: 'Fraud suspected', fraudSuspected: true }, { now: NOW });

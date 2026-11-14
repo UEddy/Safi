@@ -14,8 +14,34 @@ export async function lookupUser(accountId) {
   return { accountType: u.accountType, appType: u.appType ?? null, displayName: u.displayName ?? null };
 }
 
+// Admin page check: does the calling user hold the global ADMINISTER permission?
+export async function isJiraAdmin() {
+  const res = await api.asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`);
+  if (!res.ok) return false;
+  const p = await res.json();
+  return p?.permissions?.ADMINISTER?.havePermission === true;
+}
+
 export async function getIssue(issueKey) {
   return json(await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}?fields=*all`), `Read ${issueKey}`);
+}
+
+// JSM request form values (needs read:servicedesk-request). null when the issue is not a JSM request.
+export async function getRequestFields(issueKey) {
+  const res = await api.asApp().requestJira(route`/rest/servicedeskapi/request/${issueKey}`, { headers: { Accept: 'application/json' } });
+  if (res.status === 404 || res.status === 400) return null;
+  const r = await json(res, `Request ${issueKey}`);
+  return (r.requestFieldValues ?? []).map((f) => ({ fieldId: f.fieldId, label: f.label, value: f.value }));
+}
+
+// How the request arrived. JSM stores it in the request.channel.type issue property
+// (values like email, portal, jira, api). UNVERIFIED on a live site; see the self-test page.
+export async function getChannel(issueKey) {
+  const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/properties/request.channel.type`);
+  if (res.status === 404) return null;
+  const p = await json(res, `Channel of ${issueKey}`);
+  const v = p?.value;
+  return (typeof v === 'string' ? v : v?.value ?? null)?.toLowerCase() ?? null;
 }
 
 export async function transitionTo(issueKey, statusName) {

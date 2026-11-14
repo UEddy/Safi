@@ -1,6 +1,6 @@
 // avi:jira:created:issue -> open a case and hold the payee (gate rows 1 and 2).
-// deps: { getIssue(key), lookupUser(accountId), now }
-import { classifyIssue, adfToText, parseRequestText } from '../intake/parse.js';
+// deps: { getIssue(key), getRequestFields(key), getChannel(key), lookupUser(accountId), now }
+import { classifyIssue, chooseIntake } from '../intake/parse.js';
 import { resolveActor, SOURCES } from '../actor/resolve.js';
 import { openCase, CASE_TYPES } from '../cases/service.js';
 import { hashAccount } from '../crypto/hash.js';
@@ -20,7 +20,9 @@ export async function handleIssueCreated(db, event, deps) {
   if (!type) return { skipped: 'not a Safi request' };
 
   const fields = issue.fields ?? {};
-  const values = parseRequestText(adfToText(fields.description));
+  const requestFieldValues = deps.getRequestFields ? await deps.getRequestFields(key) : null;
+  const channel = deps.getChannel ? await deps.getChannel(key) : null;
+  const { source, values } = chooseIntake({ requestFieldValues, channel, description: fields.description });
   const reporterId = fields.reporter?.accountId ?? null;
   const requester = await resolveActor({ type: SOURCES.JSM_REPORTER, accountId: reporterId }, deps.lookupUser);
   const filer = await resolveActor({ type: SOURCES.EVENT, accountId: event.atlassianId ?? reporterId }, deps.lookupUser);
@@ -44,6 +46,6 @@ export async function handleIssueCreated(db, event, deps) {
   const requestedContact = type === CASE_TYPES.VENDOR_CONTACT_CHANGE && (values.phone || values.email)
     ? { kind: values.phone ? 'PHONE' : 'EMAIL', value: values.phone ?? values.email } : null;
 
-  const c = await openCase(db, { issueKey: key, type, ownerType, ownerId, requester, filer, requestedAccount, requestedContact }, { now: deps.now ?? Date.now() });
-  return { caseId: c.case_id, state: c.state, type, accountError };
+  const c = await openCase(db, { issueKey: key, type, ownerType, ownerId, requester, filer, requestedAccount, requestedContact, intakeSource: source }, { now: deps.now ?? Date.now() });
+  return { caseId: c.case_id, state: c.state, type, accountError, intakeSource: source, channel };
 }

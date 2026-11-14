@@ -2,7 +2,8 @@
 export const OWNER = Object.freeze({ VENDOR: 'VENDOR', EMPLOYEE: 'EMPLOYEE' });
 export const PAYEE_STATUS = Object.freeze({ ACTIVE: 'ACTIVE', HOLD: 'HOLD', DORMANT: 'DORMANT', PENDING: 'PENDING' });
 export const ACCOUNT_STATUS = Object.freeze({ VERIFIED: 'VERIFIED', PENDING: 'PENDING', RETIRED: 'RETIRED' });
-export const CONTACT_STATUS = Object.freeze({ ACTIVE: 'ACTIVE', PENDING: 'PENDING', RETIRED: 'RETIRED' });
+// REQUESTED: a value taken from a request. Stored for the decision, never offered for a callback.
+export const CONTACT_STATUS = Object.freeze({ ACTIVE: 'ACTIVE', PENDING: 'PENDING', REQUESTED: 'REQUESTED', RETIRED: 'RETIRED' });
 
 export async function getRegistryVersion(db) {
   const rows = await db.query('SELECT registry_version FROM registry_meta WHERE id = 1');
@@ -86,16 +87,24 @@ export async function insertContact(db, c) {
   );
 }
 
+// value_display is never selected here. The only reader is src/reveal/contactReveal.js
+// (callback screen, assigned verifier, ledgered). contact-reveal.test.js enforces this.
+const CONTACT_COLS = 'contact_id, owner_type, owner_id, kind, value_masked, value_hash, on_file_since, status, source_case_id';
+
 export const listContacts = (db, ownerType, ownerId) =>
-  db.query(
-    `SELECT contact_id, owner_type, owner_id, kind, value_display, value_masked, value_hash, on_file_since, status, source_case_id
-      FROM contacts WHERE owner_type = ? AND owner_id = ? ORDER BY on_file_since ASC`,
-    [ownerType, ownerId]
-  );
+  db.query(`SELECT ${CONTACT_COLS} FROM contacts WHERE owner_type = ? AND owner_id = ? ORDER BY on_file_since ASC`, [ownerType, ownerId]);
 
 export async function getContact(db, contactId) {
-  const rows = await db.query(
-    `SELECT contact_id, owner_type, owner_id, kind, value_display, value_masked, value_hash, on_file_since, status
-      FROM contacts WHERE contact_id = ?`, [contactId]);
+  const rows = await db.query(`SELECT ${CONTACT_COLS} FROM contacts WHERE contact_id = ?`, [contactId]);
   return rows[0] ?? null;
+}
+
+export const requestedContactsForCase = (db, caseId) =>
+  db.query(`SELECT ${CONTACT_COLS} FROM contacts WHERE source_case_id = ? AND status = ?`, [caseId, CONTACT_STATUS.REQUESTED]);
+
+export async function setContactStatus(db, contactId, from, to, onFileSince) {
+  const res = onFileSince == null
+    ? await db.exec('UPDATE contacts SET status = ? WHERE contact_id = ? AND status = ?', [to, contactId, from])
+    : await db.exec('UPDATE contacts SET status = ?, on_file_since = ? WHERE contact_id = ? AND status = ?', [to, onFileSince, contactId, from]);
+  return res.affectedRows;
 }

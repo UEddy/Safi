@@ -21,11 +21,13 @@ export async function placeHold(db, { ownerType, ownerId, caseId, now, reason })
   }, { now });
 }
 
+// Other cases that still hold this payee: open ones, and rejected ones whose fraud review is open.
 async function otherOpenCases(db, ownerType, ownerId, caseId) {
   const placeholders = OPEN_STATES.map(() => '?').join(', ');
   const rows = await db.query(
-    `SELECT COUNT(*) AS n FROM cases WHERE owner_type = ? AND owner_id = ? AND case_id <> ? AND state IN (${placeholders})`,
-    [ownerType, ownerId, caseId, ...OPEN_STATES]
+    `SELECT COUNT(*) AS n FROM cases WHERE owner_type = ? AND owner_id = ? AND case_id <> ?
+      AND (state IN (${placeholders}) OR (fraud_suspected = 1 AND fraud_review_state = ?))`,
+    [ownerType, ownerId, caseId, ...OPEN_STATES, 'OPEN']
   );
   return Number(rows[0]?.n ?? 0);
 }

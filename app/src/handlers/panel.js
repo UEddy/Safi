@@ -2,7 +2,7 @@
 // actor engine before anything else runs. deps: { lookupUser, now }
 import { assertUiContext } from '../gates/policy.js';
 import { resolveActor, SOURCES, describeActor } from '../actor/resolve.js';
-import { getCaseByIssue, getRoles, recordCallback, approve, reject } from '../cases/service.js';
+import { getCaseByIssue, getRoles, assignVerifier, approve, reject, approveFraudReview } from '../cases/service.js';
 import { getPayee, listContacts, verifiedAccounts, getRegistryVersion, listVendors } from '../registry/repo.js';
 import { callbackOptions } from '../gates/contacts.js';
 import { readLedger, verifyCaseChain } from '../ledger/read.js';
@@ -39,7 +39,7 @@ export function panelHandlers(db, deps) {
       const accounts = payee ? (await verifiedAccounts(db, c.owner_type, c.owner_id)).map((a) => ({ masked: a.account_masked, scheme: a.scheme, verifiedAt: Number(a.verified_at) })) : [];
       return {
         viewer: describeActor(actor), registry,
-        case: { caseId: c.case_id, type: c.type, state: c.state, fraudSuspected: Number(c.fraud_suspected) === 1, requested: JSON.parse(c.requested_values_masked ?? '{}'),
+        case: { caseId: c.case_id, type: c.type, state: c.state, fraudSuspected: Number(c.fraud_suspected) === 1, fraudReview: c.fraud_review_state ?? null, intakeSource: c.intake_source ?? null, requested: JSON.parse(c.requested_values_masked ?? '{}'),
           roles: await getRoles(db, c), payee: payee && { id: c.owner_id, type: c.owner_type, status: payee.status, name: payee.legal_name ?? payee.display_name },
           contacts, accounts },
         timeline: timeline(await readLedger(db, c.case_id))
@@ -54,9 +54,17 @@ export function panelHandlers(db, deps) {
     async loadDemoData(req) {
       return loadDemoData(db, await caller(req, deps), { now: now() });
     },
-    async recordCallback(req) {
+    // The verifier records the callback on the callback screen (callback.js), not here.
+    async assignVerifier(req) {
       const actor = await caller(req, deps);
-      return recordCallback(db, req.payload.caseId, actor, req.payload, { now: now() });
+      const verifier = req.payload?.verifierAccountId
+        ? await resolveActor({ type: SOURCES.UI, accountId: req.payload.verifierAccountId }, deps.lookupUser)
+        : actor;
+      return assignVerifier(db, req.payload.caseId, actor, verifier, { now: now(), reason: req.payload?.reason });
+    },
+    async approveFraudReview(req) {
+      const actor = await caller(req, deps);
+      return approveFraudReview(db, req.payload.caseId, actor, req.payload, { now: now() });
     },
     async approve(req) {
       const actor = await caller(req, deps);
