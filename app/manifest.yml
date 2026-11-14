@@ -25,7 +25,7 @@ modules:
       resolver:
         function: admin-resolver
       render: native
-      title: Safi self-test
+      title: Safi
 
   trigger:
     - key: safi-issue-created

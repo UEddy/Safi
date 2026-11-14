@@ -133,7 +133,7 @@ const Registry = () => {
   useEffect(() => { call('listRegistry').then(setR).catch((e) => setError(e.message)); }, []);
   if (!r && !error) return <Loading what="the registry" />;
   if (error) return <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>;
-  if (r.vendors.length === 0) return <EmptyState header="No payees in the registry yet" description="A Jira admin can load demo data from the Safi panel on any work item. Real payees are added through onboarding." />;
+  if (r.vendors.length === 0) return <EmptyState header="No payees in the registry yet" description="A Jira admin can load demo data from the Safi panel on any work item. Real payees are added by a dual-approved import on the Safi admin page." />;
   const held = r.vendors.filter((v) => v.status === 'HOLD').length;
   return (
     <Stack space="space.150">
@@ -142,7 +142,7 @@ const Registry = () => {
         caption="Vendor registry"
         head={{ cells: [{ key: 'v', content: 'Vendor', isSortable: true }, { key: 's', content: 'Status', isSortable: true }, { key: 'a', content: 'Verified account' }, { key: 'c', content: 'Contacts on file' }, { key: 'p', content: 'Last paid' }] }}
         rows={r.vendors.map((v) => ({ key: v.vendorId, cells: [
-          { key: 'v', content: <Stack space="space.0"><Text weight="medium">{v.name}</Text><Text size="small" color="color.text.subtlest">{v.vendorId} · {v.country}</Text></Stack> },
+          { key: 'v', content: <Stack space="space.0"><Inline space="space.050" alignBlock="center"><Text weight="medium">{v.name}</Text>{v.isDemo && <Lozenge appearance="new">Demo</Lozenge>}</Inline><Text size="small" color="color.text.subtlest">{v.vendorId} · {v.country}</Text></Stack> },
           { key: 's', content: <Lozenge appearance={(STATUS[v.status] ?? ['default'])[0]}>{(STATUS[v.status] ?? [null, v.status])[1]}</Lozenge> },
           { key: 'a', content: v.account ? <Text>{v.account.scheme} {v.account.masked}, {v.account.verifiedDays} days</Text> : <Text color="color.text.subtlest">None</Text> },
           { key: 'c', content: <Stack space="space.050">{v.contacts.map((c, i) => <Text key={i} size="small">{c.kind === 'PHONE' ? 'Phone' : 'Email'} {c.ageDays} days{c.selectable ? '' : ', cooling off'}</Text>)}</Stack> },

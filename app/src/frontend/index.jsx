@@ -260,10 +260,20 @@ const App = () => {
   if (!data && !error) return <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Loading the Safi case...</Text></Inline>;
   if (!data) return <SectionMessage appearance="error" title="Safi could not load this case"><Text>{error} Nothing was changed. Reload the page to try again.</Text></SectionMessage>;
   const c = data.case;
+  // Kill switch and open alarms (SPEC.md 6.7): shown on every Safi panel.
+  const controlBanner = (data.controls?.frozen || data.controls?.alarms?.length) ? (
+    <SectionMessage appearance="error" title={data.controls.frozen ? 'All releases are frozen' : 'Safi alarm'}>
+      <Stack space="space.050">
+        {data.controls.frozen && <Text>Nothing can be approved, released or paid until two Jira admins lift the freeze on the Safi admin page.</Text>}
+        {data.controls.alarms.slice(0, 3).map((a, i) => <Text key={i}>{a}</Text>)}
+      </Stack>
+    </SectionMessage>
+  ) : null;
 
   if (!c) {
     return (
       <Stack space="space.200">
+        {controlBanner}
         {error && <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>}
         {data.run?.isPaymentRun
           ? <RunPanel run={data.run} reload={load} setError={setError} />
@@ -284,10 +294,12 @@ const App = () => {
   const verified = c.accounts[0];
   return (
     <Stack space="space.250">
+      {controlBanner}
       {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
       <Stack space="space.100">
         <Inline space="space.100" alignBlock="center" shouldWrap>
           <Lozenge appearance={st.lozenge} isBold>{st.label}</Lozenge>
+          {c.payee?.isDemo && <Lozenge appearance="new">Demo</Lozenge>}
           {c.fraudSuspected && <Lozenge appearance="removed">Fraud suspected</Lozenge>}
           <Text size="small" color="color.text.subtle">{TYPE[c.type] ?? c.type}</Text>
         </Inline>
