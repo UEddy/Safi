@@ -1,0 +1,92 @@
+# Throwaway spike for Clearside Guard. Not the real app.
+# app.id is filled in by `forge register`.
+modules:
+  jira:issuePanel:
+    - key: spike-issue-panel
+      resource: panel
+      resolver:
+        function: panel-resolver
+      render: native
+      title: Clearside spike
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  jira:workflowValidator:
+    - key: spike-hold-validator
+      name: Clearside spike hold validator
+      description: Blocks the transition while the work item summary contains [HOLD].
+      function: validate-hold
+
+  rovo:agent:
+    - key: spike-agent
+      name: Clearside spike agent
+      description: Spike agent that reports Clearside spike status. Read-only.
+      prompt: |
+        You are a read-only test agent for a Forge spike.
+        When asked about spike status, call the get-spike-status action and report its result.
+        You cannot approve, release, sign or change anything.
+      conversationStarters:
+        - What is the spike status?
+      actions:
+        - get-spike-status
+      skills:
+        - spike-status-check
+
+  action:
+    - key: get-spike-status
+      name: Get spike status
+      function: get-spike-status-fn
+      actionVerb: GET
+      description: |
+        Returns the spike's health: the number of rows in the spike SQL table and the latest row.
+        Read-only. Use it when the user asks about spike status.
+      inputs:
+        note:
+          title: Note
+          type: string
+          required: false
+          description: Optional free text to echo back in the response.
+
+  rovo:skill:
+    - key: spike-status-check
+      source:
+        dir: skills/spike-status-check
+      dependencies:
+        tools:
+          - get-spike-status
+
+  rovo:mcp:
+    - key: spike-mcp
+      name: Clearside spike MCP
+      tools:
+        - get-spike-status
+
+  sql:
+    - key: main
+      engine: mysql
+
+  scheduledTrigger:
+    - key: spike-migrations
+      function: run-migrations
+      interval: hour
+
+  function:
+    - key: panel-resolver
+      handler: index.panelHandler
+    - key: validate-hold
+      handler: index.validateHold
+    - key: get-spike-status-fn
+      handler: index.getSpikeStatus
+    - key: run-migrations
+      handler: index.runMigrations
+
+resources:
+  - key: panel
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+
+app:
+  runtime:
+    name: nodejs24.x

@@ -1,0 +1,15 @@
+{
+  "name": "clearside-spike",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Throwaway Forge spike for Clearside Guard Preview modules",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@forge/api": "8.5.0",
+    "@forge/bridge": "7.3.0",
+    "@forge/react": "12.5.0",
+    "@forge/resolver": "2.0.2",
+    "@forge/sql": "4.0.10",
+    "react": "18.3.1"
+  }
+}
