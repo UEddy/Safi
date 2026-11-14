@@ -215,6 +215,7 @@ async function releaseCase(db, caseId, { now }) {
   if (!confirmed) problems.push('no confirmed callback by the verifier');
   if (approvals.length !== 2) problems.push('needs exactly two approvals');
   if (!fourDistinctHumans(roles)) problems.push('requester, verifier and two approvers are not four distinct humans');
+  if (c.type !== CASE_TYPES.VENDOR_CONTACT_CHANGE && !c.requested_account_hash) problems.push('the request has no readable new account');
   if (problems.length) {
     await appendLedger(db, caseId, { actor: SAFI_ACTOR, action: 'RELEASE_BLOCKED', reason: problems.join('; ') }, { now });
     throw fail('RELEASE_BLOCKED', problems.join('; '));
