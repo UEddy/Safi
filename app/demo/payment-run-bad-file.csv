@@ -1,0 +1,2 @@
+payment_id,vendor_id,payee_name,account_scheme,account,bank_code,amount,currency,value_date
+P-1003,V-1003,Northwind Packaging,US_ABA,000123456789,021000022,2310.50,USD,2026-13-01

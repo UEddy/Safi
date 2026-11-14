@@ -97,5 +97,29 @@ If you only have three users: steps 1 to 3 still show the separation of duties; 
 2. Expect "4 payees, N on hold", and a table: Acme Supplies Ltd `V-1001 · GB`, status lozenge, "IBAN ****5432, N days", "Phone 400 days", "Phone 10 days, cooling off", and Dormant Paper Co shown as **Dormant**.
 3. No phone number appears anywhere on this tab.
 
-### Check 8: payment run in-code hold (until the validator lands)
-1. Any work item of type "Payment run" moved to Approved or Released is moved back within about 3 minutes, with a Safi comment, and the panel shows "Payment run activity".
+### Setup for checks 8 to 11 (one time, Eddy, company-managed project)
+1. In a **company-managed** Jira project (for example MC), add a work type **Payment run** with statuses **Draft**, **Approved**, **Released** and transitions Draft to Approved and Approved to Released (Project settings > Work types, then the workflow).
+2. Edit that workflow in the **new workflow editor**. On the Draft to Approved transition and on the Approved to Released transition, add the validator **Safi payment run check**. Publish the workflow.
+3. Load demo data first (check 1). The demo files are in `app/demo/` in the repo: download them from GitHub (`UEddy/Codedigest`, branch `safi-week1`).
+
+### Check 8: payment run, clean file (gate rows 10 and 11)
+1. As user A, create a **Payment run** work item and attach `payment-run-clean.csv`.
+2. Open the **Safi** panel. Expect a **Draft** lozenge, heading "Payment run check", a green banner "All 2 lines match a verified account. Ready to approve.", control totals "NGN 480,000.00 + USD 2,310.50", and a table with two lines marked **Matches** (`NUBAN ****6789`, `US_ABA ****6789`).
+3. As user A (the creator): no Approve button; the text says "You created this payment run, so someone else must approve it."
+4. As user B: press **Approve payment run**, tick the box, press **Approve**. Expect the status to move to **Approved** and the lozenge to show **Approved**, with "Approved the payment run" in the activity.
+5. Press **Release payment run**, tick the box, press **Release**. Expect **Released** and the banner "Released. Upload exactly this file to the bank and match the control totals."
+
+### Check 9: change-and-revert and a swapped file (demo moment 2, B1 to B3)
+1. Create a second **Payment run** and attach `payment-run-change-and-revert.csv`.
+2. Expect a red banner "1 of 2 lines can't be paid", line P-1002 first with **Account not verified for this payee**, and a disabled **Approve payment run** button.
+3. Create a third run, attach `payment-run-clean.csv`, approve it as user B. Then attach `payment-run-change-and-revert.csv` to the same work item (it becomes the newest CSV).
+4. Expect a red banner that names "file changed since approval", P-1002 marked **Differs from the approved file** and **Account not verified for this payee**, and "Approved hash ... (different file)". **Release payment run** is disabled.
+
+### Check 10: the validator and the in-code hold (gate rows 10 and 11, THREAT-MODEL.md B4)
+1. On a fresh Draft payment run with `payment-run-clean.csv`, use Jira's own status button to move it to **Approved** without using Safi.
+2. Expect Jira to refuse with "Safi: approve this payment run in the Safi panel first. Only Safi can approve a run." (the validator).
+3. If the validator is not on the transition, the move goes through, and within about 3 minutes Safi moves it back to Draft with a comment (the in-code hold).
+
+### Check 11: a file with problems
+1. Create a payment run and attach `payment-run-bad-file.csv`.
+2. Expect a red message "payment-run-bad-file.csv has 2 problems" with "Line 2, bank_code: ABA routing number check digit is wrong" and "Line 2, value_date: value_date must be an ISO date (YYYY-MM-DD)".

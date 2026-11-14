@@ -143,6 +143,109 @@ const NextStep = ({ c, reload, setError }) => {
   );
 };
 
+// Payment run check (gate rows 10 to 12). Blocked lines first, control totals, one primary action.
+const BLOCK_TEXT = {
+  B1_FILE_CHANGED: 'File changed since approval', B2_SNAPSHOT_MISMATCH: 'Differs from the approved file', B3_REGISTRY_MISMATCH: 'Account not verified for this payee',
+  B4_PAYEE_ON_HOLD: 'Payee on hold', B5_UNKNOWN_VENDOR: 'Unknown vendor', B6_SPLIT_VENDOR_ACCOUNT: 'Account used by another vendor', B7_FIRST_PAYMENT_UNCONFIRMED: 'First payment needs a confirmation',
+  B8_PAYEE_NOT_ACTIVE: 'Payee not active', DUPLICATE_PAYMENT_ID: 'Duplicate payment id', APPROVER_IS_CREATOR: 'Creator cannot approve', APPROVER_NOT_HUMAN: 'Needs a named person'
+};
+const RUN_STAGE = { DRAFT: ['default', 'Draft'], APPROVED: ['inprogress', 'Approved'], RELEASED: ['success', 'Released'] };
+const money = (amount, currency) => `${currency} ${Number(amount).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const RunConfirm = ({ title, body, button, needsReason, onClose, onSubmit }) => {
+  const [ok, setOk] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const submit = () => { setBusy(true); onSubmit(reason).catch((e) => setError(e.message)).finally(() => setBusy(false)); };
+  return (
+    <Modal onClose={onClose} label={title}>
+      <ModalHeader><ModalTitle>{title}</ModalTitle></ModalHeader>
+      <ModalBody>
+        <Stack space="space.200">
+          {error && <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>}
+          <Checkbox label={body} isChecked={ok} onChange={(e) => setOk(e.target.checked)} />
+          {needsReason && <TextArea placeholder="How you checked it (recorded in the ledger)" onChange={(e) => setReason(e.target.value)} />}
+        </Stack>
+      </ModalBody>
+      <ModalFooter>
+        <Button appearance="subtle" onClick={onClose}>Cancel</Button>
+        <Button appearance="primary" onClick={submit} isDisabled={busy || !ok || (needsReason && !reason.trim())}>{busy ? 'Saving...' : button}</Button>
+      </ModalFooter>
+    </Modal>
+  );
+};
+
+const RunPanel = ({ run, reload, setError }) => {
+  const [dialog, setDialog] = useState(null);
+  const [stageLoz, stageLabel] = RUN_STAGE[run.state] ?? ['default', run.state];
+  const header = (
+    <Stack space="space.100">
+      <Inline space="space.100" alignBlock="center"><Lozenge appearance={stageLoz} isBold>{stageLabel}</Lozenge><Text size="small" color="color.text.subtle">Payment run</Text></Inline>
+      <Heading size="medium">Payment run check</Heading>
+    </Stack>
+  );
+  if (!run.file) return <Stack space="space.200">{header}<EmptyState header="Attach the payment file" description="Attach the CSV exported from your ERP (columns payment_id, vendor_id, payee_name, account_scheme, account, bank_code, amount, currency, value_date). Safi checks every line against the verified registry." /></Stack>;
+  if (run.file.tooLarge) return <Stack space="space.200">{header}<SectionMessage appearance="error"><Text>{run.file.name} is larger than 1 MB. Split the run into smaller files.</Text></SectionMessage></Stack>;
+  const ch = run.check;
+  if (ch.parseErrors.length) {
+    return (
+      <Stack space="space.200">{header}
+        <SectionMessage appearance="error" title={`${run.file.name} has ${ch.parseErrors.length} problem${ch.parseErrors.length === 1 ? '' : 's'}`}>
+          <Stack space="space.050">{ch.parseErrors.slice(0, 10).map((e, i) => <Text key={i}>Line {e.line}, {e.column}: {e.message}</Text>)}</Stack>
+        </SectionMessage>
+        <Text>Fix the file in your ERP export and attach it again. Nothing can be approved until it parses.</Text>
+      </Stack>
+    );
+  }
+  const blocked = ch.lines.filter((l) => !l.ok);
+  const sorted = [...blocked, ...ch.lines.filter((l) => l.ok)];
+  const act = (fn, extra = {}) => call(fn, extra).then(() => { setDialog(null); reload(); });
+  const next = run.next;
+  return (
+    <Stack space="space.250">
+      {header}
+      <SectionMessage appearance={ch.ok ? 'success' : run.state === 'RELEASED' ? 'success' : 'error'}>
+        <Text>{run.state === 'RELEASED' ? next.waiting : ch.ok
+          ? `All ${ch.lines.length} lines match a verified account. ${run.state === 'APPROVED' ? 'Ready to release.' : 'Ready to approve.'}`
+          : `${blocked.length} of ${ch.lines.length} lines can't be paid${ch.runBlocks.length ? `, and ${ch.runBlocks.map((b) => BLOCK_TEXT[b.code] ?? b.code).join(', ').toLowerCase()}` : ''}. Nothing can be ${run.state === 'APPROVED' ? 'released' : 'approved'} until they are fixed.`}</Text>
+      </SectionMessage>
+      <Box xcss={card}>
+        <Stack space="space.100">
+          <Row name="File"><Text>{run.file.name}</Text></Row>
+          <Row name="Control totals"><Text weight="semibold">{Object.entries(ch.totals).map(([cur, amt]) => money(amt, cur)).join(' + ') || 'n/a'}</Text></Row>
+          <Row name="File hash"><Text size="small">{ch.fileHash.slice(0, 16)}...</Text></Row>
+          {run.approvedHash && <Row name="Approved hash"><Text size="small">{run.approvedHash.slice(0, 16)}... {run.approvedHash === ch.fileHash ? '(same file)' : '(different file)'}</Text></Row>}
+        </Stack>
+      </Box>
+      <DynamicTable
+        caption={`${ch.lines.length} payment lines`}
+        head={{ cells: [{ key: 'id', content: 'Payment' }, { key: 'payee', content: 'Payee' }, { key: 'acct', content: 'Account' }, { key: 'amt', content: 'Amount' }, { key: 'res', content: 'Result' }] }}
+        rows={sorted.map((l) => ({ key: l.payment_id, cells: [
+          { key: 'id', content: <Text>{l.payment_id}</Text> },
+          { key: 'payee', content: <Stack space="space.0"><Text>{l.payee_name}</Text><Text size="small" color="color.text.subtlest">{l.vendor_id}</Text></Stack> },
+          { key: 'acct', content: <Text>{l.scheme} {l.account_masked}</Text> },
+          { key: 'amt', content: <Text>{money(l.amount, l.currency)}</Text> },
+          { key: 'res', content: l.ok ? <Lozenge appearance="success">Matches</Lozenge> : <Stack space="space.050">{l.blocks.map((b) => <Lozenge key={b.code} appearance={b.code.startsWith('B7') ? 'inprogress' : 'removed'}>{BLOCK_TEXT[b.code] ?? b.code}</Lozenge>)}</Stack> }
+        ] }))}
+        rowsPerPage={10}
+      />
+      {next?.waiting && <Text color="color.text.subtle">{next.waiting}</Text>}
+      <Inline space="space.100" shouldWrap>
+        {next?.primary === 'APPROVE_RUN' && <Button appearance="primary" isDisabled={next.disabled} onClick={() => setDialog('approve')}>{next.label}</Button>}
+        {next?.primary === 'RELEASE_RUN' && <Button appearance="primary" isDisabled={next.disabled} onClick={() => setDialog('release')}>{next.label}</Button>}
+        {run.canConfirmFirstPayments && run.needsConfirm.map((id) => <Button key={id} onClick={() => setDialog(`confirm:${id}`)}>Confirm first payment {id}</Button>)}
+      </Inline>
+      <ModalTransition>
+        {dialog === 'approve' && <RunConfirm title="Approve this payment run" body={`I checked this file. ${ch.lines.length} lines, ${Object.entries(ch.totals).map(([c, a]) => money(a, c)).join(' + ')}.`} button="Approve" onClose={() => setDialog(null)} onSubmit={() => act('approveRun')} />}
+        {dialog === 'release' && <RunConfirm title="Release this payment run" body="I will upload exactly this file to the bank and match the control totals." button="Release" onClose={() => setDialog(null)} onSubmit={() => act('releaseRun')} />}
+        {dialog?.startsWith('confirm:') && <RunConfirm title={`Confirm first payment ${dialog.slice(8)}`} body="This is the first payment to a newly verified account. I confirmed it is expected." button="Confirm" needsReason onClose={() => setDialog(null)} onSubmit={(reason) => act('confirmFirstPayment', { paymentId: dialog.slice(8), reason })} />}
+      </ModalTransition>
+      <Stack space="space.100"><Heading size="xsmall">Activity</Heading><Timeline rows={run.timeline} /></Stack>
+    </Stack>
+  );
+};
+
 const App = () => {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -162,7 +265,9 @@ const App = () => {
     return (
       <Stack space="space.200">
         {error && <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>}
-        {data.run
+        {data.run?.isPaymentRun
+          ? <RunPanel run={data.run} reload={load} setError={setError} />
+          : data.run
           ? (<Stack space="space.100"><Heading size="small">Payment run activity</Heading><Timeline rows={data.run.timeline} /></Stack>)
           : (<EmptyState
               header="No Safi case on this work item"
