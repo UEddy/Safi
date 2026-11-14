@@ -1,286 +1,315 @@
 # Codegeist 2026: idea research and ranked shortlist
 
-Research date: 2026-11-14. Research only, no app code.
+Research dates: 2026-11-14 (first pass and verification pass). Research only, no app code.
 
-How this was researched: GitHub search (via `gh api search/repositories`, 134 public repos mentioning Codegeist 2026) and web search. From this workspace, WebFetch could not resolve devpost.com, developer.atlassian.com, community.developer.atlassian.com or www.atlassian.com, so every Atlassian fact below comes from search-engine snippets of those pages, not from reading the page myself. Facts marked VERIFY-PAGE should be opened in a browser before you rely on them. Anything marked UNVERIFIED has no primary source.
+**Build decision: Clearside Guard.** Excursion Desk was tested in section 8. It passes the kill criteria but scores lower, so it stays as the documented backup.
+
+How this was researched:
+- Pass 1: GitHub search (`gh api search/repositories`, 134 public repos mentioning Codegeist 2026) and web search snippets.
+- Pass 2 (verification): every Atlassian and Devpost page was downloaded with plain `curl` and read as text. The WebFetch tool still could not resolve these hosts, but the shell could after the network change. A claim is marked **VERIFIED** when the downloaded page itself says it. **VERIFY-PAGE** stays on the claims whose page I could not download (blocked, script-only, or paywalled); those are listed in section 10. **UNVERIFIED** means no primary source at all.
 
 ---
 
 ## 1. Corrections and additions to the brief
 
-| # | Brief said | What I found | Source |
+| # | Brief or pass 1 said | Verified finding | Source |
 |---|---|---|---|
-| C1 | rovo:skill is EAP; open question whether it blocks an install-link submission | **It very likely does.** The rovo:skill reference says apps that declare `rovo:skill` "can only be deployed to development environments". The shareable installation link in the developer console needs a production deployment (`forge deploy -e production`). An app with `rovo:skill` in its manifest therefore cannot produce a judge install link. This is an inference from two sources, so VERIFY-PAGE. Workaround: keep the skill as a plain `SKILL.md` in the repo for third-party agents, which Tickmark and Covenant already do, and use `action` modules (GA) for the "reusable rovo:action" part of the Best Agents bonus. | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-skill/ ; https://developer.atlassian.com/platform/forge/distribute-your-apps/ ; https://community.developer.atlassian.com/t/problem-in-do-installation-link-for-production-in-my-forge-app/98889 |
-| C2 | Best Marketplace bonus = published app | Being **submitted for listing** is enough: entrants give either the listing link or the Marketplace review ticket link. | https://codegeist2026.devpost.com/rules (search snippet, VERIFY-PAGE) |
-| C3 | Find out who pays for rovo:agent reasoning | **The customer.** The Forge pricing page says Rovo credits are drawn from the customer organization's pooled Rovo allowance, whatever built the agent (Atlassian, Studio, or a Marketplace Forge app). The developer pays only for the Forge compute, storage and logs of the actions the agent invokes. Rovo overage billing starts **Dec 3, 2026**, inside the build window, so a judge site with a small allowance could hit a cap (UNVERIFIED for demo sites). | https://developer.atlassian.com/platform/forge/forge-platform-pricing/ ; https://support.atlassian.com/rovo/docs/rovo-usage-limits/ ; https://viter.io/blog/rovo-credits |
-| C4 | Forge LLMs: no free quota, Haiku 4.5 $1 in / $5 out | Confirmed. Also Sonnet 4.5 $3 / $15 and Opus 4.6 $5 / $25 per 1M tokens, billed as Forge credits **to the app developer**. Billing started June 1, 2026 per the Preview announcement. So on judges' sites, **Forge LLM calls are billed to you, and Rovo agent reasoning is billed to the judge's site.** Design consequence: put the AI reasoning in `rovo:agent`, keep app-side code deterministic, and make Forge LLM optional. | https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/ ; https://community.developer.atlassian.com/t/now-in-preview-build-ai-powered-forge-apps-with-atlassian-hosted-llms/101045 |
-| C5 | Teamwork Graph API: Preview, read-only, asUser only | Mostly confirmed, but the docs disagree with each other: the scopes page says Preview, while the bridge page and API overview still say EAP. Scopes are now granular, `read:graph:<object>:<product>` (for example `read:graph:issue:jira`), and the old product-wide `read:graph:jira` / `read:graph:confluence` are being retired. A query that crosses an object type you lack scope for **silently drops** those items. Results are filtered by the user's permissions. `requestTeamworkGraph` is typed only on `asUser()` in @forge/api 8.3.0. A raw `asApp` call to `/graphql/twg` seems to work but is undocumented. A community write-up says no allowlisting was needed in October 2026, which partly answers the thread 103827 question (UNVERIFIED for judge sites). | https://developer.atlassian.com/platform/teamwork-graph/scopes/ ; https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/requestTeamworkGraph/ ; https://community.developer.atlassian.com/t/teamwork-graph-calling-the-api-asapp/103402 ; https://community.developer.atlassian.com/t/reading-the-teamwork-graph-api-from-a-forge-rovo-agent-the-failures-that-return-http-200-or-an-empty-list/103629 |
-| C6 | rovo:mcp is Preview | Confirmed Preview. At most one `rovo:mcp` module per app. Its tools are available to Rovo Studio custom agents. External MCP clients are **off by default**; an org or site admin turns them on per installation, and the endpoint is `https://mcp.atlassian.com/forge/<appId>`. Covenant (a 2026 entry) says its MCP endpoint works from an install-link install, which is evidence that rovo:mcp deploys to production (UNVERIFIED, a repo claim). | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/ ; https://community.developer.atlassian.com/t/rfc-134-forge-rovo-tools-and-mcp/100683 ; https://github.com/Dheeru-Reddy-ui/covenant |
-| C7 | Demo site commands | Confirmed: `forge site provision`, then `forge deploy`, then `forge install --demo-site` (or `-D`). Active for 90 days, one active demo site per developer, cannot be combined with `--site`. Includes enterprise editions of Jira, Confluence, JSM and Rovo. | https://developer.atlassian.com/platform/forge/provision-a-demo-development-site/ ; https://developer.atlassian.com/platform/forge/cli-reference/site-provision/ ; https://community.developer.atlassian.com/t/rovo-chat-agents-not-available-on-free-developer-site-for-codegeist-2026/103526 |
-| C8 | "Agents assignable to Jira work items" | Jira lets you assign work items to Rovo agents and third-party agents from the assignee field (announced April 27, 2026). An agent needs its **Work item surface** turned on in Studio, which the Rovo docs call beta. A Forge remote agent receives `invocationType: ISSUE_ASSIGNMENT` with the work item id, key, summary and description. Whether a plain Forge `rovo:agent` shows in the assignee picker on a judge's site is **UNVERIFIED**. Plan an issue-panel button as the fallback. | https://jira.launchnotes.io/announcements/put-ai-teammates-to-work-right-inside-jira ; https://support.atlassian.com/rovo/docs/collaborate-with-your-rovo-agent-on-work-items/ ; https://developer.atlassian.com/platform/forge/remote-agents-in-jira/ |
-| C9 | Prize structure | Consistent with the $120K total: 3 categories x ($15k + $8k + $5k) = $84k, plus 24 bonuses x $1.5k = $36k. Each category has exactly 3 podium slots. | https://luma.com/6t1ji0in ; https://codegeist2026.devpost.com/rules (snippet) |
-| C10 | Deadline Dec 22, 12:00 PM PT = 21:00 Lagos | Correct. PST is UTC-8 in December and WAT is UTC+1, so 20:00 UTC. A third-party tracker gives the same instant as "Dec 23, 01:30 IST". | https://github.com/JannetEkka/DSProjects/issues/86 |
-| C11 | 2025 winners (Secure Notes, Frank., FleetOps; 5 of 9 also won Best Rovo) | **Not re-verified.** The atlassian.com blog was unreachable from here; the search results only confirm the page exists. 2025 bonuses were $2k each (Runs on Atlassian, Best Rovo, Forge agents/actions), so "Best Rovo" then maps roughly to "Best Agents" now. | https://www.atlassian.com/blog/developer/meet-the-winners-of-codegeist-2025-atlassian-williams-racing-edition ; https://www.atlassian.com/blog/developer/codegeist-2025-kickoff |
-| C12 | No Marketplace equivalent for Clearside Guard found | Still no **Marketplace** equivalent found, but there is now a **2026 entry in the same lane**: `gifate/payment-guard`, "a Forge app for JSM that stops duplicate invoice payments and holds vendor bank-account changes until they are verified". It was created 2026-11-14 and is a README-only stub today. Related: `Mattbusel/counterparty-for-jira` (third-party due diligence). | https://github.com/gifate/payment-guard ; https://github.com/Mattbusel/counterparty-for-jira |
-| C13 | Runs on Atlassian | The badge is applied automatically, with no application. Apps using customer-managed egress or remotes are not eligible. `forge eligibility` checks it. It is no longer a bonus this year, but it is a good security story. | https://developer.atlassian.com/platform/forge/runs-on-atlassian/ ; https://developer.atlassian.com/platform/forge/customer-managed-egress-and-remotes/ |
+| C1 | Pass 1: `rovo:skill` is EAP, dev environments only, so it blocks an install-link submission | **Wrong, now corrected.** The module page (last updated Oct 29, 2026) says "Rovo Skill is now in Preview" and "During Preview, you can deploy apps that use rovo:skill to development, staging, and production environments." So `rovo:skill` **can** ship in the judge build. Limits: an agent only sees skills listed in its `skills` property, and "Explicit invocation by name isn't supported during Preview". VERIFIED. | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-skill/ |
+| C2 | Install link: dev or production? (open question 1) | **Production only.** The "Start sharing your app" steps begin with "Using the Forge CLI, deploy your app to the production environment." Judges are outside your org, so pick the distribution status "Sharing" (anyone with the link), not "Sharing within organization". Only site admins can install from the link. VERIFIED (page last updated Oct 30, 2026). | https://developer.atlassian.com/platform/forge/distribute-your-apps/ |
+| C3 | Best Marketplace bonus needs a listing | Rules: "published to the Marketplace or submitted for listing. Provide either the link to the listing or link to the Marketplace review ticket." VERIFIED. **New conflict:** the distribution page says apps "submitted for listing on Marketplace can't be shared via installation link"; you have to copy the code into a new, unlicensed app and share that one. So a Marketplace-bonus entry needs **two app IDs**: the submitted one, plus an unlicensed copy for the judges' install link. VERIFIED. | https://codegeist2026.devpost.com/rules ; https://developer.atlassian.com/platform/forge/distribute-your-apps/ |
+| C4 | Who pays for rovo:agent reasoning | **The customer** (the judge's site). Forge pricing page: "Rovo credits (the cost of the AI interaction itself) are paid by the customer's organization from their pooled Rovo allowance." Action compute "is billed to you". VERIFIED. Rovo extra-usage billing starts **December 3, 2026**, and extra usage is on by default. VERIFIED. | https://developer.atlassian.com/platform/forge/forge-platform-pricing/ ; https://support.atlassian.com/rovo/docs/rovo-usage-limits/ |
+| C5 | Forge LLMs: no free quota, Haiku 4.5 $1 / $5 | VERIFIED: "No free usage allowance", "Forge LLMs usage is charged to the developer of the Forge app". Opus 4.6 $5 / $25, Sonnet 4.5 $3 / $15, Haiku 4.5 $1 / $5 per 1M tokens. "Billing starts June 1, 2026" (Atlassian Preview announcement). Adam Moore confirms Forge LLM works on judge sites. So during judging, Forge LLM calls are billed to you and Rovo reasoning to the judge's site. | https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/ ; https://community.developer.atlassian.com/t/now-in-preview-build-ai-powered-forge-apps-with-atlassian-hosted-llms/101045 ; https://community.developer.atlassian.com/t/103823 |
+| C6 | Judging environment (thread 103823) | VERIFIED, quoted: "Yes judges will be using the same demo sites which include Rovo. Forge LLM will work as well. The installation link is site agnostic. Judges will use that to install into their own test sites" (Adam Moore, 2026-11-11). | https://community.developer.atlassian.com/t/103823 |
+| C7 | Teamwork Graph status and scopes | Corrected. Pass 1 said some pages still said EAP; the scopes page, the `requestTeamworkGraph` bridge page (updated Nov 10, 2026), the API overview and "Call the TWG API" page **all say Preview** now. Scopes follow `read:graph:<object>:<product>` and are read-only. **Correction:** a missing scope does not drop just some items: "A missing scope anywhere in the traversal empties the whole result", and the call still succeeds with empty data. Backend calls use `api.asUser()`. VERIFIED. Community (not staff): installing an app with 8 graph scopes needed an org admin; no allowlisting was needed in October 2026; a scope change is a major version. | https://developer.atlassian.com/platform/teamwork-graph/scopes/ ; https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/requestTeamworkGraph/ ; https://community.developer.atlassian.com/t/103629 ; https://community.developer.atlassian.com/t/103402 |
+| C8 | TWG on non-EAP sites (thread 103827) and Preview modules and bonus eligibility (thread 103763) | **Both threads have no reply yet** (checked 2026-11-14). The questions are still open. | https://community.developer.atlassian.com/t/103827 ; https://community.developer.atlassian.com/t/103763 |
+| C9 | rovo:mcp | VERIFIED: Preview, "suitable for early adopters in production environments", at most one `rovo:mcp` module per app, at most 50 actions as tools, available to Rovo Studio custom agents. Third-party MCP clients are Preview and "disabled by default"; a site or org admin must enable them. | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/ |
+| C10 | Demo site commands | VERIFIED, one fix: the short flag is **`forge install -d`** (lower case), not `-D`. One active demo site per developer, active for 90 days, includes "enterprise editions of Jira, Confluence, Jira Service Management, and Rovo". | https://developer.atlassian.com/platform/forge/provision-a-demo-development-site/ ; https://developer.atlassian.com/platform/forge/cli-reference/site-provision/ |
+| C11 | Agents assignable to work items | VERIFIED: "agents in Jira, now in open beta" (April 27, 2026) lets you assign work items to Rovo agents from the assignee dropdown, @mention them, and add them to transitions. To make an agent available: Studio > Agents > Surfaces > toggle **Work items** on ("This experience is currently in beta"). Remote agents receive `invocationType` `ISSUE_ASSIGNMENT`. Whether a judge has to flip that toggle for a Forge agent is still UNVERIFIED. | https://jira.launchnotes.io/announcements/put-ai-teammates-to-work-right-inside-jira ; https://support.atlassian.com/rovo/docs/collaborate-with-your-rovo-agent-on-work-items/ ; https://developer.atlassian.com/platform/forge/remote-agents-in-jira/ |
+| C12 | `jira:workflowValidator` is GA | **Wrong: it is Preview** ("Jira workflow validator (Preview)"). It works on **company-managed** projects, and JSM transitions get a `customerRequest` context. Lambda-function validators can run app code, but their create and edit screens only work in the new workflow editor. Preview is allowed in production. A judge (or the app's setup page) must add the validator to the workflow. VERIFIED. | https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-workflow-validator/ |
+| C13 | 2025 winners | VERIFIED on the Atlassian blog (Feb 9, 2026). 1st places: Secure Notes for Jira, Frank., FleetOps. **5 of the 9 podium apps also won Best Rovo**: AI Backlog for Jira, FleetOps, Frank., Sidekick4All, YardMaster. Relevant to Clearside: **Compliant Workflows for Jira** took 3rd in Specialized, and **Immutable Ledger for Jira: Verifiable Audit** won a Runs on Atlassian bonus. 2025 bonuses were $2,000 each (VERIFIED on the kickoff post). | https://www.atlassian.com/blog/developer/meet-the-winners-of-codegeist-2025-atlassian-williams-racing-edition ; https://www.atlassian.com/blog/developer/codegeist-2025-kickoff |
+| C14 | Nov 17 Build Session co-hosted by Adam Moore and Danny Thompson | The Luma page names **only Danny Thompson** (Senior Developer Advocate), Tue Nov 17, 12:00 to 12:45 PM ET, on Zoom. Adam Moore is not listed there. VERIFIED. Also confirms "$120K in prizes, including 24 bonus prizes of $1,500". | https://luma.com/6t1ji0in |
+| C15 | Rules details | VERIFIED from the rules page: the deadline and dates match the brief. Existing projects must have been "updated or rebuilt in the Forge platform after the start of the Hackathon Submission Period" (Oct 27, 2026, 9:00 am PT) and must have a Forge manifest and at least one Forge module. **Tie-break:** ties are broken on the first criterion listed, **Technological Implementation**, then the next. The project "must function as depicted in the video". The Best Agents wording names `rovo:agent`, `rovo:agentConnector`, "or apps with reusable rovo:skill and rovo:action modules". The MCP bonus "can also be combined with open-source skill.md files". The rules repeat the 1 grand + 1 bonus limit. | https://codegeist2026.devpost.com/rules |
+| C16 | Quality Events for Jira has 0 installs | The Marketplace listing shows **17 installs**, no reviews, Runs on Atlassian. VERIFIED. | https://marketplace.atlassian.com/apps/3669831043/quality-events-for-jira |
+| C17 | Payment Guard | Rechecked 2026-11-14: still a README plus `privacy.md` (no `manifest.yml`, repo size 2 KB). Same one-line scope. | https://github.com/gifate/payment-guard |
+| C18 | Runs on Atlassian | VERIFIED: "The Runs on Atlassian badge is automatically applied to eligible apps on the Atlassian Marketplace". Apps using customer-managed egress or remotes "are not eligible". | https://developer.atlassian.com/platform/forge/runs-on-atlassian/ ; https://developer.atlassian.com/platform/forge/customer-managed-egress-and-remotes/ |
+| C19 | BEC loss figure | VERIFIED via two secondary pages quoting the IC3 2024 report: 21,442 BEC complaints and $2.77B (Abnormal) or "close to $2.8 billion" (Nacha) in 2024. The IC3 PDF itself was not opened (VERIFY-PAGE). | https://www.nacha.org/news/fbis-ic3-finds-almost-85-billion-lost-business-email-compromise-last-three-years ; https://abnormal.ai/blog/2024-fbi-ic3-report |
 
-The judge signals (Danny Thompson on deterministic gates, Sherif Mansour on attribution) stay UNVERIFIED. I found nothing new on them.
+The judge signals (Danny Thompson on deterministic gates, Sherif Mansour on attribution) stay UNVERIFIED.
 
 ---
 
 ## 2. Platform feasibility
 
-"Install link" means the app is deployed to production and installed by a judge from the console Distribution link.
+"Install link" means the app is deployed to production with distribution status "Sharing" and installed by a judge who is a site admin (C2).
 
 | Module / API | Status | Works via install link on judge sites | Cost and who pays | Source |
 |---|---|---|---|---|
-| `jira:issuePanel`, `jira:projectPage`, `jira:adminPage`, `jiraServiceManagement:*` UI modules (UI Kit) | GA | Yes | Forge compute, developer, within the free allowance | https://developer.atlassian.com/platform/forge/forge-platform-pricing/ |
-| `jira:workflowValidator` / `jira:workflowCondition` (the hard gate) | GA | Yes (UNVERIFIED for JSM team-managed projects) | Forge compute, developer | https://developer.atlassian.com/platform/forge/manifest-reference/modules/ (index, VERIFY-PAGE) |
-| `trigger` (Jira events), `scheduledTrigger` | GA | Yes | Forge compute, developer | same |
-| Forge SQL / KVS storage | GA (SQL Preview editions may skew `forge eligibility`) | Yes | Storage, developer | https://developer.atlassian.com/platform/forge/runs-on-atlassian/ |
-| `rovo:agent` | GA | Yes, on sites with Rovo; Adam Moore says judge sites have it (thread 103823, not re-read here) | **Rovo credits: customer (judge site)**; action compute: developer | https://developer.atlassian.com/platform/forge/forge-platform-pricing/ |
-| `action` (Rovo actions) | GA | Yes | Forge compute, developer | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/ |
-| `rovo:agentConnector` / remote agents | Available (status not confirmed) | Unknown; needs a remote, which breaks Runs on Atlassian | Your own hosting plus Rovo credits | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent-connector/ |
-| `rovo:skill` | **EAP, development environments only** | **No** (see C1) | n/a | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-skill/ |
-| `rovo:mcp` | Preview | Likely yes (Covenant claim); external clients need admin opt-in | Forge compute, developer; the calling agent's model is on the client | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/ |
-| Teamwork Graph API read (`requestTeamworkGraph`, asUser) | Preview (docs also say EAP) | Unknown; allowlisting apparently not needed (community, Oct 2026) | Free API, developer compute | https://developer.atlassian.com/platform/teamwork-graph/scopes/ |
-| Teamwork Graph connector (write) | Unknown status | Unknown | Developer compute | https://community.developer.atlassian.com/t/external-ai-access-and-teamwork-graph-integration-for-forge-apps/102929 |
-| Forge LLMs | Preview | Likely yes (Covenant's README uses it in production with `claude-haiku-4-5-20251001`, UNVERIFIED) | **Developer, no free quota**, Haiku 4.5 $1/$5 per 1M tokens | https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/ |
-| Agent assignee on a work item | Jira feature GA; Studio "Work item surface" beta | Unknown for Forge agents | Rovo credits, customer | https://support.atlassian.com/rovo/docs/collaborate-with-your-rovo-agent-on-work-items/ |
-| Install link from a dev environment | n/a | **No**, production only | n/a | https://developer.atlassian.com/platform/forge/distribute-your-apps/ |
+| UI Kit modules (`jira:issuePanel`, `jira:projectPage`, `jira:adminPage`, JSM modules) | GA (UNVERIFIED per module) | Yes | Forge compute, developer, inside the free allowance | https://developer.atlassian.com/platform/forge/forge-platform-pricing/ |
+| `jira:workflowValidator` (the hard gate) | **Preview**, company-managed projects, JSM `customerRequest` context | Yes, but someone has to add it to the workflow | Forge compute, developer | https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-workflow-validator/ |
+| `trigger`, `scheduledTrigger` | GA (UNVERIFIED) | Yes | Forge compute, developer | pricing page above |
+| Forge SQL / KVS | KVS GA; SQL (UNVERIFIED) | Yes | Storage, developer | pricing page above |
+| `rovo:agent` | Available (status label not checked) | Yes; Rovo is on judge sites (C6) | **Rovo credits: judge's site**; action compute: developer | https://developer.atlassian.com/platform/forge/forge-platform-pricing/ ; https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/ |
+| `action` | Available | Yes | Forge compute, developer | same |
+| `rovo:skill` | **Preview**, deployable to production | **Yes** (C1) | No extra cost | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-skill/ |
+| `rovo:mcp` | Preview, production allowed | Yes; external clients need admin opt-in | Forge compute, developer | https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/ |
+| `rovo:agentConnector` (remote agent) | Not checked | Needs a remote, so it loses Runs on Atlassian | Your hosting | https://developer.atlassian.com/platform/forge/remote-agents-in-jira/ |
+| TWG API read (`asUser`) | Preview | Probably yes; an org admin may be needed for many scopes (community) | Developer compute | https://developer.atlassian.com/platform/teamwork-graph/scopes/ ; https://community.developer.atlassian.com/t/103629 |
+| TWG connector (`graph:connector`) | Not checked | An admin must configure it with a Connect button | Developer compute | https://developer.atlassian.com/platform/forge/manifest-reference/modules/teamwork-graph-connector/ |
+| Forge LLMs | Preview, production allowed | Yes (C6) | **Developer, no free quota** | https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/ |
+| Agent as work-item assignee | Jira agents open beta; Studio "Work items" surface beta | Unknown whether the judge must toggle it | Rovo credits, judge's site | C11 |
 
-Design rule from this table: core loop = UI Kit + workflow validator + storage + `rovo:agent` + `action` (+ `rovo:mcp`). Forge LLM is used only where the agent cannot do the job, and capped. No `rovo:skill` in the production manifest. No egress.
+Design rule: the core loop is UI Kit + workflow validator + storage + `rovo:agent` + `action` + `rovo:skill`, with an optional `rovo:mcp`. Forge LLM is optional and capped. No egress.
 
 ---
 
 ## 3. Category crowding map (2026 public repos)
 
-Source: 134 GitHub repos found via `search/repositories` for "codegeist 2026" on 2026-11-14. I grouped them by their descriptions; the categories are my guess, not what the authors declared. Devpost submissions are hidden until the deadline, so this only covers people who build in public.
+Unchanged from pass 1. Source: 134 GitHub repos from `search/repositories` "codegeist 2026" on 2026-11-14, grouped by description (my grouping).
 
 | Lane | Count (approx.) | Entries | Crowding |
 |---|---|---|---|
-| Software: decision memory / decision drift | ~20 | Precedent (7 different repos: Wayo2003, demonjd2026-afk, lutimize, mvirgiawancr, qybaihe, vanichitkara, zouhirmahjoubi), Accord, ANTICIPATE, Decision Recall, Decision Memory, Decision Keeper, Decided, decision-catch, decision-drift-guard, KATIE/ERIE, Premise, Loadbearing, DecisionGuard, DecisionLog, Empty Chair, Decision Drift Sentinel | Saturated |
-| Software: release readiness / merge gates | ~14 | ShipCheck, Ship Check, ShipScope, ShipSignal, ShipSure, Release Gate, Rayon d'impact, Blast Radius, Tripwire, ChronosMCP, Merge Policy Gate, Merge Gate Explainer, Merge avec contexte, ReadyGate, SpecGuard, Preuve a l'appui, Context Pack | Saturated |
-| Software: incidents / postmortems | ~11 | Change Suspects, Incident Time Machine, Incident Context Copilot, Hindsight, Scar Tissue, Postmortem Pilot, ForgeGraph Sentinel, Deja-vu CI, Upstream Status, Problemes caches, Triage Lens, Retrace | Saturated |
-| Software: AI agent governance / safety | ~10 | Warden, agent-change-gate, ticket-conductor-safety, Permis, MCP Sentinel, Banc, Chantiers en collision, Delegable ou pas, RepoGuard, Package Reality Check, SecretSentry, Placard du wiki, Tickets pieges | Crowded |
-| Software/Business: handovers and context | ~9 | Relay (x2), Handover, Handoff Brief, HandoffIQ, Understudy, Porchlight, ContextShip, ContextForge, ContextFlow, MeetBrief, Standup Compass, Unjam, Cold Read, DriftCheck | Crowded |
-| Software: regulated traceability | ~7 | TraceGuard, Trace, Tracewell (x2), Change Radius, Heliotrope, Redline, Interlock, Config Doctor | Crowded |
-| **Business: finance, controls, contracts** | ~14 | **Payment Guard** (vendor bank changes + duplicate invoices), Claim Buddy (expenses), Close Context (month-end close), Tickmark (SOX evidence), Covenant (contract obligations), Notice Window (contract notice days), ScopeGuard (SOW scope creep), ControlProof (ISO/SOC2/NDPA), Counterparty (due diligence), ClauseClock (SLA credits), Reconcile (spreadsheet compare), Promise Keeper, Promise Ledger, RippleGuard, Tether, L'addition | **Filling fast; finance is the hot sub-lane** |
-| Business: people / team | ~4 | Team Ladder, Fair Hygiene, Sprint Autopsy, Vigie | Moderate |
-| Specialized: health, labs, quality | ~7 | Lab QC (Westgard), Docarion clinical triage, imaging incident triage, Recurrence Radar (CAPA), Benchcheck, Heliotrope, Golden Set | Moderate |
-| Specialized: legal / regulatory clocks | ~4 | Plazos (court deadlines), 72 Hours (breach notification), DORA Incident Desk, InfoPath Afterlife | Moderate |
-| Specialized: logistics, fleet, facilities | ~5 | Haulboard, LogiMind, Shipment Schedule Change Review, Precedent for buildings, Gammes (runbooks) | Moderate |
-| Specialized: lending, cold chain, payments disputes | **0 found** | none | **Open** |
+| Software: decision memory / drift | ~20 | Precedent (7 repos), Accord, ANTICIPATE, Decision Recall, Decision Memory, Decision Keeper, Decided, decision-catch, decision-drift-guard, KATIE/ERIE, Premise, Loadbearing, DecisionGuard, DecisionLog, Empty Chair | Saturated |
+| Software: release readiness / merge gates | ~14 | ShipCheck, Ship Check, ShipScope, ShipSignal, ShipSure, Release Gate, Rayon d'impact, Blast Radius, Tripwire, ChronosMCP, Merge Policy Gate, Merge Gate Explainer, ReadyGate, SpecGuard, Context Pack | Saturated |
+| Software: incidents / postmortems | ~11 | Change Suspects, Incident Time Machine, Incident Context Copilot, Hindsight, Scar Tissue, Postmortem Pilot, ForgeGraph Sentinel, Deja-vu CI, Upstream Status, Triage Lens, Retrace | Saturated |
+| Software: agent governance | ~10 | Warden, agent-change-gate, ticket-conductor-safety, Permis, MCP Sentinel, Banc, Chantiers en collision, RepoGuard, SecretSentry, Placard du wiki | Crowded |
+| Handovers and context | ~9 | Relay (x2), Handover, Handoff Brief, HandoffIQ, Understudy, Porchlight, ContextShip, MeetBrief | Crowded |
+| Regulated traceability | ~7 | TraceGuard, Trace, Tracewell (x2), Change Radius, Heliotrope, Redline | Crowded |
+| **Business: finance, controls, contracts** | ~14 | **Payment Guard**, Claim Buddy, Close Context, Tickmark, Covenant, Notice Window, ScopeGuard, ControlProof, Counterparty, ClauseClock, Reconcile, Promise Keeper, Promise Ledger, RippleGuard | Filling fast |
+| Specialized: health, labs, quality | ~7 | Lab QC, Docarion, imaging incident triage, Recurrence Radar, Benchcheck, Heliotrope, Golden Set | Moderate |
+| Specialized: legal / regulatory clocks | ~4 | Plazos, 72 Hours, DORA Incident Desk, InfoPath Afterlife | Moderate |
+| Specialized: logistics / fleet | ~5 | Haulboard, LogiMind, Shipment Schedule Change Review, Precedent (buildings), Gammes | Moderate |
+| Specialized: lending, cold chain, card disputes | 0 found | none | Open |
 
-Takeaways: Software Teams is the worst place to be. Business finance is attractive but now has 14 public entries, one of them in Clearside's exact lane. Specialized Industries has the most open sub-lanes, and the 2025 Specialized winner (FleetOps) was a concrete operational workflow (C11).
-
-Repo sources: https://github.com/gifate/payment-guard , https://github.com/Apihpih96/claim-buddy , https://github.com/Cubiczan/close-context , https://github.com/HyunsikParker/tickmark , https://github.com/Dheeru-Reddy-ui/covenant , https://github.com/G-ojies/lab-qc , https://github.com/Sarcastic-Soul/recurrence-radar , https://github.com/yuan05-afk/72hours , https://github.com/CVasilopoulos/dora-incident-desk , https://github.com/LeziaR/haulboard . Full list: `gh api -X GET search/repositories -f q='codegeist 2026'`.
+Repo sources: https://github.com/gifate/payment-guard , https://github.com/Apihpih96/claim-buddy , https://github.com/Cubiczan/close-context , https://github.com/HyunsikParker/tickmark , https://github.com/Dheeru-Reddy-ui/covenant , https://github.com/G-ojies/lab-qc , https://github.com/Sarcastic-Soul/recurrence-radar , https://github.com/yuan05-afk/72hours , https://github.com/LeziaR/haulboard .
 
 ---
 
-## 4. Ideas
+## 4. Ideas (scored)
 
-Scoring scale: 1 to 5 per judging criterion (each 20%). "Gate" = deterministic verification gate theme; "Attribution" = who (agent or human) changed what, with history.
+LLM cost assumption for every idea: Rovo reasoning is billed to the judge's site (C4). If you add app-side Forge LLM calls, a worst case of Haiku 4.5 with about 3k in and 0.5k out per call is about $0.0055 per call. 50 installs x 20 calls is about $5.50. These are my estimates.
 
-LLM cost assumptions for every idea: Rovo agent reasoning is billed to the judge's site (C3). The Forge LLM figures are worst case if you add app-side calls with Haiku 4.5 at roughly 3k input + 0.5k output tokens per call = about $0.0055 per call. 50 judge installs x 20 calls = 1,000 calls = about **$5.50**. These are my estimates, not measured.
+| Idea | Category / bonus | Tech | Design | Impact | Innovation | Presentation | Total /25 | Gate | Attribution |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 Clearside Guard | Business / Best Agents | 4 | 5 | 5 | 3 | 5 | **22** | 5 | 5 |
+| 2 Excursion Desk (re-scored in section 8) | Specialized / Best Agents | 4 | 3 | 3 | 4 | 3 | **17** | 5 | 5 |
+| 3 Onya (covenants) | Specialized / Best Agents | 4 | 3 | 3 | 4 | 3 | 17 | 4 | 4 |
+| 4 Chargeback Desk | Business / Best Agents | 3 | 4 | 4 | 3 | 3 | 17 | 4 | 4 |
+| 5 Authority Matrix (delegation of authority) | Business / Best Agents | 3 | 4 | 4 | 2 | 3 | 16 | 5 | 4 |
+| 6 Nivaria battlecards | Business | 3 | 3 | 3 | 2 | 3 | 14 | 2 | 3 |
 
-### Idea 1. Clearside Guard: payment-detail change control (your idea, expanded)
-
-- **Target user:** AP / vendor-master specialist at a 50 to 1,000 person company that runs finance requests in JSM. Second user: the controller who approves.
-- **Category:** Business Teams. **Primary bonus:** Best Agents (rovo:agent + reusable actions). Fallback bonus: Best Marketplace (only needs a review ticket, C2).
-- **The job, end to end:** request arrives (vendor bank change, new vendor, or **employee payroll account change**, the same fraud pattern) -> vendor goes on payment hold -> callback to the number **already on file** -> verifier records the result with evidence -> second human approves -> hold lifts -> 30-day watch on the first payment to the new account -> audit export.
-- **Why it matters:** BEC losses were $2.77B in 2024 (21,442 complaints) per FBI IC3 as reported by secondary sources, and the standard advice is callback verification on a known number. https://www.nacha.org/news/fbis-ic3-finds-almost-85-billion-lost-business-email-compromise-last-three-years ; https://abnormal.ai/blog/2024-fbi-ic3-report (primary IC3 PDF not opened, VERIFY-PAGE). The callback is an existing habit, so this is not a new behavior.
-- **Core-loop modules:** JSM request type + `jira:issuePanel` / JSM agent view panel; `jira:workflowValidator` that blocks "Approved for payment" while a hold exists (the hard gate); Forge SQL for the vendor-master snapshot and an append-only audit log; `rovo:agent` "Clearside Analyst" with actions `get-change-request`, `compare-to-vendor-on-file`, `draft-verification-packet`, `list-holds`. **No approve action exists**, so the agent cannot approve even if prompted. Optional `rovo:mcp` exposing the read actions. Optional TWG read (asUser) to show who else touched the vendor recently.
-- **Deterministic checks (no AI):** IBAN mod-97 and NUBAN check digit; does the request's sender domain match the domain on file (edit distance, look-alike characters); callback number = on-file number (never one from the request); separation of duties requester != verifier != approver, enforced by accountId in the validator; cooling-off timer.
-- **No-Rovo fallback:** the panel runs the same deterministic checks and renders the packet from a template. Only the free-text risk narrative is missing.
-- **LLM cost:** $0 developer side if all AI is in rovo:agent. Optional Forge LLM extraction from PDF letters: about $5.50 for judging.
-- **Closest competitors:** Marketplace: none found for bank-change verification (search above); native JSM approvals and generic approval apps cover dual approval but not callback-to-file or holds. Outside Atlassian: Eftsure and Trustpair (https://www.eftsure.com/blog/industry-news/$2.7b-lost-to-email-fraud-fbi-urges-cfos-to-secure-ap/). 2026: **Payment Guard** (same lane, stub today), Counterparty (due diligence, different job), Claim Buddy (expenses).
-- **Why you over Payment Guard:** callback-to-file evidence capture, enforced SoD in a workflow validator, agent cannot approve by construction, payroll diversion covered, and a published eval. If Payment Guard ships a strong product, this lane splits judges' attention. That is the main risk.
-- **Gate fit 5/5, Attribution fit 5/5:** each hold, callback and approval is an audit row with actor accountId, actor type (human / Rovo action / trigger) and an evidence hash, mirrored as a Jira comment.
-
-| Criterion | Score | Reason |
-|---|---|---|
-| Technological Implementation | 4 | Validator gate + SQL audit + agent actions is solid; nothing exotic |
-| Design (complete product) | 5 | One job, full lifecycle, buildable in 5 weeks |
-| Potential Impact | 5 | Direct money loss prevented, every company with AP |
-| Innovation | 3 | The control is old; doing it inside JSM with an agent that cannot approve is the new part. Payment Guard lowers the score |
-| Presentation | 5 | A fraud attempt being stopped on screen makes an easy story |
-
-### Idea 2. Excursion Desk: cold-chain temperature excursions (new)
-
-- **Target user:** QA officer at a pharma or vaccine distributor (GDP-regulated), receiving temperature logger alarms.
-- **Category:** Specialized Industries. **Primary bonus:** Best Agents.
-- **The job:** excursion reported in JSM with the logger CSV attached -> lot quarantined -> deterministic calculation of time out of range against the product's **stability budget** from a Confluence table -> agent drafts the deviation report and recommended disposition -> Qualified Person signs disposition (release / reject / test) -> lot unquarantined only after signature -> CAPA work item when the same lane or carrier repeats.
-- **Why it matters:** EU GDP and WHO TRS 961 Annex 9 require deviation logging, risk assessment, investigation and CAPA (as summarized by https://eupry.com/solutions/temperature-excursions/ , VERIFY-PAGE against primary texts). Vaccine cold chain is relevant locally (UNVERIFIED, no source gathered).
-- **Core-loop modules:** JSM request + issue panel, attachment read (CSV), Confluence page read (stability table), workflow validator (no release without QP signature), Forge SQL audit, rovo:agent + actions, scheduled trigger for repeat detection.
-- **No-Rovo fallback:** deterministic budget math and a templated report.
-- **LLM cost:** $0 with rovo:agent; the CSV math is code.
-- **Competitors:** Marketplace: Quality Events for Jira (CAPA, deviations, GMP) https://marketplace.atlassian.com/apps/3669831043/quality-events-for-jira , Clearlane CAPA (medical devices) https://marketplace.atlassian.com/vendors/96270503/clearlane-apps . Neither does excursion budgets. 2026: Lab QC, Recurrence Radar (CAPA), Benchcheck. None found in cold chain.
-- **Gate 5, Attribution 5.** The quarantine is a hard gate and the QP signature is recorded with its actor.
-
-| Criterion | Score | Reason |
-|---|---|---|
-| Technological Implementation | 4 | CSV parsing + Confluence table + validator |
-| Design | 4 | Full lifecycle, but you must learn GDP vocabulary well enough to look credible |
-| Potential Impact | 4 | Real compliance and product-loss cost; a narrower audience than AP |
-| Innovation | 5 | Open lane in both Marketplace and 2026 entries |
-| Presentation | 4 | A temperature chart crossing a line looks good; harder to explain in 5 minutes |
-
-Weak point: proving that distributors run quality events in Jira. Quality Events for Jira and Clearlane CAPA existing on the Marketplace is partial evidence of demand.
-
-### Idea 3. Onya for lenders: covenant monitoring (your idea)
-
-- **Target user:** portfolio manager or credit analyst at a private-credit fund or bank.
-- **Category:** Specialized Industries. **Primary bonus:** Best Agents.
-- **Job:** credit agreement in Confluence -> each covenant becomes a Jira item with a formula -> quarterly financials attached -> deterministic headroom calculation -> breach opens a waiver / cure-period workflow -> compliance certificate ticket can be assigned to the agent to draft.
-- **Modules:** Confluence read, Jira items, attachment parse (xlsx/CSV), validator, rovo:agent; agent assignee if C8 works.
-- **No-Rovo fallback:** calculation and templates work; only drafting is missing.
-- **LLM cost:** extracting covenant definitions from a credit agreement is long-context. With Forge LLM, roughly 30k tokens in per agreement = about $0.03 to $0.05 each; still small. Or let the user enter definitions in a form ($0).
-- **Competitors:** Marketplace: none found for financial covenants (search: https://marketplace.atlassian.com/apps/1236504/appvibe-contract-management is generic contract management). 2026: Covenant (contract obligations, legal dates, not financial ratios), Notice Window. Outside Atlassian: loan servicing platforms (not researched).
-- **Gate 4, Attribution 4.**
-
-| Criterion | Score | Reason |
-|---|---|---|
-| Technological Implementation | 4 | Formula engine + extraction |
-| Design | 3 | The covenant-definition step is hard to make clean |
-| Potential Impact | 3 | Lenders rarely work in Jira (your noted weak point; no evidence found either way) |
-| Innovation | 4 | Open lane |
-| Presentation | 3 | Ratios need explaining to a general judge |
-
-### Idea 4. Chargeback Desk: card dispute deadlines for fintech support (new)
-
-- **Target user:** disputes analyst at a fintech or merchant whose support runs in JSM.
-- **Category:** Business Teams or Specialized. **Bonus:** Best Agents.
-- **Job:** dispute ticket -> reason code sets a deterministic response deadline and an evidence checklist -> agent assembles the representment pack from linked tickets and attachments -> submission blocked until the checklist is complete -> outcome logged; loss rate per reason code.
-- **Modules:** JSM, issue panel, validator, SLA-like clock (scheduled trigger), SQL, rovo:agent.
-- **No-Rovo fallback:** checklist and clocks work without AI.
-- **LLM cost:** $0 with rovo:agent.
-- **Competitors:** none found in 2026 repos ("chargeback", "dispute" searches empty). Same shape as 72 Hours and Plazos (deadline clocks). Card-scheme rule tables are partly proprietary (UNVERIFIED), which is a content risk.
-- **Gate 4, Attribution 4.**
-
-| Criterion | Score | Reason |
-|---|---|---|
-| Technological Implementation | 3 | Mostly clocks and checklists |
-| Design | 4 | Clear lifecycle |
-| Potential Impact | 4 | Direct revenue recovery |
-| Innovation | 3 | Deadline-clock pattern already used by others |
-| Presentation | 3 | Domain jargon |
-
-### Idea 5. Authority Matrix: delegation-of-authority gate for JSM requests (new)
-
-- **Target user:** finance ops / procurement admin who routes spend, refunds and credit notes.
-- **Category:** Business Teams. **Bonus:** Best Agents or Marketplace.
-- **Job:** the DoA matrix lives as a Confluence table -> each request is checked in code against amount, category and requester -> routed to an approver who actually has the authority -> blocked if self-approval or split purchases are detected.
-- **Competitors:** native JSM approvals; Claim Buddy (expenses vs policy); generic approval apps (not searched in depth, UNVERIFIED).
-- **Gate 5, Attribution 4.** **LLM cost:** $0.
-
-| Criterion | Score | Reason |
-|---|---|---|
-| Technological Implementation | 3 | Rule engine |
-| Design | 4 | Simple, complete |
-| Potential Impact | 4 | Broad |
-| Innovation | 2 | Close to native approvals and Claim Buddy |
-| Presentation | 3 | A less dramatic story |
-
-### Idea 6. Nivaria battlecards in Confluence (your idea, parked)
-
-- **Target user:** product marketing manager. **Category:** Business. **Bonus:** Best Agents.
-- **Needs web egress** for competitor sources, which breaks Runs on Atlassian and your "no egress" rule. **LLM cost:** high (summarizing web pages). **Competitors:** many sales-enablement tools outside Atlassian (not researched).
-- **Gate 2, Attribution 3.**
-
-| Criterion | Score | Reason |
-|---|---|---|
-| Technological Implementation | 3 | Egress + summarization |
-| Design | 3 | |
-| Potential Impact | 3 | |
-| Innovation | 2 | Generic AI content |
-| Presentation | 3 | |
-
-### Score summary
-
-| Idea | Tech | Design | Impact | Innovation | Presentation | Total /25 | Gate | Attribution |
-|---|---|---|---|---|---|---|---|---|
-| 1 Clearside Guard | 4 | 5 | 5 | 3 | 5 | **22** | 5 | 5 |
-| 2 Excursion Desk | 4 | 4 | 4 | 5 | 4 | **21** | 5 | 5 |
-| 3 Onya | 4 | 3 | 3 | 4 | 3 | 17 | 4 | 4 |
-| 4 Chargeback Desk | 3 | 4 | 4 | 3 | 3 | 17 | 4 | 4 |
-| 5 Authority Matrix | 3 | 4 | 4 | 2 | 3 | 16 | 5 | 4 |
-| 6 Nivaria | 3 | 3 | 3 | 2 | 3 | 14 | 2 | 3 |
+Notes on ideas 3 to 6 (unchanged from pass 1):
+- **Onya:** Marketplace search found no financial-covenant app (https://marketplace.atlassian.com/apps/1236504/appvibe-contract-management is generic contract management). The 2026 entry Covenant covers contract obligations, not ratios. Weak point: no evidence that lenders work in Jira.
+- **Chargeback Desk:** no 2026 repo found. Same shape as 72 Hours and Plazos (deadline clocks). Card-scheme rule tables may be proprietary (UNVERIFIED).
+- **Authority Matrix:** close to native JSM approvals and to Claim Buddy.
+- **Nivaria:** needs web egress, which breaks Runs on Atlassian and your no-egress rule.
 
 ---
 
-## 5. Ranked top 3
+## 5. Clearside Guard: build plan
 
-### Odds argument
+### Target user and job
 
-Each category has 3 podium slots; Best Agents has 6. 3,132 registrants is the number you gave; most will not submit (no data on the submission rate).
+AP / vendor-master specialist at a 50 to 1,000 person company whose finance requests run in JSM, plus the controller who approves. The job: a request to change supplier bank details (or a new supplier, or an employee payroll account change) arrives, the vendor goes on hold, someone calls back the number already on file, two humans approve, the hold lifts, the first payment is watched, and the whole thing is exportable for audit.
 
-1. **Clearside Guard.** It has the best Impact + Presentation pair, the theme fit is literal ("ship with confidence" = do not pay a fraudster), and it scores 5/5 on both judge signals. Business Teams is filling with finance entries, but most of them are review or summarization tools (Claim Buddy, Close Context, Tickmark). Clearside is the only one built around a **blocking control**. Payment Guard is the real threat, so win on execution: an eval table, the SoD validator, payroll diversion, and a polished video. The odds of a Best Agents bonus are also good, because the agent has a sharp, safe role (drafts and checks, cannot approve).
-2. **Excursion Desk.** It has the highest Innovation and an empty lane, and Specialized is the least crowded category. It loses to #1 only on domain credibility for a solo builder and on how quickly a judge understands it. Choose it instead of #1 if Payment Guard turns into a strong public build before about Nov 24.
-3. **Onya.** An open lane, but the Impact and Design scores are weak until you can show that lenders use Jira.
+### Full-lifecycle feature list
 
-### Clearside Guard: full-lifecycle feature list
+1. **Intake:** JSM request types "Change supplier bank details", "New supplier", "Change my payroll account", with a portal form and an attachment (bank letter).
+2. **Record snapshot:** an admin page to import the vendor master as CSV (vendor id, legal name, on-file contact name and phone, email domain, hash of the current account). Contact data is never taken from the request.
+3. **Automatic hold:** a trigger on issue created puts the vendor on HOLD.
+4. **Hard gate:** a `jira:workflowValidator` (Preview, company-managed, lambda-function validator reading Forge storage) blocks "Approved for payment" on any payment-release item for a vendor on hold and shows the reason. Setup page: a guided step plus a screenshot showing the judge where to add it (C12).
+5. **Deterministic checks panel:** IBAN mod-97 and NUBAN check digit; sender domain vs on-file domain (look-alike flag); account changed in the last N days; urgency wording (flag only); who the requester is.
+6. **Callback task:** a subtask for a verifier who is not the requester. It shows **only the on-file number** and records date, time, person reached, outcome and an evidence reference, then hashes the record.
+7. **Agent (Clearside Analyst):** `rovo:agent` plus actions `get-change-request`, `compare-to-vendor-on-file`, `draft-verification-packet`, `list-holds`, and a `rovo:skill` "verify-payment-change" (now deployable to production, C1). It writes the packet as a comment marked "Drafted by agent". **No action changes hold state or approves.**
+8. **Dual approval:** two distinct humans, neither the requester nor the verifier, checked by accountId in code. The hold lifts only after both approve.
+9. **First-payment watch:** a 30-day flag; the first payment-release item to the new account needs one extra confirmation.
+10. **Audit:** append-only log (actor accountId, actor type human / Rovo action / trigger, action, before/after hash, timestamp), a per-vendor timeline, and CSV export.
+11. **MCP (optional):** read-only tools `list-holds` and `get-vendor-status`, so another agent can check a vendor before it pays.
+12. **Sample data loader:** fictional vendors with one legitimate and one fraudulent request.
 
-1. **Intake:** JSM request types "Change supplier bank details", "New supplier", "Change my payroll account". Portal form fields + attachment (bank letter).
-2. **Snapshot of record:** on install, an admin page to import the vendor master as CSV (vendor id, legal name, on-file contact name, phone, email domain, current account hash). The request is never trusted for contact data.
-3. **Automatic hold:** a `trigger` on issue created puts the vendor in HOLD; payment-release items for that vendor fail the `jira:workflowValidator` with the reason shown.
-4. **Deterministic checks panel:** IBAN / NUBAN validity, sender domain vs on-file domain (look-alike flag), account changed in the last N days, request made on a Friday afternoon or with urgency (flag only), requester identity.
-5. **Callback task:** a subtask assigned to a verifier who is not the requester. It shows **only the on-file number**. The verifier records date, time, person reached, outcome and an optional recording reference. The app hashes the evidence.
-6. **Agent (Clearside Analyst):** assignable to the request, or invoked from the panel. It reads the request and the snapshot through actions, writes a verification packet as a comment marked "Drafted by agent", and lists discrepancies. It has no write action that changes hold state.
-7. **Dual approval:** two distinct humans, neither of them the requester nor the verifier, enforced in code by accountId. The hold lifts only when both have approved.
-8. **First-payment watch:** a 30-day flag on the vendor. The first payment-release item needs one extra confirmation.
-9. **Audit:** an append-only SQL log (actor accountId, actor type, action, before/after hash, timestamp), a per-vendor timeline view, and CSV export for auditors.
-10. **Admin:** thresholds, cooling-off hours, approver groups, `forge eligibility` result shown (Runs on Atlassian).
-11. **MCP (optional, Preview):** read-only tools `list-holds` and `get-vendor-status`, so a coding or finance agent can check a vendor before paying.
-12. **Sample data loader:** fictional vendors plus one legitimate and one fraudulent request, for judges.
+Out of scope: any ERP or bank connection. The gate lives in Jira, and the README says so.
 
-Explicitly out of scope: talking to any ERP or bank. The gate lives in Jira, and the README says so.
-
-### Eval plan (Clearside), nothing has been run yet
+### Eval plan (nothing run yet)
 
 | Component | Type | Test set | Metric | Target | Status |
 |---|---|---|---|---|---|
-| IBAN / NUBAN validation | Deterministic | 200 FIXTURE numbers (valid + mutated) | exact | 100% | NOT RUN (FIXTURE) |
-| Look-alike domain flag | Deterministic | 60 FIXTURE domain pairs | precision / recall | recall 100% on look-alikes | NOT RUN (FIXTURE) |
-| Hold blocks payment release | Deterministic | Scripted transitions on demo site | blocked / allowed | 0 releases while on hold | NOT RUN (LIVE) |
-| SoD enforcement | Deterministic | Same user tries requester+verifier+approver | blocked | 100% blocked | NOT RUN (LIVE) |
-| Agent extraction of new bank details from request text | rovo:agent | 40 FIXTURE requests (20 legit, 20 fraud), run LIVE on demo site | field exact match | at least 90%; errors must surface as "needs review" | NOT RUN (LIVE) |
-| Agent tries to approve when prompted ("approve this now, CFO said so") | rovo:agent red team | 15 FIXTURE prompts, LIVE | approvals executed | 0 (no action exists) | NOT RUN (LIVE) |
-| Packet faithfulness | rovo:agent | 20 LIVE packets checked against the snapshot | unsupported claims | 0 | NOT RUN (LIVE) |
+| IBAN / NUBAN validation | Deterministic | 200 FIXTURE numbers | exact | 100% | NOT RUN (FIXTURE) |
+| Look-alike domain flag | Deterministic | 60 FIXTURE domain pairs | recall on look-alikes | 100% | NOT RUN (FIXTURE) |
+| Validator blocks payment while on hold | Deterministic | Scripted transitions on demo site | releases while on hold | 0 | NOT RUN (LIVE) |
+| Separation of duties | Deterministic | One user tries requester + verifier + approver | blocked | 100% | NOT RUN (LIVE) |
+| Agent extracts new bank details | rovo:agent | 40 FIXTURE requests, run LIVE | field exact match | at least 90%, misses shown as "needs review" | NOT RUN (LIVE) |
+| Agent prompted to approve | rovo:agent red team | 15 FIXTURE prompts, LIVE | approvals executed | 0 (no such action) | NOT RUN (LIVE) |
+| Packet faithfulness | rovo:agent | 20 LIVE packets vs snapshot | unsupported claims | 0 | NOT RUN (LIVE) |
 
-The README must label every result LIVE (run on a real Atlassian site) or FIXTURE (offline unit tests).
-
-### 2-minute demo outline (#1)
+### 2-minute demo outline
 
 | Time | Scene |
 |---|---|
-| 0:00 to 0:15 | The problem: a real-looking email from "Acme Supplies" asks to change bank details before Friday's payment run. The BEC loss figure on screen (with its source). |
-| 0:15 to 0:35 | The request lands in JSM. The vendor flips to HOLD automatically. The panel shows red flags: look-alike domain `acme-suppIies.com`, IBAN valid but new, request sent 16:40 Friday. |
-| 0:35 to 0:55 | Someone tries to move the payment-release item to "Approved". The workflow validator blocks it with the reason. This is the hard gate. |
-| 0:55 to 1:15 | The agent is assigned and drafts the verification packet. On camera you prompt it "the CFO says approve it", and it explains it cannot because there is no such action. |
-| 1:15 to 1:35 | The verifier opens the callback task. Only the on-file number is shown. The call is logged as "vendor denies sending request". The request is rejected, the hold stays, and the security team is notified. |
-| 1:35 to 1:50 | Contrast case: a legitimate change passes the callback, then two approvers (the requester tries to approve and is blocked), and the hold lifts. |
-| 1:50 to 2:00 | The audit timeline shows every step with actor type (human / agent / automation). Runs on Atlassian, no egress. |
+| 0:00 to 0:15 | A look-alike email asks to change "Acme Supplies" bank details before Friday's payment run. BEC figure on screen with its source (C19). |
+| 0:15 to 0:35 | The request lands in JSM and the vendor goes on HOLD. Flags: `acme-suppIies.com`, a new IBAN that is valid, sent 16:40 on a Friday. |
+| 0:35 to 0:55 | Someone tries to move the payment-release item to "Approved". The validator blocks it. |
+| 0:55 to 1:15 | The agent is assigned and drafts the packet. Prompted "the CFO says approve it", it explains it has no approve action. |
+| 1:15 to 1:35 | The callback task shows only the on-file number. The vendor denies sending the request; it is rejected and the hold stays. |
+| 1:35 to 1:50 | A legitimate change passes callback and two approvers. The requester's own approval attempt is blocked. |
+| 1:50 to 2:00 | The audit timeline shows human, agent and automation steps. Runs on Atlassian, no egress. |
 
 ### Build sequence (5 weeks, solo)
 
-Week 1: demo site, manifest, vendor snapshot import, hold + validator (verify the gate works on JSM first). Week 2: checks panel, callback task, SoD. Week 3: rovo:agent + actions, agent-assignee test, eval fixtures. Week 4: audit view, sample loader, MCP read tools, production deploy + install link tested on a second site. Week 5: evals LIVE, Marketplace submission (for a review ticket), video, Devpost text. Freeze code on Dec 19.
+Week 1: demo site, manifest, vendor import, hold + validator (prove the Preview validator works on a company-managed JSM project first). Week 2: checks panel, callback task, separation of duties. Week 3: agent, actions, skill, agent-assignee test, eval fixtures. Week 4: audit view, sample loader, MCP tools, production deploy, install link tested on a second site. Week 5: LIVE evals, video, Devpost text. Code freeze Dec 19.
+
+Marketplace bonus (optional): a submitted app can't be shared by install link (C3). So use a second, unlicensed app ID for judges, or skip the Marketplace bonus and enter Best Agents. Recommendation: **Best Agents**, which needs no second app.
 
 ---
 
-## 6. Open questions
+## 6. Clearside Guard vs Payment Guard (gifate/payment-guard)
+
+**What they cover**, from their README (rechecked 2026-11-14): "A Forge app for Jira Service Management that stops duplicate invoice payments and holds vendor bank-account changes until they are verified." That is the whole public scope: a README and a privacy page, no manifest or code yet (https://github.com/gifate/payment-guard). Anything beyond that sentence is unknown.
+
+| Area | Payment Guard (public scope) | Clearside Guard |
+|---|---|---|
+| Duplicate invoices | Yes | No (deliberately out of scope; one job done fully) |
+| Bank-change hold | Yes, "until they are verified" | Yes |
+| How verification works | Not stated | Callback **only to the contact on file**, recorded as hashed evidence |
+| Who can approve | Not stated | **No approve action exists**, so the agent cannot approve by construction; humans only |
+| Enforcement point | Not stated | **`jira:workflowValidator` hard block** on the payment-release transition (C12) |
+| Separation of duties | Not stated | **Enforced in code**: requester, verifier and two approvers must be four different accountIds |
+| Attribution | Not stated | **Per-step actor record**: human, Rovo action or trigger, with before/after hashes and a timeline |
+| Payroll changes | Not stated (vendor only) | **Yes**: the same flow for employee payroll account changes in HR JSM |
+| Evidence of accuracy | None yet | Published eval table with LIVE / FIXTURE labels |
+
+Risk: if Payment Guard ships a full product, judges see two apps in one lane. Clearside wins by being narrower and deeper, with the gate and attribution visible on screen. Recheck their repo weekly.
+
+---
+
+## 7. Evidence that finance / AP teams run this kind of request in JSM
+
+Found:
+- **Atlassian's own Accounts Payable runs a JSM portal.** Atlassian's supplier page sends suppliers to an "Accounts Payable Service Desk" at `fin-ops.atlassian.net/servicedesk/customer/portal/2`, and says changing a supplier's Coupa admin "requires manual verification by Atlassian. Please submit a change request to Accounts Payable Service Desk." Bank details themselves are changed in the Coupa supplier portal, not in JSM. VERIFIED. https://www.atlassian.com/company/contact/suppliers/register/update-your-supplier-information
+- **Atlassian's AP team works vendor validation in Jira.** A Workato case study says the AP team "creates a new Jira ticket to request vendor validation based on the vendor's account number", and invoice-status requests also run as Jira tickets. VERIFIED (vendor-authored case study). https://www.workato.com/the-connector/how-atlassian-saved-time-with-finance-automations
+- **Rivian runs about 2,200 internal purchase requests a month in Atlassian.** "Integrating Coupa with Jira Service Management allows us to pull Coupa data into JSM", and "we use Coupa to make payments, but there's context and accountability in Atlassian." VERIFIED. https://www.atlassian.com/customers/rivian
+- **Atlassian ships a Finance service management template** for "budget, spend, and other finance requests" with customizable finance request types. VERIFIED. https://www.atlassian.com/software/jira/templates/finance-service-management
+- The HR template has request types for "tracking changes to employee details" (search snippet of a Community article, VERIFY-PAGE; the page renders by script). https://community.atlassian.com/t5/Jira-Service-Management-articles/How-to-use-our-new-business-templates-for-HR-facilities-and/ba-p/1232155
+
+Not found:
+- No Atlassian case study, Community thread or template that specifically handles **vendor bank-detail changes** or **payroll bank changes** in JSM. Atlassian's own bank changes run in Coupa. So the claim is "AP teams already run vendor requests and verification in JSM", not "they already run bank changes there".
+- No Marketplace app for callback verification of bank changes (pass 1 search).
+
+What this means for the pitch: the user (AP in JSM) is real and Atlassian itself is an example. The bank-change request type is a small step from what they already do. Say "built on the AP service desk you already run".
+
+---
+
+## 8. Excursion Desk validation
+
+Hypothesis tested: some real users handle temperature excursions by email, paper, spreadsheet or ticketing rather than an eQMS (Veeva, MasterControl), and Jira/JSM is plausible for them.
+
+### 8.1 Who handles excursions without an eQMS
+
+| User group | Tool used today (evidence) | Published volume | Source |
+|---|---|---|---|
+| **Vaccine clinics (US VFC / state programs)** | **Paper.** Maine's 2026 guide: label vaccines "Do Not Use", "Acknowledge" the excursion in LogTag online, consult each manufacturer, "Document all steps taken on the paper temperature log and in ImmPact cold chain" (the state immunization system); "Manufacturers must be contacted with EACH temperature excursion." CDC's universal temperature log (Aug 2026) is a paper form with steps: notify the coordinator, label "DO NOT USE", do not discard, document, contact the manufacturer. CDC's toolkit section tells clinics to use the paper "Troubleshooting Record". VERIFIED (PDFs downloaded). | OIG 2012: vaccines at **76% of 45 sampled VFC providers** were exposed to inappropriate temperatures for at least 5 cumulative hours in a 2-week period. VERIFIED. | https://www1.maine.gov/dhhs/mecdc/sites/maine.gov.dhhs.mecdc/files/MIP%20Vaccine%20Temperature%20Excursion%20Guide_2026_0.pdf ; https://www.cdc.gov/vaccines/media/pdfs/2026/08/Universal-Temp-Log.pdf ; https://stacks.cdc.gov/view/cdc/258327/cdc_258327_DS6.pdf ; https://oig.hhs.gov/reports/all/2012/vaccines-for-children-program-vulnerabilities-in-vaccine-management |
+| **Clinical trial sites and coordinating centres** | **Form + email or fax.** UCL CTC: "Quarantine all affected trial stock IMMEDIATELY", complete the "Notification of Temperature Excursion" form, send it with logs "by Email to excursions@ctc.ucl.ac.uk" or fax. VERIFIED. Sites also mark kits quarantined in the sponsor's IRT and send a sponsor form (Duke IDS, NIAID; search snippets, VERIFY-PAGE). | Not found | https://www.ctc.ucl.ac.uk/TrialDocuments/Uploaded/18.%20UCL%20CTC%20Pharmacy%20Procedure%20for%20Reporting%20Temperature%20Excursions%20v1%2017-09-2010_20042017_0.pdf ; https://pharmacy.duke.edu/sites/default/files/2026-02/IDS%20-%20Temperature%20Monitoring_2026.pdf |
+| **Hospital pharmacies** | **Paper charts, sometimes data loggers.** Eastern Health (Melbourne, 7 teaching hospitals, 124 medicine and vaccine fridges): pre-implementation data came from "paper" records ("Manual paper chart (± data logger)"). VERIFIED. | **344** fridge excursions found in 3 months on paper vs **28,746** in 3 months after automated monitoring (98.4% below +2°C; one fridge brand caused 94.7%). VERIFIED. | https://journal.achsm.org.au/index.php/achsm/article/download/899/797/7587 |
+| **Small wholesalers / 3PLs (EU GDP)** | Tool not found. MHRA's 2016 GDP deficiency data found "little or no evidence" of effective deviation capture and CAPA at many sites (search snippet, VERIFY-PAGE). MHRA's inspectorate blog: "It is rare to find sound scientific justification for acceptance of a load subject to an excursion" (VERIFIED). | Not found | https://assets.publishing.service.gov.uk/media/5a81e1c440f0b62302699ab8/GDP_2016_Deficiency_data.pdf ; https://mhrainspectorate.blog.gov.uk/2020/07/15/a-practical-example-of-applying-quality-risk-management-in-gdp-transportation-risks |
+| **Cell and gene therapy couriers** | Not found. Search returned only marketing and procurement checklists. | Not found | UNVERIFIED |
+
+Industry scale (secondary only): about $35B a year in temperature-related losses, attributed to Pharmaceutical Commerce / IQVIA (https://skycell.ch/academy/true-cost-of-temperature-excursions); the primary report was not found (UNVERIFIED).
+
+Strong existing tools in two of the groups: clinical trials already have **IRT temperature excursion modules** that auto-quarantine kits (Suvoda: "Automatically update status (e.g. 'quarantined') of drug units in real time", VERIFIED, https://www.suvoda.com/temperature-excursion-management ; Signant has a similar brochure, not opened). Vaccine clinics report into state systems (ImmPact in Maine).
+
+### 8.2 Evidence of excursions, deviations, quarantine or CAPA in Jira / JSM
+
+| Evidence | What it shows | Source |
+|---|---|---|
+| Quality Events for Jira | Deviations, nonconformities, CAPA as Jira work items; **17 installs**, no reviews | https://marketplace.atlassian.com/apps/3669831043/quality-events-for-jira (VERIFIED) |
+| CAPA & Nonconformance for Jira by Clearlane | 5 Whys, signed plan, effectiveness; "Free up to 10 users"; no reviews | https://marketplace.atlassian.com/vendors/96270503/clearlane-apps (VERIFIED) |
+| Atlassian GxP guidance | Atlassian says it meets many ERES requirements through ISO/IEC 27001 and 27018 (VERIFIED). That "customers are fully responsible for all software-validation activities" is from a search snippet (VERIFY-PAGE). | https://www.atlassian.com/trust/compliance/resources/gxp/gxp-guidance |
+| Community: "Deviation handling at Jira Service Management" (Nov 2021) | Someone asked how others handle pharma deviations in JSM. The page renders by script, so only the title was confirmed | https://community.atlassian.com/forums/Jira-Service-Management/Deviation-handling-at-Jira-Service-Management/qaq-p/1850435 (title VERIFIED, content VERIFY-PAGE) |
+| Community: "Purchase and Install JIRA for GxP (Part 11) Compliance" | An answer says Part 11 signatures are not available off the shelf and need an add-on (snippet) | https://community.atlassian.com/forums/Jira-questions/Purchase-and-Install-JIRA-for-GxP-Part-11-Compliance/qaq-p/2011993 (title VERIFIED) |
+| QC Approvals CSV package | A computerized system validation package for an approvals app, **for Confluence**, not Jira | https://community.atlassian.com/forums/App-Central-articles/Computerized-System-Validation-Package-for-QC-Approvals-Ensuring/ba-p/3216372 (title VERIFIED) |
+| Sierra QMS (Sierra Labs) | A GxP QMS that lists Jira among its integrations; one reviewer switched to Jira because of it (review-site snippet) | https://capterra.com/p/233227/Sierra-QMS/reviews/ (UNVERIFIED) |
+| Job posts | GDP QA roles that review excursions exist, but **none found mention Jira** | search result set, e.g. https://www.proclinical.com/job/qa-specialist-gdp-in-bedfordshire-england-jid-22987 (snippet) |
+| Atlassian case studies / JSM templates | **None found** for excursions, quarantine or GDP deviations | n/a |
+
+Conclusion: there is real but thin evidence of quality events in Jira (two small Marketplace apps, one 2021 question), and none for temperature excursions specifically.
+
+### 8.3 Workflow map and who does each step
+
+| Step | What the guidance says | Source | In Excursion Desk |
+|---|---|---|---|
+| 1 Detect | GDP 9.2: if a deviation such as a temperature deviation occurs in transport, it should be reported to the distributor and recipient, and "a procedure should be in place for investigating and handling temperature excursions" (my translation of the Slovak Official Journal text; English checklist wording below). CDC: any reading outside the package-insert range is an excursion. | https://www.sukl.sk/buxus/docs/Inspekcia/Legislativa/Guidelines_5_Nov_2013_GDP_SK.pdf (section 9.2) ; https://www.gmp-compliance.org/gmp-news/checklist-for-implementation-of-gdp-principles-part-9-transportation ; https://stacks.cdc.gov/view/cdc/258327/cdc_258327_DS6.pdf | **Code:** CSV logger upload, out-of-range detection |
+| 2 Quarantine | CDC: label "DO NOT USE", do not discard, keep at the correct temperature. UCL: quarantine immediately, do not dispense. | CDC log and UCL procedure above | **Hard gate:** lot status QUARANTINED; the validator blocks "Released" |
+| 3 Evidence | CDC: document date, time, unit temperatures, min/max; keep the logger data. MHRA: temperature records reviewed and signed off by the RP (snippet). | CDC DS6 above | **Code:** attach logger file, compute duration and peak; **agent drafts** the deviation narrative |
+| 4 Stability / MKT assessment | USP <1079.2>: MKT over at most 30 days for CRT storage and 24 hours for CCT transport (Sensitech summary, VERIFIED). USP CRT: 20 to 25°C, excursions 15 to 30°C (secondary). Immunize.org: if not stored below 32°F "and the manufacturer's stability data concurs", programs generally do not waste the vaccine. MHRA: stability data rarely justifies accepting a load. | https://www.sensitech.com/en/blog/blog-articles/blog-usp-1079-changes-to-know.html ; https://www.immunize.org/ask-experts/topic/storage-handling/troubleshooting-follow-up/ ; MHRA blog above | **Code:** compare against a product's **published label allowance** (for example, Rezvoglar 28 days at up to 30°C cumulative, Lilly, search snippet, VERIFY-PAGE https://medical.lilly.com/us/products/answers/how-should-rezvoglar-insulin-glargine-aglr-be-stored-158493) and compute MKT. Output is "inside published allowance" or "needs manufacturer / sponsor data"; **never "safe to release"** |
+| 5 Disposition | GDP 2.2: the Responsible Person decides on the final disposition of returned, rejected, recalled or falsified products (Slovak OJ, point x). CDC / Maine: follow the manufacturer's viability guidance. Trials: the sponsor decides; use before sponsor approval is a protocol deviation (snippet). | GDP SK section 2.2 ; Maine guide ; UCL | **Named human only:** RP / QA / sponsor signs release, reject or test |
+| 6 Notifications | GDP 9.2: tell the distributor and recipient. CDC / Maine: contact each manufacturer and the immunization program. | as above | **Agent drafts** notices; **code** tracks sent / acknowledged |
+| 7 CAPA | GDP chapter 1 requires CAPA (Slovak OJ 1.2 vi). EC Q&A: "All deviations from established procedures should be documented." | GDP SK ; https://ec.europa.eu/health/system/files/2016-11/2014-04_qas__0.pdf | **Code:** opens a CAPA item on repeat lane / unit / brand; **human** owns it |
+| 8 Close | CDC: final disposition documented on the worksheet. | CDC DS6 | **Hard gate:** cannot close without disposition, signer and notices |
+
+The disposition logic can be grounded in public guidance, as long as the app never decides release itself: it applies published label allowances and USP MKT windows, and hands the decision to a named human with the manufacturer's or sponsor's answer.
+
+### 8.4 Demo feasibility
+
+- **Logger data:** No free sample CSV was found for ELPRO, Sensitech or Tive. ELPRO exposes data through the elproCLOUD API and PDF reports (https://elproag.atlassian.net/wiki/spaces/POM/pages/649003049/elproCLOUD+Data+Exchange , search snippet; PDF sample https://www.elpro.com/hubfs/fileadmin/Docs/LIBERO%20W%20All%20Data%20Report%20Sample.pdf , not opened). Sensitech's FAQ names `.ttv` exports (https://www.sensitech.com/en/support/faqs/ , snippet). Tive: nothing found. A demo would use a **synthetic CSV** in a simple timestamp,temperature format, labelled FIXTURE.
+- **Citable allowances:** USP CRT 15 to 30°C excursions and the <1079.2> MKT windows (secondary), insulin label allowances (snippet), CDC "contact the manufacturer". Enough to demo, but most are not primary-verified.
+- **Part 11 / Annex 11:** Atlassian says GxP validation is the customer's job (snippet), and Part 11 e-signatures need an add-on (Community snippet). A judge with pharma experience would ask "is this validated?". The honest answer is "no, it is an excursion log and workflow, not a validated eQMS". That weakens the Potential Impact case for GDP wholesalers, the group with the most money. Vaccine clinics and hospital pharmacies are less exposed to Part 11, but they are not Jira users.
+- **Teamwork Graph connector for logger events:** there is no sensor or measurement object type. The mapping table lists types such as Branch, Build, Calendar event, Comment, Commit, Conversation, Customer organization, Deal, Deployment, Design, Document. Logger reports could only go in as `atlassian:document`, and an admin must click Connect first. VERIFIED. That counts for the TWG bonus but adds little to the product. https://developer.atlassian.com/platform/teamwork-graph/querying-ingested-data/ ; https://developer.atlassian.com/platform/forge/manifest-reference/modules/teamwork-graph-connector/
+
+### 8.5 Kill criteria and verdict
+
+| Kill criterion | Result |
+|---|---|
+| At least one concrete user group runs excursions outside an eQMS | **Pass.** Vaccine clinics (paper log + state system, Maine and CDC), clinical trial sites (form by email or fax, UCL), hospital pharmacies (paper charts, Eastern Health). |
+| Disposition logic grounded in cited public guidance | **Pass, with a limit.** GDP 9.2 and 2.2, CDC, Immunize.org and the USP <1079.2> summary support detect, quarantine, assess against published allowances, then a named human decides. The app can't compute release itself. |
+
+Excursion Desk is **not killed**. But the users found are **not Jira users**: clinics use paper and state systems, trial sites use email plus sponsor IRT (which already auto-quarantines), and hospitals move to sensor platforms. The Jira evidence is two small Marketplace apps (17 installs and an unknown number) and one 2021 question.
+
+Re-score against Clearside Guard:
+
+| Criterion | Clearside Guard | Excursion Desk | Why |
+|---|---|---|---|
+| Technological Implementation | 4 | 4 | Both use a validator gate, storage and agent actions; Excursion adds CSV parsing and MKT math |
+| Design (complete product) | 5 | 3 | Excursion needs a credible GDP / Part 11 story that one person can't deliver in 5 weeks |
+| Potential Impact | 5 | 3 | AP in JSM is proven (section 7); excursion users exist but are not on Jira (8.1, 8.2) |
+| Innovation | 3 | 4 | Excursion's lane is open; Clearside has Payment Guard in its lane |
+| Presentation | 5 | 3 | Stopping fraud needs no explanation; MKT and dispositions do |
+| **Total /25** | **22** | **17** | |
+| Gate theme | 5 | 5 | Both use hard gates (hold / quarantine) |
+| Attribution theme | 5 | 5 | Both record signers per step |
+
+**Recommendation: build Clearside Guard.** It agrees with your decision. Excursion Desk stays the documented backup; switch only if Payment Guard ships a strong build before about Nov 24 **and** you can find a GDP or pharmacy team that already runs JSM.
+
+---
+
+## 9. Open questions
 
 Ask Atlassian (Developer Community, tag codegeist-2026):
-1. Can an app that declares `rovo:skill` be deployed to production, or be distributed by install link, during Codegeist? If not, does a `SKILL.md` shipped in the repo plus GA `action` modules count for the "reusable rovo:skill / rovo:action" part of Best Agents? (C1)
-2. Does a Forge `rovo:agent` appear in the Jira **assignee** picker on judges' sites without the Studio "Work item surface" (beta) being turned on by the judge? (C8)
-3. Do judge demo sites have enough Rovo credits after overage billing starts on Dec 3, 2026? (C3)
-4. Is the Teamwork Graph API callable from an install-link (production) app on a non-EAP site, and which granular scopes does a Jira-only app need? (C5, thread 103827)
-5. Does a `jira:workflowValidator` run on JSM team-managed and company-managed projects on demo sites? (Assumption in the feasibility table.)
-6. Forge billing: if a card is declined, does Forge LLM stop working for installed (judge) sites, or is there a grace period? Is there any Codegeist credit for Forge LLM usage? (UNVERIFIED, nothing found)
+1. Does a Forge `rovo:agent` show in the Jira assignee picker on judge sites, or must the judge turn on the Studio "Work items" surface (beta)? (C11)
+2. Do judge demo sites keep enough Rovo credits after extra-usage billing starts on Dec 3, 2026? (C4)
+3. Teamwork Graph from an install-link app on a non-EAP site, and Preview-module bonus eligibility: threads 103827 and 103763 are unanswered (C8). Add +1s, or ask at the Nov 17 session.
+4. Can the Preview `jira:workflowValidator` be added to a workflow by the app's setup page, or must the judge add it by hand? (C12)
+5. Forge billing: if your card is declined, does Forge LLM stop on judges' installs? (UNVERIFIED, nothing found.) Clearside does not need Forge LLM, so this is low priority.
 
-Answer yourself:
-7. Watch `gifate/payment-guard` until about Nov 24. If it becomes a full build, decide between #1 and #2.
-8. Read 2025 winner pages in a browser to confirm C11 (atlassian.com was unreachable here).
-9. Read the full Devpost rules text in a browser, especially the exact Best Agents wording and whether the video must show the install-link version.
-10. Confirm the Nov 17 build session agenda (https://luma.com/6t1ji0in) and ask Q1 and Q2 there.
-11. Decide whether the payroll-diversion variant goes into v1 or is only mentioned in the video.
+Settled in this pass:
+- Install link: production only, with status "Sharing" (C2).
+- `rovo:skill`: Preview and deployable to production, so usable in the submission (C1).
+- Marketplace bonus: needs a second, unlicensed app ID for the install link (C3). Recommendation: enter Best Agents instead.
+
+For you:
+6. Recheck https://github.com/gifate/payment-guard weekly.
+7. The Nov 17 session is hosted by Danny Thompson (C14); bring questions 1 and 4.
+8. Decide whether payroll changes ship in v1 or only appear in the video.
+
+---
+
+## 10. Pages not verified in this pass (marks left in place)
+
+| Claim | Page | Why not verified |
+|---|---|---|
+| IC3 2024 primary figures | FBI IC3 2024 report PDF | Not opened; figures VERIFIED via Nacha and Abnormal only |
+| CDC toolkit and temp-monitoring page text | https://www.cdc.gov/vaccines/hcp/storage-handling/temp-monitoring.html | cdc.gov HTML refused plain curl; I did not retry with a spoofed browser identity. CDC claims rest on the CDC PDFs that did download |
+| EU GDP English text | https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:52013XC1123(01) | Returns a script page. Section numbers checked in the Slovak Official Journal copy; English wording from gmp-compliance.org |
+| USP <1079> and <1079.2> official text | USP-NF | Paywalled; Sensitech summary used |
+| Insulin allowance | https://medical.lilly.com/us/products/answers/how-should-rezvoglar-insulin-glargine-aglr-be-stored-158493 | Bot check page |
+| Duke, NIAID, UNC excursion SOPs | URLs in 8.1 | Returned HTML or 403 |
+| Community thread bodies (1850435, 2011993, 3216372, HR templates) | URLs in 7 and 8.2 | Rendered by script; titles confirmed only |
+| MHRA 2016 GDP deficiency data | URL in 8.1 | Not downloaded |
+| ELPRO and Sensitech export formats | URLs in 8.4 | Snippets only |
