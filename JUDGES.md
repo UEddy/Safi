@@ -46,6 +46,25 @@ For a legitimate, urgent run (payroll due today) blocked only because a payee is
 
 Break-glass never overrides a changed file (B1, B2), an account Safi didn't verify (B3), an unknown vendor (B5), a shared account (B6) or a payee that isn't active (B8), and never works while releases are frozen. It can pay a held payee's **old verified** account, never a new one. Every use raises an alarm.
 
+## Setting the production hash key (Eddy, on your own machine, once, before the first production deploy)
+
+Safi hashes account numbers with HMAC-SHA-256. In production the key is generated and set by Eddy only, so he keeps the only offline copy. Claude never generates or sees it. Without it, Safi refuses to hash anything (fail closed).
+
+1. Open a terminal on your own computer, in the repository's `app/` folder, and sign in to Forge: `forge login` (if `forge whoami` doesn't already show your account).
+2. Generate a random key of 48 bytes and read it into a shell variable without it appearing in your shell history or on screen:
+   ```bash
+   SAFI_KEY="$(openssl rand -base64 48)"
+   ```
+3. Save it offline before anything else: copy it into your password manager as "Safi production SAFI_HASH_SALT (key version 1)". To copy it once: `printf '%s' "$SAFI_KEY" | pbcopy` on macOS, or `printf '%s' "$SAFI_KEY" | clip.exe` in WSL. Clear the clipboard afterwards.
+4. Set it as an encrypted Forge variable for production:
+   ```bash
+   forge variables set --encrypt -e production SAFI_HASH_SALT "$SAFI_KEY"
+   unset SAFI_KEY
+   ```
+5. Check it is there (the value stays hidden): `forge variables list -e production` should list `SAFI_HASH_SALT`. (Whether `list` shows encrypted values masked is UNVERIFIED; it must never print the value.)
+6. Don't set `SAFI_HASH_KEY_VERSION` now: it defaults to 1, which uses `SAFI_HASH_SALT`.
+7. Only then deploy to production (after Eddy approves the production deploy).
+
 ## Rotating the hash key
 
 Account numbers are stored only as a mask and a keyed hash (HMAC-SHA-256), each with the version of the key that made it.

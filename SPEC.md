@@ -85,6 +85,10 @@ The one-line principle for the pitch: **"We don't detect fraud. We make it irrel
 | `currency` | yes | ISO 4217 |
 | `value_date` | yes | ISO 8601 date |
 
+**Payment-run identity (decided by Eddy, 2026-11-14).** A work item counts as a payment run because **Safi holds a record of it** (`payment_runs`). The work type "Payment run" or the label `safi-payment-run` only tell Safi to create that record (state DRAFT), the first time Safi sees the work item, at creation, on any update or in the panel. A label is for display only. Once the record exists, changing the work type or removing the label never takes the work item out of the gate: any transition to Approved or Released without Safi's matching record is blocked by the validator (wherever an admin attached it, whatever the work type) and reverted by the in-code hold (fail closed).
+
+**Payment-run separation of duties (decided by Eddy, 2026-11-14).** The initiator (the work item's creator), the approver and the releaser are three different people. A run whose creator Safi can't read can't be approved.
+
 **Approve step (`Draft -> Approved`):** the validator lambda checks the approver against the actor engine (not the run's creator), parses the file, hashes it (SHA-256), and stores `approved_file_hash`, `registry_version_at_approval` and the per-line resolved verified account into `payment_run_lines`. Any blocking rule fails the transition with a line-by-line error message.
 
 **Release step (`Approved -> Released`):** the lambda re-hashes the current attachment. It blocks when:
@@ -94,7 +98,7 @@ The one-line principle for the pitch: **"We don't detect fraud. We make it irrel
 - **B4:** any payee is on HOLD now.
 - **B5:** an unknown `vendor_id`.
 - **B6:** one account appears under two or more vendor IDs (split vendor records).
-- **B7:** a first-payment-watch line lacks its extra confirmation.
+- **B7:** a first-payment-watch line lacks its extra confirmation. The confirmation (decided by Eddy, 2026-11-14) may be given by anyone except the run's creator and whoever verified that payee's account: the verifier of the case that verified it, or, for an imported account, both admins of that import.
 - **B8:** the payee is not ACTIVE (DORMANT or PENDING). Reactivation or onboarding comes first (THREAT-MODEL.md A14).
 
 Every block is a ledger row with the diff (old value from the registry, new value from the file).
@@ -179,7 +183,7 @@ resolveActor(source) -> { kind, humanAccountId, agentId, via }
 - **R1:** `AGENT_FOR(X)` counts as X for every separation-of-duties check. An agent invoked by the requester is the requester (confused deputy, THREAT-MODEL.md D5).
 - **R2:** `AGENT`, `SYSTEM`, `EXTERNAL_CUSTOMER` and `UNKNOWN` can never hold verifier or approver roles.
 - **R3:** Requester, verifier, approver 1 and approver 2 must be four distinct `humanAccountId`s. For payroll cases the employee whose pay changes is always the requester, even when someone else filed it.
-- **R4:** Optional stricter rule: verifier and approvers may not be in the requester's own team group (admin-configured Jira group). The Teamwork Graph manager chain is a **stretch**, restrict-only: it may add a conflict, never remove one, and with no data the rule falls back to groups.
+- **R4:** Optional stricter rule: verifier and approvers may not be in the requester's own team group (admin-configured Jira group). (The Teamwork Graph manager-chain stretch was cut on 2026-11-14.)
 - **R5:** Only state changes written by a Safi resolver carry Safi's ledger entry. A change to a protected value with no matching ledger entry is **tampering**, whoever the actor appears to be (rule 3).
 - **Group checks are per user.** Every group check (approver groups, payroll groups, the R4 team group) asks which groups one account belongs to, with `GET /rest/api/3/user/groups?accountId=...` (scope `read:jira-user`, VERIFIED on the Jira users REST page, 2026-11-14), and compares the result with the groups set in admin settings. Safi never lists a group's members: `GET /rest/api/3/group/member` needs `manage:jira-configuration` (VERIFIED on the Jira groups REST page, 2026-11-14), which Safi does not request. The admin settings group picker uses `GET /rest/api/3/groups/picker` (scope `read:jira-user`, VERIFIED, same page).
 - **Group lookup failure fails closed** (decided by Eddy, 2026-11-14). If the groups lookup for an account throws, times out, returns a non-2xx status, or returns a body Safi can't read, that account is **not eligible** for the role being checked. For the R4 team-group rule, a failed lookup of the requester's or the candidate's groups counts as a conflict. Nothing moves: no assignment, callback, approval or release happens on that check. The user sees a clear message naming the person and the role (proposed wording, Eddy to confirm: "Safi couldn't check group membership for <name>, so they can't be <role> right now. Nothing was changed. Try again, or ask a Jira admin to check Safi's Health check."). Safi writes a `GROUP_LOOKUP_FAILED` ledger row on the case (`actor_kind` SYSTEM, `evidence_ref` = the role checked and the HTTP status or error class, never the response body). If that ledger write also fails, the check still returns not eligible.
@@ -522,13 +526,13 @@ Code freeze Dec 20 (end of day, Lagos). Video Dec 21. Submit Dec 22 before 12:00
 | Nov 23 | Backlog #9: request-flood alarm and two-person bulk triage (THREAT-MODEL.md G1) |
 | Nov 24 to 25 | Admin settings (cooling-off, contact age, approver and payroll groups via per-user lookups, payment-run project and statuses) with backlog #10: dual control, floors and a delay on every change (THREAT-MODEL.md B5) |
 | Nov 26 | Hourly reconciler: every VERIFIED account, approval and callback has its completion row (THREAT-MODEL.md H5, the rest of backlog #6) |
-| Nov 27 | Invoice attachment scan, **CSV invoices only** (PDF extraction is proposed cut 1) |
+| Nov 27 | Invoice attachment scan, CSV invoices only (PDF extraction cut) |
 | Nov 28 | Buffer / fix day |
 | Nov 29 | Draft actions (CREATE comments), the second skill, agent assignee test (Studio Work items surface) and no-Rovo states |
 | Nov 30 | `rovo:mcp` tools + description pin test; enable external tools; `claude mcp add` test (Eddy) |
 | Dec 1 | Recovery clock + drafts |
-| Dec 2 | Dashboard (tables; charts are proposed cut 3) |
-| Dec 3 | Setup wizard (**manual request-type steps**; the Experimental create-request-type API is proposed cut 4) |
+| Dec 2 | Dashboard (tables; charts if time) |
+| Dec 3 | Setup wizard (manual request-type steps; the Experimental create-request-type API is cut) |
 | Dec 4 | Health check screen |
 | Dec 5 | Ledger CSV export with the external head hash |
 | Dec 6 | Buffer / fix day |
@@ -545,22 +549,19 @@ Code freeze Dec 20 (end of day, Lagos). Video Dec 21. Submit Dec 22 before 12:00
 | Dec 21 | Record and edit the video (under 3 minutes), upload public to YouTube |
 | Dec 22 | Submit on Devpost before 12:00 PT (aim for 09:00 PT / 18:00 Lagos) |
 
-**Proposed cuts (pending Eddy's approval; nothing has been removed from this spec):**
-1. **Invoice PDF extraction** (keep CSV invoices only). Saves about 1 day. THREAT-MODEL.md A10 stays PARTIAL; the hold still covers changes prompted by an invoice.
-2. **Teamwork Graph manager-chain stretch** (R4 TWG part). Saves 1 to 2 days. R4 keeps the admin-configured team group.
-3. **Dashboard charts** (keep tables). Saves about half a day.
-4. **Setup wizard request-type creation through the Experimental API** (keep manual steps with screenshots). Saves about 1 day and removes a dependency on an Experimental API.
+**Cuts (approved by Eddy, 2026-11-14):**
+- **Cut:** invoice PDF extraction (invoices are scanned as CSV only; THREAT-MODEL.md A10 stays PARTIAL, the hold still covers changes prompted by an invoice).
+- **Cut:** the Teamwork Graph manager-chain stretch (R4 uses the admin-configured team group only).
+- **Cut:** request-type creation through the Experimental JSM API (the setup wizard shows manual steps with screenshots).
+- **If time:** dashboard charts (tables are built first; charts only if time remains).
 
-These four free about 3.5 to 4.5 days, which is what backlog #9 (1.5 days), #10 (1 day) and the reconciler (1 day) need. Kept: payroll case type, workflow condition, recovery clock drafts.
+These cuts make room for backlog #9 (Nov 23), #10 (Nov 24 to 25) and the reconciler (Nov 26), which stay on their dates.
 
-**Cut list (cut first if behind, in order), unchanged until Eddy approves the proposal above:**
-1. Teamwork Graph manager-chain stretch (R4 TWG part)
-2. Dashboard charts (keep tables)
-3. Invoice PDF scan (keep CSV invoices only)
-4. Setup wizard request-type creation (manual steps only)
-5. Payroll case type (keep in the video narration only)
-6. Workflow condition (keep validator + in-code hold)
-7. Recovery clock drafts (keep the clock and a checklist)
+**Cut list (cut first if behind, in order):**
+1. Dashboard charts (keep tables)
+2. Payroll case type (keep in the video narration only)
+3. Workflow condition (keep validator + in-code hold)
+4. Recovery clock drafts (keep the clock and a checklist)
 
 **Never cut:** hold, callback contact-age rule, SoD engine, validator release gate B1 to B5, ledger, manifest-authority test, `is_safe_to_pay`, Load demo data, JUDGES.md.
 
