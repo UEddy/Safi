@@ -2,7 +2,7 @@
 
 Research dates: 2026-11-14 (first pass and verification pass). Research only, no app code.
 
-**Build decision: Clearside Guard.** Excursion Desk was tested in section 8. It passes the kill criteria but scores lower, so it stays as the documented backup.
+**Build decision: Clearside Guard with the reusable separation-of-duties engine** (the hybrid from section 12, 23/25). Business Teams, primary bonus Best Agents, Bitbucket out of scope. Excursion Desk (sections 8, 8b) and Principal (section 12) stay documented only. The design is in [SPEC.md](SPEC.md) and [THREAT-MODEL.md](THREAT-MODEL.md).
 
 How this was researched:
 - Pass 1: GitHub search (`gh api search/repositories`, 134 public repos mentioning Codegeist 2026) and web search snippets.
@@ -400,7 +400,20 @@ For you:
 
 ---
 
-## 11. (Reserved for the SPEC.md work, paused)
+## 11. Sources added for SPEC.md and THREAT-MODEL.md (2026-11-14)
+
+| Claim | Finding | Source |
+|---|---|---|
+| BEC losses, latest year | 2025: **$3,046,598,558** from **24,768** complaints (2024: $2,770,151,146 / 21,442). VERIFIED from the FBI 2025 IC3 report PDF (mirror; the ic3.gov copy was not opened). | https://uploads.finsidersbrasil.com.br/2026/04/2025_IC3Report.pdf |
+| IC3 Recovery Asset Team 2025 | 3,900 FFKC incidents, $1,163,919,846 attempted theft, $679,013,183 frozen, 58% success rate; "time is of the essence. Immediately, contact your financial institution and request a recall". VERIFIED (same PDF, p. 18). | same |
+| FFKC thresholds | Current IC3 brochures say only "meets established thresholds"; no dollar or hour figures published. The "$50,000 / 72 hours" criteria are UNVERIFIED as current. VERIFIED that the brochures omit them. | https://www.ic3.gov/Outreach/Brochures/IC3-FFKC_International.pdf ; https://www.ic3.gov/Outreach/Brochures/IC3-FFKC_Domestic.pdf |
+| AFP 2026 survey | "About three in four organizations (74%) were affected by business email compromise (BEC) in 2025"; 76% faced attempted or actual payments fraud. Released April 14, 2026. VERIFIED. | https://www.financialprofessionals.org/about/learn-more/press-releases/Details/over-75-percent-of-us-firms-experienced-payments-fraud-in-2025-while-ai-adoption-for-fraud-mitigation-lags |
+| FinCEN BEC advisory | FIN-2019-A005: spoofed domains, fraudulent vendor invoices, foreign intermediaries. VERIFIED. | https://www.fincen.gov/sites/default/files/advisory/2019-07-16/Updated%20BEC%20Advisory%20FINAL%20508.pdf |
+| Payroll diversion | FBI PSA: login phishing, then alert-suppression rules on the employee's mailbox. VERIFIED. | https://ic3.gov/PSA/2018/PSA180918 |
+| Deepfake | Arup, $25 million, deepfake CFO on a video call. VERIFIED (CNN syndicated). | https://abc17news.com/money/cnn-business-consumer/2024/05/16/british-engineering-giant-arup-revealed-as-25-million-deepfake-scam-victim/ |
+| OWASP Agentic 2026 IDs | ASI01 Agent Goal Hijack to ASI10 Rogue Agents. VERIFIED on the Giskard summary only. | https://www.giskard.ai/knowledge/owasp-top-10-for-agentic-application-2026 |
+| MCP shadowing and rug pull | Definitions. VERIFIED. | https://invariantlabs.ai/blog/mcp-security-notification |
+| Forge modules for the spec | issue panel (Jira and JSM), global page (one per app), scheduled trigger intervals, trigger delay up to 3 minutes, action verbs and accountId in context, validator lambda contract, MCP external client steps, KVS `storage:app`, storage retained 28 days after uninstall, JSM Create request type (Experimental). VERIFIED. | SPEC.md section 6 |
 
 ---
 
