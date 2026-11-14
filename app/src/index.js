@@ -6,6 +6,7 @@ import { validateTransition } from './payments/service.js';
 import { CONFIG } from './config.js';
 import { hourlyIntegrityCheck } from './controls/freeze.js';
 import { verifyAnchor } from './ledger/anchor.js';
+import { checkRecoveryClocks } from './recovery/service.js';
 import { panelHandlers } from './handlers/panel.js';
 import { callbackHandlers } from './handlers/callback.js';
 import { adminHandlers } from './handlers/admin.js';
@@ -56,7 +57,8 @@ export const onIssueUpdated = async (event) => {
 export const hourly = async () => {
   await ensureSchema();
   const r = await hourlyIntegrityCheck(forgeDb, verifyAnchor, { now: Date.now() });
-  console.log('Safi hourly ledger check', JSON.stringify({ ok: r.ok, frozen: r.frozen }));
+  const overdue = await checkRecoveryClocks(forgeDb, Date.now());
+  console.log('Safi hourly ledger check', JSON.stringify({ ok: r.ok, frozen: r.frozen, overdueRecoveries: overdue }));
   return r;
 };
 

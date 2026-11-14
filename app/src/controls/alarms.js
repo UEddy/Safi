@@ -13,7 +13,9 @@ export const ALARM_TEXT = Object.freeze({
   FREEZE_ENGAGED: 'All releases are frozen.',
   FREEZE_LIFTED: 'Releases were unfrozen by two admins.',
   BREAK_GLASS_USED: 'Break-glass was used to release a payment run.',
-  INCODE_HOLD_REVERT_FAILED: 'Safi could not move a payment run back. Do not send it to the bank.'
+  INCODE_HOLD_REVERT_FAILED: 'Safi could not move a payment run back. Do not send it to the bank.',
+  PAYMENT_SENT_TO_WRONG_ACCOUNT: 'A payment was reported as sent to a wrong account. The 72-hour recovery clock is running.',
+  RECOVERY_CLOCK_OVERDUE: 'A recovery deadline passed with steps still open.'
 });
 
 /** Raise an alarm, unless the same kind and detail is already open. */

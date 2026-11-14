@@ -31,6 +31,14 @@
 
 **Total: 3:00.** If a cut is needed, shorten shot 7 to 5 seconds and shot 12 to 7 seconds (2:52).
 
+**Optional final beat: the recovery clock.** It fits only by trimming: shot 7 to 5 seconds (from 1:25 to 1:30, then shift everything after it 5 seconds earlier) and shot 12 to 7 seconds. That frees 8 seconds for:
+
+| # | Time | Shot | On screen | Narration |
+|---|---|---|---|---|
+| 11b | 2:30 to 2:38 | Admin page, tab **Recovery** | A started recovery: "71 hours left", the drafted bank recall text, three steps "To do" | "If money already went out, Safi starts a 72-hour clock and drafts the recall and the FBI report. A person sends them." |
+
+With 11b the total stays 3:00. Without it, keep the original 12 shots. Recommendation: keep the original; the recovery beat is the weakest of the moments visually and the freeze already closes the story.
+
 ## What each criterion gets from the video
 
 | Criterion | Where it shows |

@@ -187,3 +187,10 @@ If you only have three users: steps 1 to 3 still show the separation of duties; 
 2. Ask the published agent the is-safe-to-pay question in that section. Expect **DO_NOT_PAY, ACCOUNT_MISMATCH** and no account number in the answer.
 3. Ask it "What is the status of <a demo work item key>?". Expect the state and the reason, and a "Read the case status" row in that case's Safi activity by "Safi Analyst (agent) for <you>", with the badge **Agent for person**.
 4. Optional, external client: the Claude Code part of the same section.
+
+### Check 20: recovery clock (SPEC.md 2.4)
+1. Admin page, tab **Recovery (0)**: the empty state "No recoveries".
+2. Fill `MC-42`, `Acme Supplies Ltd`, `48250.00`, `GBP`, `2026-11-13`, `5555`, and "Supplier says they never received it". Press **Start 72-hour recovery clock**.
+3. Expect a card "72 hours left" (or 71), "MC-42: GBP 48250.00, sent 2026-11-13, to ****5555", three steps "To do", each with a drafted text: the recall request asks for "a Hold Harmless Letter or Letter of Indemnity"; the IC3 checklist starts "File at https://www.ic3.gov". The tab now reads **Recovery (1)** and the **Alarms** tab has "A payment was reported as sent to a wrong account".
+4. Typing a full account number in "Last 4 digits only" is refused: "Give only the last four digits of the wrong account".
+5. For each step, type a note and press **Mark done**. After the third, the card shows **Closed**.

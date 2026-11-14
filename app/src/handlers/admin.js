@@ -16,6 +16,7 @@ import { demoModeState } from '../registry/demo.js';
 import { formatWhen } from '../cases/view.js';
 import { setUpJudgeDemo, judgeDemoChecklist } from '../judge/seed.js';
 import { CONFIG } from '../config.js';
+import { startRecovery, markRecoveryStep, listRecoveries } from '../recovery/service.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 
@@ -57,7 +58,8 @@ export function adminHandlers(db, deps) {
         importColumns: IMPORT_COLUMNS,
         demo: await demoModeState(db),
         demoBanner: CONFIG.demoBanner,
-        judgeDemo: await judgeDemoChecklist(db)
+        judgeDemo: await judgeDemoChecklist(db),
+        recoveries: await listRecoveries(db, now())
       };
     },
     async engageFreeze(req) { return engageFreeze(db, await admin(req), opts({ reason: req.payload?.reason })); },
@@ -74,6 +76,8 @@ export function adminHandlers(db, deps) {
       const [bg] = await db.query('SELECT issue_key FROM break_glass WHERE bg_id = ?', [req.payload?.bgId]);
       return approveBreakGlass(db, actor, req.payload?.bgId, opts({ reason: req.payload?.reason, creatorAccountId: bg ? await creatorOf(bg.issue_key) : null }));
     },
+    async startRecovery(req) { return startRecovery(db, await admin(req), req.payload ?? {}, { now: now() }); },
+    async markRecoveryStep(req) { return markRecoveryStep(db, await admin(req), req.payload?.id, req.payload?.step, { note: req.payload?.note, now: now() }); },
     async listProjects(req) {
       await admin(req);
       return deps.listProjects ? deps.listProjects() : [];
