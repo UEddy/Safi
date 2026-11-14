@@ -20,12 +20,24 @@ Stage Two judges score "the following equally weighted criteria" (Codegeist 2026
 
 | Criterion | Target | Now | Last update | Evidence for "now" |
 |---|---|---|---|---|
-| Technological Implementation | 9.5 | 5.0 | 2026-11-14, before week 2 | Deployed to development and installed on the demo site; 151 unit tests; actor engine, ledger with global anchor, hold state machine, in-code hold. But no clickable approval path, no payment-file gate, no agent |
-| Design | 9.5 | 3.0 | 2026-11-14, before week 2 | Panel and callback screen are text-only skeletons; no empty or loading design; no registry screen |
-| Potential Impact | 9.5 | 6.5 | 2026-11-14 | Strong sourced case (IC3 2025 BEC $3.05B; Atlassian's own AP desk on JSM; RESEARCH.md 7), but "based on what's demonstrated" there is little to see yet |
-| Innovation | 9.5 | 7.0 | 2026-11-14 | Concept and actor engine (agent for X counts as X), insert-only ledger with global anchor, tamper path; but the agent, MCP check and payment-file gate are not shown |
-| Presentation | 9.5 | 1.0 | 2026-11-14 | No video, no README for judges, no Devpost page, no JUDGES.md |
-| **Total** | **95%** | **45%** | | average of the five |
+| Technological Implementation | 9.5 | 6.5 (was 5.0) | 2026-11-14, week 2 milestone | Deployed 3.6.0 to development, installed on the demo site, Runs on Atlassian eligible. Core path clickable end to end (assign, callback screen, reveal, two approvals, release), payment-run gate with a real `jira:workflowValidator`, CSV checksums, B1 to B8, Safi Analyst with 4 GET actions and a `rovo:skill`. 187 unit tests, including one that drives the whole core path through the real resolvers, and 12 planted-bug checks that each failed as expected. **Not yet seen working in a browser** (app/README.md checks 0 to 12 are waiting), so capped below 7 |
+| Design | 9.5 | 5.0 (was 3.0) | 2026-11-14, week 2 | Case panel, global page (My callbacks, Registry) and payment-run check rebuilt to DESIGN.md: state lozenge, why line, progress tracker, people chain, one primary action, decision dialogs, empty, loading and error states. No screenshot review yet; no setup wizard or health check |
+| Potential Impact | 9.5 | 7.0 (was 6.5) | 2026-11-14, week 2 | The product now stops the attacks the sources describe (planted callback number, change-and-revert at the payment file) in code that runs on the demo site; not yet shown in a README or video |
+| Innovation | 9.5 | 7.5 (was 7.0) | 2026-11-14, week 2 | "Agent for the requester counts as the requester" is now live in `check-role-eligibility`; `is-safe-to-pay` answers match or no match and ledgers every call; the payment gate binds Jira's status to Safi's ledger. MCP not built; nothing on video |
+| Presentation | 9.5 | 1.0 | 2026-11-14 | Unchanged: the root README is empty, no video, no Devpost page, no JUDGES.md |
+| **Total** | **95%** | **54%** (was 45%) | | average of the five |
+
+**Top gaps now, by points per hour** (one criterion point = 2 percentage points of the total):
+
+| Rank | Gap | Raises | Points | Hours | Points per hour |
+|---|---|---|---|---|---|
+| 1 | Root README for judges: pitch, three screenshots, install link, five demo moments | Presentation +2.0, Impact +0.7, Design +0.2 | 5.8 | 3 | 1.93 |
+| 2 | Run the 13 browser checks on the demo site and fix what breaks | Tech +1.0, Design +0.5 | 3.0 | 3 | 1.00 |
+| 3 | The 3-minute video (now unblocked: core path, payment gate and agent exist) | Presentation +5.0, Impact +0.5 | 11.0 | 10 | 1.10 |
+| 4 | Screenshot design review against DESIGN.md section 9, one polish pass | Design +1.0 | 2.0 | 3 | 0.67 |
+| 5 | JUDGES.md plus a production install link tested on a clean site | Tech +0.5, Presentation +0.5 | 2.0 | 3 | 0.67 |
+
+The rest of this file keeps the baseline gap tables from before week 2 for reference.
 
 ## What a 9.5 looks like, and the gaps
 
@@ -112,4 +124,5 @@ One point on one criterion is worth 2 percentage points of the total (each crite
 
 | Date | Milestone | Change |
 |---|---|---|
-| 2026-11-14 | Baseline before week 2 | First scores, evidence above |
+| 2026-11-14 | Baseline before week 2 | First scores: 45% |
+| 2026-11-14 | Week 2 milestone (core path, screens, payment gate, Safi Analyst) | Tech 5.0 to 6.5, Design 3.0 to 5.0, Impact 6.5 to 7.0, Innovation 7.0 to 7.5, Presentation 1.0. Total 54% |

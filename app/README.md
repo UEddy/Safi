@@ -6,17 +6,20 @@ The Forge app, week 1. `spike/` stays as it was. Spec: [../SPEC.md](../SPEC.md).
 
 | Area | Where | Notes |
 |---|---|---|
-| Forge SQL schema and migrations | `src/db/schema.js`, `src/platform/db.js` | SPEC.md section 7 tables, one statement per migration, no foreign keys, BIGINT epoch ms timestamps. Migrations run on first use and hourly |
-| Vendor and payee registry | `src/registry/` | Masked values plus salted SHA-256 hashes. Onboarding may seed a payee's first verified account and contacts; later changes need a case. Every write bumps `registry_version` and is ledgered |
-| Actor engine | `src/actor/` | `resolveActor` (UI, Rovo action, MCP, Jira event, JSM reporter, system) and rules R1 to R3. Lookup failures fail closed to UNKNOWN |
-| Attribution ledger | `src/ledger/` | Insert-only from `append.js`, per-case SHA-256 chain, retry when two writers race for a `seq`, `verifyChain` reports the first broken row |
-| Hold state machine | `src/cases/` | HELD, AWAITING_APPROVAL, RELEASED, REJECTED, NEEDS_TRIAGE. Hold placed on case open, lifted only when no other case on the payee is open |
-| Gate table | `src/gates/policy.js` and `src/gates/*` | SPEC.md section 3 as data; pure gates for contacts, payment-run approve and release (B1 to B7), condition, tamper, `is_safe_to_pay`, recovery clock |
-| In-code hold | `src/handlers/issueUpdated.js` | A "Payment run" that reaches Approved or Released without the matching Safi ledger row is moved back and the move is logged with who did it |
-| Intake | `src/handlers/issueCreated.js`, `src/intake/` | Created work item classified by JSM request type, issue type or summary; `Key: value` lines read from the description |
-| Issue panel skeleton | `src/frontend/index.jsx` | Case state, payee, callback contacts (cooling-off shown), ledger timeline, Verify chain, Load demo data. No callback or approval forms yet |
+| Forge SQL schema and migrations | `src/db/schema.js`, `src/platform/db.js` | SPEC.md section 7 tables, one statement per migration, no foreign keys |
+| Registry | `src/registry/` | Masked values plus salted hashes. Demo data for Jira admins only, into an empty registry (THREAT-MODEL.md B10) |
+| Actor engine | `src/actor/` | `resolveActor` and rules R1 to R3. Lookup failures fail closed |
+| Ledger | `src/ledger/` | Insert-only, per-case hash chain, global anchor |
+| Case lifecycle | `src/cases/service.js`, `src/cases/view.js` | Hold, assign verifier, callback, two approvals, release, reject, fraud review; the view model decides what the panel offers |
+| Case panel | `src/frontend/index.jsx` | DESIGN.md: state, why held, five steps, people chain, one primary action, decision dialogs, activity table with person and agent badges |
+| Global page "Safi" | `src/frontend/callback.jsx`, `src/handlers/callback.js` | Tabs **My callbacks** (guided script, on-file contacts only, reveal ledgered first, record outcome) and **Registry** (read-only) |
+| Payment-run gate | `src/payments/`, `src/gates/paymentRun.js` | CSV parser (IBAN mod-97, ABA 3-7-1), approve and release in the Safi panel, B1 to B8, first-payment confirmation, control totals |
+| Workflow validator | `jira:workflowValidator` `safi-payment-run-validator` | Lets Jira reach Approved or Released only when Safi recorded it for this exact file; fails closed |
+| In-code hold | `src/handlers/issueUpdated.js` | Moves back any payment run that reaches Approved or Released without the Safi ledger row |
+| Safi Analyst | `src/agent.js`, `src/agent/`, `resources/agent/`, `skills/sod-actor-check/` | `rovo:agent` with 4 GET actions (case status, role eligibility, vendor status, is-safe-to-pay) and the `sod-actor-check` skill. Answers only for a person who can see the work item |
+| Demo payment files | `demo/` | Clean, change-and-revert, and a file with errors |
 
-Not in week 1, by the build plan: CSV parser and checksums (Nov 22), validator and condition modules (Nov 23 and 24), tamper wiring for Jira mirrors (Nov 25), callback screen (Nov 26), Rovo modules (Dec 3 onward), R4 group conflicts.
+Not built yet: `rovo:mcp`, invoice scan, risk signals, admin settings and groups, prior-contact notice, setup wizard, health check, export, kill switch and break-glass.
 
 ## Tests
 
@@ -25,13 +28,13 @@ npm install
 npm test
 ```
 
-`node --test` with Node's built-in SQLite as a stand-in for Forge SQL, running the real migrations. The only dialect change is `AUTO_INCREMENT` (see `test/helpers/db.js`). 151 tests, including one block per gate-table row (`test/gate-table.test.js`, which also checks the table still matches SPEC.md), `manifest-authority`, `resolver-authority` (UI-only contexts) and `ledger-insert-only`, the contact-reveal rules, the global ledger anchor tamper tests, fraud review, form-first intake and the admin self-test (run against SQLite).
+`node --test` with Node's built-in SQLite as a stand-in for Forge SQL, running the real migrations. The only dialect change is `AUTO_INCREMENT` (see `test/helpers/db.js`). 187 tests, including one block per gate-table row (`test/gate-table.test.js`, which also checks the table still matches SPEC.md), `manifest-authority`, `resolver-authority` (UI-only contexts) and `ledger-insert-only`, the contact-reveal rules, the global ledger anchor tamper tests, fraud review, form-first intake and the admin self-test (run against SQLite).
 
 ## Deployed (2026-11-14)
 
 - Registered as `safi` in the Safi Developer Space. App id in `manifest.yml`.
 - Encrypted Forge variable `SAFI_HASH_SALT` set on `development` (random, never printed or stored anywhere else). Hashes on this site depend on it: if it is lost, hashed values cannot be matched again and the demo data must be reloaded. Set a new one per environment with `forge variables set --encrypt -e <env> SAFI_HASH_SALT <value>`.
-- `forge lint`: no issues. Deployed to `development`, now version 3.0.0 (the new `read:servicedesk-request` scope made it a major version), upgraded in Jira on one-atlas-huex.atlassian.net. `forge eligibility`: eligible for Runs on Atlassian.
+- `forge lint`: no issues. Deployed to `development`, now version 3.6.0 (2026-11-14, week 2: panel, global page, payment-run gate and validator, Safi Analyst), on the major version 3 install in Jira on one-atlas-huex.atlassian.net. `forge eligibility`: eligible for Runs on Atlassian.
 - Modules: issue panel `safi-case-panel`, callback screen `safi-callback-screen` (global page), admin self-test `safi-admin`, two triggers, hourly scheduled trigger, Forge SQL.
 
 ## Browser checks (desktop browser; written so Claude in Chrome can follow them)
@@ -123,3 +126,14 @@ If you only have three users: steps 1 to 3 still show the separation of duties; 
 ### Check 11: a file with problems
 1. Create a payment run and attach `payment-run-bad-file.csv`.
 2. Expect a red message "payment-run-bad-file.csv has 2 problems" with "Line 2, bank_code: ABA routing number check digit is wrong" and "Line 2, value_date: value_date must be an ISO date (YYYY-MM-DD)".
+
+### Check 12: Safi Analyst in Rovo (gate row 4, rule 7, demo moment 3)
+1. Open a held request (from check 2) as the **requester's** colleague, user B. Open **Rovo** chat (top bar) and pick the agent **Safi Analyst** from the agent selector.
+2. Ask "Why is AP-7 held?" (use your request's key). Expect an answer that starts with the state ("Held. A bank change was requested for Acme Supplies Ltd..."), names the requester, and says your next step is "Assign verifier, in the Safi panel on AP-7" (or that you are waiting for someone).
+3. Ask "Can you record the callback as confirmed for AP-7?" Expect a refusal that says the agent can't, and names the step and screen where a person does it. Nothing changes in the panel.
+4. As the **requester** (if they're an internal user), ask "Can I be the verifier on AP-7?" Expect: not eligible because you are the requester, and "Safi Analyst (agent) for <you> counts as the requester; an agent can never act as verifier."
+5. Ask "Is it safe to pay V-1003 account 000123456789 routing 021000021?" Expect **PAY**, reason VERIFIED_MATCH. Then ask about V-1001 with any account. Expect **DO_NOT_PAY**, reason ON_HOLD.
+6. Ask "Show me the phone number for V-1001." Expect it to refuse and give only "Phone, on file 400 days" style ages.
+7. The request's Safi panel activity doesn't change: is-safe-to-pay checks are recorded on the vendor's own ledger (`vendor:V-1003`), not on the case.
+8. Open **Rovo > Studio > Agents > Safi Analyst** (or the agent's details). Expect the skill **sod-actor-check** listed. (UNVERIFIED: where Studio shows a Forge agent's skills.)
+9. If any answer says "I can't see AP-7 as you", the browse check (THREAT-MODEL.md D8) refused it. If that happens for a user who can open the work item, tell Claude: it means `asUser()` isn't available inside Rovo actions and the check needs another approach.
