@@ -1000,7 +1000,9 @@ Labels: FIXTURE (offline test) and LIVE (demo site). F01 to F44 are kept from th
 
 ---
 
-## 12. Spec corrections proposed by this pass (Eddy to decide)
+## 12. Spec corrections from this pass
+
+**Applied to SPEC.md on 2026-11-14 (Eddy's decision).**
 
 1. **New vendor onboarding (SPEC.md 2.1, 7.1 F5):** the spec says a new vendor is created *pending*; the code lets one human seed a VERIFIED first account and back-date contacts. Proposed fix: A13.
 2. **Non-ACTIVE payees at the payment gate (SPEC.md 2.3):** add B8 (DORMANT or PENDING blocked), and make `is_safe_to_pay` answer DO_NOT_PAY for DORMANT. Proposed fix: A14.
