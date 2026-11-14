@@ -44,7 +44,7 @@ Eddy makes every product and scope decision. Recommend and explain, but never de
 - Full title "Safi: Payment Verification" on Devpost, the app listing, the video title and the README heading. Inside the product, just "Safi".
 
 ## Environment facts
-- Repo: UEddy/Codedigest. Build branch: safi-week1 (PR #2) until merged; then main.
+- Repo: UEddy/Safi (renamed from UEddy/Codedigest on 2026-11-14). Build branch: safi-week1 (PR #2) until merged; then main.
 - Forge apps: safi (real app, folder app/) and safi-spike (folder spike/), both in the "Safi" Developer Space.
 - Demo site: one-atlas-huex.atlassian.net (expires 2027-02-12). Test space: Marketing Content (key MC, company-managed).
 - Forge CLI here uses FORGE_EMAIL and FORGE_API_TOKEN from the environment. forge install on the demo site needs --product jira --environment development.
