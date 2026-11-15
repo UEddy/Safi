@@ -87,6 +87,9 @@ permissions:
   scopes:
     - read:jira-work
     - read:chat:rovo
+    # Prior-contact notice spike (2026-11-15). Spike only; app/ is unchanged until Eddy decides.
+    - read:jira-user
+    - write:servicedesk-request
 
 app:
   runtime:

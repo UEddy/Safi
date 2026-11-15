@@ -92,3 +92,10 @@ Result notes. Browser test by Eddy on 2026-11-14, on a phone browser in desktop 
 | MCP tool listed | Pending (Eddy's PC test, on 3.0.0 with `read:chat:rovo`) | |
 | Eligibility | Pass (CLI) | `forge eligibility`: eligible for Runs on Atlassian, version 2.0.0 in development; `forge deploy` reported 2.1.0 eligible too. Confirm nothing changes after the remaining checks |
 | Upload host | Recorded | `deployment-artifacts-914424261525-us-west-2.s3.us-west-2.amazonaws.com` |
+
+### Prior-contact notice spike (2026-11-15, safi-spike 4.0.0)
+
+- Added to the spike only: a panel section "Prior-contact notice (P00)" and the resolver `notifyPriorContact`. It finds the old contact's account by email (`GET /rest/api/3/user/search`, `read:jira-user`), adds it as a request participant and posts a public comment (`/rest/servicedeskapi/request/{key}/participant` and `/comment`, `write:servicedesk-request`). It runs as the app or as the signed-in user.
+- Scopes added to the spike: `read:jira-user`, `write:servicedesk-request`. `forge lint`: one approval (major version, scope change). `forge deploy -e development --non-interactive --approve MAJOR_VERSION_RULE`: deployed **4.0.0**, eligible for Runs on Atlassian. `forge install --upgrade` on one-atlas-huex: "Upgrade complete!".
+- Browser test: PC-SESSION.md P00. Result: pending.
+

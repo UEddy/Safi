@@ -6,6 +6,41 @@ For Eddy's next PC session on **https://one-atlas-huex.atlassian.net**, app vers
 
 ## Part 1: pending checks, in this order
 
+### P00 Prior-contact notice spike (first thing; decides `write:servicedesk-request`)
+
+Tests whether JSM itself can email the contact on file before a change, with no egress. Runs in **safi-spike 4.0.0** only; the real app is unchanged. Before starting, do [JSM-SETUP.md](JSM-SETUP.md) steps 1 to 4 (the JSM space `AP` and the request type).
+
+1. **Make the old contact a customer.** In the AP space, **Customers** > **Add customers** > `eddyhamezz+oldcontact@gmail.com` > add.
+   - In your main Gmail inbox (mail to the +oldcontact address arrives there), open the invitation from the help center and finish signing up (set a password).
+   - Atlassian's troubleshooting list says a participant needs a verified email.
+   - **Screenshot:** `pc-00a-invite-email.png`
+2. **Raise a request.** Open the portal (AP space > **Channels** > portal URL) and raise **Change supplier bank details** as yourself, with **Vendor ID** `V-1001` and **New account number** `GB33 BUKB 2020 1555 5555 55`. Note the request key, for example `AP-1`.
+3. **Run the spike.** Open the request in Jira (agent view). Open the panel **Safi spike** (the apps icon under the title, then Safi spike). In "Old contact's email", type `eddyhamezz+oldcontact@gmail.com` and press **Notify as the app**.
+   - **Expect** a JSON box with:
+     - `"runAs": "app"`;
+     - an `accountId`;
+     - a step `user search`, status 200, with one match whose `accountType` is `customer`;
+     - a step `add participant`, status 204 or 200;
+     - a step `public comment`, status 201.
+   - **Screenshot:** `pc-00b-spike-result.png`
+4. **If** `add participant` or `public comment` shows 401, 403 or 404:
+   - copy the whole JSON;
+   - press **Notify as me** and copy that JSON too.
+
+   This tells whether the app itself may do it (Safi would need that) or only a signed-in agent.
+5. **On the request in Jira:**
+   - **Expect** the old contact listed under **Request participants**, and a comment visible to customers reading "Safi: a change to your payment details was requested on this request. If this was not you, reply to this email."
+   - Write down who the comment's author shows as.
+6. **In your main Gmail inbox, within about 5 minutes,** expect up to two emails from the site's help center, addressed to `eddyhamezz+oldcontact@gmail.com`:
+   - **"Participant added":** you were added to the request `<key>` Change supplier bank details;
+   - **"Public comment added":** containing exactly "Safi: a change to your payment details was requested on this request. If this was not you, reply to this email."
+
+   UNVERIFIED: the exact subject lines, the sender address, and whether JSM sends these for a comment written by an app.
+   - **Screenshot:** `pc-00c-notice-email.png`, the email with its sender, subject and body visible.
+7. **Optional:** reply to the notice email with "This was not me". Write down whether the reply appears as a comment on the request (needs the email channel to be on; UNVERIFIED).
+- **Fail if:** no email arrives within 15 minutes (check spam). Record the step statuses and which, if any, email arrived.
+- **Tell Claude:** the JSON from steps 3 and 4, the comment author, each email's subject and sender, and whether the reply in step 7 came through.
+
 ### P01 Hourly ledger check
 - **Clicks:** Jira cog > **Apps** > **Safi** > tab **Health** > **Check again**.
 - **Expect:** row **Hourly ledger check** reads "Passed less than an hour ago: Ledger intact: N entries across M ledgers" (or "Passed 1 hour ago: ..."), with N of **83 or more** and M of 16 or more.
