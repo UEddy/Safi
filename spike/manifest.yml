@@ -1,6 +1,14 @@
 # Throwaway spike for Safi. Not the real app.
 # app.id is filled in by `forge register`.
 modules:
+  # JSM panel test (2026-11-15, PC-SESSION.md P10): does a jira:issueContext panel start open or collapsed in the
+  # JSM agent view and in a Jira work item? No resolver, no scope.
+  jira:issueContext:
+    - key: spike-issue-context
+      resource: context
+      render: native
+      title: Safi spike context panel
+      label: Safi spike
   jira:issuePanel:
     - key: spike-issue-panel
       resource: panel
@@ -80,6 +88,8 @@ modules:
       handler: index.runMigrations
 
 resources:
+  - key: context
+    path: src/frontend/context.jsx
   - key: panel
     path: src/frontend/index.jsx
 

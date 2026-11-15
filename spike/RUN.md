@@ -99,3 +99,9 @@ Result notes. Browser test by Eddy on 2026-11-14, on a phone browser in desktop 
 - Scopes added to the spike: `read:jira-user`, `write:servicedesk-request`. `forge lint`: one approval (major version, scope change). `forge deploy -e development --non-interactive --approve MAJOR_VERSION_RULE`: deployed **4.0.0**, eligible for Runs on Atlassian. `forge install --upgrade` on one-atlas-huex: "Upgrade complete!".
 - Result: **not pursued, Eddy 2026-11-15.** Never run in a browser. The real app does not request `write:servicedesk-request`, and the prior contact is not notified (SPEC.md 2.2 step 13). safi-spike 4.0.0 is left as deployed.
 
+### JSM panel test (2026-11-15, safi-spike 4.1.0)
+
+- Added a minimal `jira:issueContext` module (`spike-issue-context`, `render: native`, title "Safi spike context panel", label "Safi spike", resource `src/frontend/context.jsx`, no resolver). Properties checked against the jira:issueContext manifest reference (`key`, `resource`, `render`, `title`, `label` required; `resolver` optional; no scope listed).
+- `forge lint`: no issues, no approval (no new scope). `forge deploy -e development`: **4.1.0**, eligible for Runs on Atlassian. The site was already at the latest version.
+- Browser test: PC-SESSION.md P10. Result: pending.
+

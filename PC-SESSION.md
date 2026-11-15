@@ -81,6 +81,14 @@ BROWSER-SESSION.md Part D (D01 to D10). D10, the import, ends demo mode for good
 8. **Amounts:** demo item 6. **Expect:** "USD 2,310.50" on one line in the control totals and the line table.
 - **Screenshot:** `pc-09-rechecks.png` (item 3's panel)
 
+### P10 JSM panel test: does a context panel start open? (safi-spike 4.1.0)
+Tests whether the `jira:issueContext` module (a collapsible panel under the fields on the right) would show Safi to JSM agents without a click, where the issue panel didn't (P02). Spike only; Safi itself is unchanged.
+1. Open **AP-1** in the JSM agent view. Find "Safi spike" under the fields on the right. **Write down:** is it there; does it start **open** (showing "Safi spike context panel") or **collapsed** (only the label "Safi spike")? Reload once and check again.
+2. Open it if collapsed, reload the page. **Write down:** does it stay open after the reload?
+3. Repeat steps 1 and 2 on an MC work item (for example MC-5).
+4. **Expect:** either open or collapsed; there is no fail, the answer decides the module. If it starts open (or stays open once opened) in the JSM view, it is a candidate surface for Safi's agents; if it is always collapsed, it is no better than the issue panel.
+- **Screenshots:** `pc-10a-context-ap1.png`, `pc-10b-context-mc.png`
+
 ## Results, session 2 (2026-11-15, app 4.10.0)
 
 | Step | Result | What was shown |
