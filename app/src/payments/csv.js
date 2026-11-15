@@ -12,6 +12,11 @@ export const MAX_LINES = 5000;
 
 /** RFC 4180-style split of one CSV record (quotes, doubled quotes, commas inside quotes). */
 export function splitCsvLine(line) {
+  return splitCsvLineChecked(line).cells;
+}
+
+/** Like splitCsvLine, and reports a quote left open at the end of the line (review R5). */
+export function splitCsvLineChecked(line) {
   const out = [];
   let cur = '';
   let q = false;
@@ -23,7 +28,7 @@ export function splitCsvLine(line) {
     else if (ch === ',') { out.push(cur); cur = ''; } else cur += ch;
   }
   out.push(cur);
-  return out.map((s) => s.trim());
+  return { cells: out.map((s) => s.trim()), unterminated: q };
 }
 
 export function ibanValid(iban) {
@@ -73,18 +78,30 @@ const isIsoDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.par
 export function parseRunCsv(text) {
   const errors = [];
   const rows = String(text ?? '').replace(/^﻿/, '').split(/\r?\n/);
-  const header = splitCsvLine(rows[0] ?? '').map((h) => h.toLowerCase());
+  const head = splitCsvLineChecked(rows[0] ?? '');
+  const header = head.cells.map((h) => h.toLowerCase());
   const missing = COLUMNS.filter((c) => !header.includes(c) && REQUIRED.has(c));
   if (!rows[0]?.trim() || missing.length) {
     return { lines: [], errors: [{ line: 1, column: missing.join(', ') || 'header', message: missing.length ? `Missing column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}` : 'The file has no header row' }], totals: {} };
   }
+  // Review R5: Safi must check exactly what the bank will read. A column named twice (a bank may read the first,
+  // Safi the last), a column Safi doesn't know (a bank may read it), or a broken quote refuses the whole file.
+  const headerErrors = [];
+  if (head.unterminated) headerErrors.push({ line: 1, column: 'header', message: 'The header has a quote that is never closed' });
+  const dupes = [...new Set(header.filter((h, i) => header.indexOf(h) !== i))];
+  if (dupes.length) headerErrors.push({ line: 1, column: dupes.join(', '), message: `Column named more than once: ${dupes.join(', ')}. A bank may read a different one than Safi checks.` });
+  const unknown = header.filter((h) => !COLUMNS.includes(h));
+  if (unknown.length) headerErrors.push({ line: 1, column: unknown.map((h) => h || '(empty)').join(', '), message: `Column${unknown.length > 1 ? 's' : ''} Safi doesn't check: ${unknown.map((h) => h || '(empty)').join(', ')}. Remove ${unknown.length > 1 ? 'them' : 'it'}; Safi only approves files it can check in full.` });
+  if (headerErrors.length) return { lines: [], errors: headerErrors, totals: {} };
   const lines = [];
   for (let i = 1; i < rows.length; i++) {
     if (!rows[i].trim()) continue;
-    const cells = splitCsvLine(rows[i]);
+    const { cells, unterminated } = splitCsvLineChecked(rows[i]);
     const rec = { line: i + 1 };
-    header.forEach((h, j) => { if (COLUMNS.includes(h)) rec[h] = cells[j] ?? ''; });
+    header.forEach((h, j) => { rec[h] = cells[j] ?? ''; });
     const err = (column, message) => errors.push({ line: i + 1, column, message });
+    if (unterminated) err('line', 'A quote on this line is never closed (a value may run onto the next line)');
+    if (cells.length !== header.length) err('line', `This line has ${cells.length} values but the header has ${header.length} columns`);
     for (const c of REQUIRED) if (!rec[c]) err(c, `${c} is empty`);
     rec.account_scheme = String(rec.account_scheme ?? '').toUpperCase();
     if (rec.account_scheme && !SCHEMES.has(rec.account_scheme)) err('account_scheme', 'account_scheme must be IBAN, NUBAN, US_ABA or UK_SORT');
