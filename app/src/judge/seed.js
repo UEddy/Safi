@@ -14,6 +14,9 @@ import { callbackOptions } from '../gates/contacts.js';
 import { hashAccount } from '../crypto/hash.js';
 import { getControl, setControl } from '../controls/store.js';
 import { RUN_LABEL } from '../gates/inCodeHold.js';
+import { demoWindow } from '../controls/demoWindow.js';
+import { approveFreezeLiftAsDemoAdmin } from '../controls/freeze.js';
+import { acknowledgeAlarmAsDemoAdmin, openAlarms } from '../controls/alarms.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 export const DEMO_LABEL = 'safi-demo';
@@ -53,6 +56,29 @@ async function demoCase(db, issueKey, ownerId, requester, account, now) {
 // option to open it by default (jira:issuePanel page, VERIFIED 2026-11-15). A Jira admin can pick "Show for all
 // work items" in the panel's ••• menu.
 export const PANEL_HINT = 'Open the Safi panel: the apps icon under the title, then Safi.';
+
+// The 8th checklist line (Eddy, 2026-11-15). Not a work item: it happens on this admin page.
+export const FREEZE_STEP = Object.freeze({ n: 8, title: 'Release freeze', does: 'Freeze all releases, then unfreeze it: a demo admin has given 1 of 2.', key: null });
+
+/**
+ * Demo admin (Eddy, 2026-11-15; THREAT-MODEL.md demo admin exception). A judge is the only real admin on their
+ * site, and unfreezing or closing an alarm needs two. While demo mode is on, the demo admin gives 1 of 2 on a
+ * freeze a real admin engaged and on each open alarm, all inside the demo window; the judge gives 2 of 2.
+ * Outside demo mode this does nothing. Every action is ledgered as the demo person.
+ */
+export async function demoAdminAssist(db, { now = Date.now() } = {}) {
+  if (!(await demoWindow(db)).on) return { acted: false };
+  const demoAdmin = issueDemoPerson('admin');
+  const done = { freeze: false, alarms: 0 };
+  const f = await approveFreezeLiftAsDemoAdmin(db, demoAdmin, { now }).catch((e) => (e.code === 'OUTSIDE_DEMO_WINDOW' ? { skipped: true } : Promise.reject(e)));
+  done.freeze = !f.skipped;
+  for (const a of await openAlarms(db)) {
+    if (a.acknowledgedBy) continue;
+    const r = await acknowledgeAlarmAsDemoAdmin(db, demoAdmin, a.alarmId, { now }).catch((e) => (e.code === 'OUTSIDE_DEMO_WINDOW' ? { skipped: true } : Promise.reject(e)));
+    if (!r.skipped) done.alarms += 1;
+  }
+  return { acted: done.freeze || done.alarms > 0, ...done };
+}
 
 export async function judgeDemoChecklist(db) {
   const ctl = await getControl(db, 'judge_demo');

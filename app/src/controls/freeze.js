@@ -10,6 +10,8 @@ import { readLedger } from '../ledger/read.js';
 import { KINDS } from '../actor/resolve.js';
 import { getControl, setControl } from './store.js';
 import { raiseAlarm } from './alarms.js';
+import { isIssuedDemoPerson } from '../actor/demoPeople.js';
+import { demoWindow, insideDemoWindow } from './demoWindow.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 export const CONTROLS_CASE = 'controls:global';
@@ -29,7 +31,9 @@ export async function freezeStatus(db) {
   const rows = await readLedger(db, CONTROLS_CASE);
   const lastEngage = rows.map((r) => r.action).lastIndexOf('FREEZE_ENGAGED');
   const since = lastEngage >= 0 ? rows[lastEngage] : null;
-  const liftApprovals = on && since ? rows.slice(lastEngage + 1).filter((r) => r.action === 'FREEZE_LIFT_APPROVED').map((r) => r.human_account_id) : [];
+  // A demo admin's approval counts only while demo mode is on (THREAT-MODEL.md demo admin exception).
+  const demoOn = (await demoWindow(db)).on;
+  const liftApprovals = on && since ? rows.slice(lastEngage + 1).filter((r) => r.action === 'FREEZE_LIFT_APPROVED' && (demoOn || r.actor_kind !== KINDS.DEMO_PERSON)).map((r) => r.human_account_id) : [];
   return { on, since: since ? Number(since.ts) : null, reason: on ? since?.reason ?? null : null, engagedBy: on ? (since?.human_account_id ?? 'Safi') : null, liftApprovals };
 }
 
@@ -64,6 +68,25 @@ export async function approveFreezeLift(db, actor, { reason, now = Date.now(), i
   await raiseAlarm(db, 'FREEZE_LIFTED', `Unfrozen by two admins`, { now });
   if (liftHeldPayees) await liftHeldPayees(db, now);
   return { on: false, approvals: 2 };
+}
+
+/**
+ * Demo admin (Eddy, 2026-11-15; THREAT-MODEL.md demo admin exception): while demo mode is on, after a real admin
+ * froze releases inside the demo window, a demo person gives unfreeze approval 1 of 2, so a judge alone can give
+ * 2 of 2. Never the second approval, never outside demo mode, never on an automatic freeze. Ledgered as demo.
+ */
+export async function approveFreezeLiftAsDemoAdmin(db, demo, { now = Date.now() } = {}) {
+  if (!isIssuedDemoPerson(demo)) throw fail('NOT_DEMO_PERSON', 'Only an issued demo person can act as the demo admin.');
+  const w = await demoWindow(db);
+  if (!w.on) throw fail('DEMO_MODE_OFF', 'Demo people never act when demo mode is off.');
+  const st = await freezeStatus(db);
+  if (!st.on || st.liftApprovals.length > 0) return { skipped: true };
+  const rows = await readLedger(db, CONTROLS_CASE);
+  const engaged = rows[rows.map((r) => r.action).lastIndexOf('FREEZE_ENGAGED')];
+  if (!engaged || engaged.actor_kind !== KINDS.HUMAN) return { skipped: true, reason: 'Only a freeze a real admin engaged' };
+  if (!insideDemoWindow(w, engaged.ts)) throw fail('OUTSIDE_DEMO_WINDOW', 'This freeze was not engaged while demo mode was on.');
+  await appendLedger(db, CONTROLS_CASE, { actor: demo, action: 'FREEZE_LIFT_APPROVED', meaning: 'Approved unfreezing releases', reason: 'Demo admin: approval 1 of 2 so the judge can unfreeze alone (demo mode only)', evidenceRef: { slot: 1, demo: true } }, { now });
+  return { on: true, approvals: 1 };
 }
 
 /** The hourly ledger check (backlog #7): a failure raises an alarm and freezes releases automatically. */

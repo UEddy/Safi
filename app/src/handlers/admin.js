@@ -14,7 +14,8 @@ import { requestBreakGlass, approveBreakGlass, listBreakGlass } from '../control
 import { proposeImport, approveImport, rejectImport, listImports, IMPORT_COLUMNS } from '../registry/import.js';
 import { demoModeState } from '../registry/demo.js';
 import { formatWhen } from '../cases/view.js';
-import { setUpJudgeDemo, judgeDemoChecklist, PANEL_HINT } from '../judge/seed.js';
+import { setUpJudgeDemo, judgeDemoChecklist, PANEL_HINT, demoAdminAssist, FREEZE_STEP } from '../judge/seed.js';
+import { isDemoPersonId, demoPersonName } from '../actor/demoPeople.js';
 import { CONFIG } from '../config.js';
 import { startRecovery, markRecoveryStep, listRecoveries } from '../recovery/service.js';
 import { buildHealth } from '../health/report.js';
@@ -39,7 +40,7 @@ export function adminHandlers(db, deps) {
   const recoveryDeps = async () => ({ isJiraAdmin: deps.isJiraAdmin, getUserGroups: deps.getUserGroups, groups: deps.groups ?? (await currentGroups(db, now())) });
   const opts = (extra = {}) => ({ now: now(), isAdmin: true, ...extra });
   const creatorOf = async (issueKey) => (deps.getRunFile ? (await deps.getRunFile(issueKey).catch(() => null))?.creatorAccountId ?? null : null);
-  const name = async (id) => (id ? (await deps.lookupUser(id).catch(() => null))?.displayName ?? 'someone' : null);
+  const name = async (id) => (id ? (isDemoPersonId(id) ? demoPersonName(id) : (await deps.lookupUser(id).catch(() => null))?.displayName ?? 'someone') : null);
   return {
     async runSelfTest(req) {
       const actor = await admin(req);
@@ -52,25 +53,31 @@ export function adminHandlers(db, deps) {
     // One read for the whole page.
     async getControls(req) {
       const actor = await admin(req);
+      // Judge mode: the demo admin gives 1 of 2 on a freeze and on open alarms (demo mode only).
+      await demoAdminAssist(db, { now: now() });
       const f = await freezeStatus(db);
       const alarms = await openAlarms(db);
       const bg = await listBreakGlass(db);
       const imports = await listImports(db);
       return {
         viewer: actor.humanAccountId,
-        freeze: { ...f, since: f.since ? formatWhen(f.since) : null, engagedByName: f.engagedBy === 'Safi' ? 'Safi (automatic)' : await name(f.engagedBy), liftApprovedByMe: f.liftApprovals.includes(actor.humanAccountId), liftApprovals: f.liftApprovals.length },
-        alarms: await Promise.all(alarms.map(async (a) => ({ ...a, raisedAt: formatWhen(a.raisedAt), acknowledgedByName: await name(a.acknowledgedBy), mine: a.acknowledgedBy === actor.humanAccountId }))),
+        freeze: { ...f, since: f.since ? formatWhen(f.since) : null, engagedByName: f.engagedBy === 'Safi' ? 'Safi (automatic)' : await name(f.engagedBy), liftApprovedByMe: f.liftApprovals.includes(actor.humanAccountId), liftApprovals: f.liftApprovals.length, liftApprovers: await Promise.all(f.liftApprovals.map(async (id) => ({ name: await name(id), demo: isDemoPersonId(id) }))) },
+        alarms: await Promise.all(alarms.map(async (a) => ({ ...a, raisedAt: formatWhen(a.raisedAt), acknowledgedByName: await name(a.acknowledgedBy), acknowledgedByDemo: isDemoPersonId(a.acknowledgedBy), mine: a.acknowledgedBy === actor.humanAccountId }))),
         breakGlass: await Promise.all(bg.slice(0, 20).map(async (b) => ({ ...b, requestedAt: formatWhen(b.requestedAt), expiresAt: b.expiresAt ? formatWhen(b.expiresAt) : null, requestedByName: await name(b.requestedBy), mine: b.requestedBy === actor.humanAccountId }))),
         imports: await Promise.all(imports.slice(0, 20).map(async (i) => ({ ...i, proposedAt: formatWhen(i.proposedAt), proposedByName: await name(i.proposedBy), mine: i.proposedBy === actor.humanAccountId, records: i.records.map((r) => ({ ...r, accountVerifiedOn: r.accountVerifiedOn ? formatWhen(r.accountVerifiedOn).split(',')[0] : null, contacts: r.contacts.map((c) => ({ ...c, onFileSince: formatWhen(c.onFileSince).split(',')[0] })) })) }))),
         importColumns: IMPORT_COLUMNS,
         demo: await demoModeState(db),
         demoBanner: CONFIG.demoBanner,
-        judgeDemo: await judgeDemoChecklist(db),
+        judgeDemo: await (async () => { const j = await judgeDemoChecklist(db); return j ? { ...j, items: [...j.items, FREEZE_STEP] } : null; })(),
         panelHint: PANEL_HINT,
         recoveries: await listRecoveries(db, now())
       };
     },
-    async engageFreeze(req) { return engageFreeze(db, await admin(req), opts({ reason: req.payload?.reason })); },
+    async engageFreeze(req) {
+      const r = await engageFreeze(db, await admin(req), opts({ reason: req.payload?.reason }));
+      await demoAdminAssist(db, { now: now() });
+      return r;
+    },
     async approveFreezeLift(req) { return approveFreezeLift(db, await admin(req), opts({ reason: req.payload?.reason, liftHeldPayees: liftStrandedHolds })); },
     async acknowledgeAlarm(req) { return acknowledgeAlarm(db, await admin(req), req.payload?.alarmId, opts({ note: req.payload?.note })); },
     async requestBreakGlass(req) {

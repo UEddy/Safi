@@ -3,6 +3,8 @@
 import { randomUUID } from 'node:crypto';
 import { appendLedger } from '../ledger/append.js';
 import { KINDS } from '../actor/resolve.js';
+import { isIssuedDemoPerson, isDemoPersonId } from '../actor/demoPeople.js';
+import { demoWindow, insideDemoWindow } from './demoWindow.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 export const ALARMS_CASE = 'controls:alarms';
@@ -36,14 +38,38 @@ export async function openAlarms(db) {
 }
 
 /** Two different Jira admins acknowledge an alarm; the second closes it. */
+/**
+ * Demo admin (Eddy, 2026-11-15; THREAT-MODEL.md demo admin exception): while demo mode is on, a demo person gives
+ * acknowledgement 1 of 2 on an alarm raised while demo mode was on, so a judge alone can close it with 2 of 2.
+ * Never 2 of 2, never outside demo mode, never on an alarm raised before the demo window. Ledgered as demo.
+ */
+export async function acknowledgeAlarmAsDemoAdmin(db, demo, alarmId, { now = Date.now() } = {}) {
+  if (!isIssuedDemoPerson(demo)) throw fail('NOT_DEMO_PERSON', 'Only an issued demo person can act as the demo admin.');
+  const w = await demoWindow(db);
+  if (!w.on) throw fail('DEMO_MODE_OFF', 'Demo people never act when demo mode is off.');
+  const [a] = await db.query('SELECT * FROM alarms WHERE alarm_id = ?', [alarmId]);
+  if (!a || a.state !== 'OPEN' || a.ack1_by) return { alarmId, skipped: true };
+  if (!insideDemoWindow(w, a.raised_at)) throw fail('OUTSIDE_DEMO_WINDOW', 'This alarm was not raised while demo mode was on.');
+  const res = await db.exec("UPDATE alarms SET ack1_by = ? WHERE alarm_id = ? AND ack1_by IS NULL AND state = 'OPEN'", [demo.humanAccountId, alarmId]);
+  if (res.affectedRows !== 1) return { alarmId, skipped: true };
+  await appendLedger(db, ALARMS_CASE, { actor: demo, action: 'ALARM_ACKNOWLEDGED', reason: 'Demo admin: acknowledged so the judge can close it alone (demo mode only)', evidenceRef: { alarmId, slot: 1, demo: true } }, { now });
+  return { alarmId, closed: false };
+}
+
 export async function acknowledgeAlarm(db, actor, alarmId, { now = Date.now(), isAdmin = false, note } = {}) {
   if (actor?.kind !== KINDS.HUMAN || !isAdmin) throw fail('ADMIN_ONLY', 'Only a Jira admin can acknowledge an alarm.');
   if (!String(note ?? '').trim()) throw fail('REASON_REQUIRED', 'Say what you checked.');
   const [a] = await db.query('SELECT * FROM alarms WHERE alarm_id = ?', [alarmId]);
   if (!a || a.state !== 'OPEN') throw fail('NOT_OPEN', 'This alarm is not open.');
   if (a.ack1_by === actor.humanAccountId) throw fail('SAME_PERSON', 'A second, different admin must acknowledge this alarm.');
+  // A demo admin's acknowledgement counts only while demo mode is on (THREAT-MODEL.md demo admin exception).
+  const staleDemo = a.ack1_by && isDemoPersonId(a.ack1_by) && !(await demoWindow(db)).on ? a.ack1_by : null;
+  if (staleDemo) a.ack1_by = null;
   if (!a.ack1_by) {
-    await db.exec("UPDATE alarms SET ack1_by = ? WHERE alarm_id = ? AND ack1_by IS NULL", [actor.humanAccountId, alarmId]);
+    const res = staleDemo
+      ? await db.exec("UPDATE alarms SET ack1_by = ? WHERE alarm_id = ? AND ack1_by = ? AND state = 'OPEN'", [actor.humanAccountId, alarmId, staleDemo])
+      : await db.exec("UPDATE alarms SET ack1_by = ? WHERE alarm_id = ? AND ack1_by IS NULL AND state = 'OPEN'", [actor.humanAccountId, alarmId]);
+    if (res.affectedRows !== 1) throw fail('CONCURRENT_UPDATE', 'The alarm changed while you were working on it.');
     await appendLedger(db, ALARMS_CASE, { actor, action: 'ALARM_ACKNOWLEDGED', reason: note, evidenceRef: { alarmId, slot: 1 } }, { now });
     return { alarmId, closed: false };
   }

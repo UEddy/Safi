@@ -196,6 +196,12 @@ Run with a stopwatch from C01. Each step shows the JUDGES.md time window; note t
 - **Screenshot:** `C07a-fraud-rejected.png`, `C07b-frozen.png`, `C07c-health-refusing.png`
 - **Stop the stopwatch.** Write the total time.
 
+### C07b (4:45 to 5:15) Unfreeze alone, demo mode only (from 4.10.0; checklist line 8)
+- **Clicks:** admin page (reload once after freezing) > card **Release freeze**: press **Unfreeze (2 of 2)** with a reason. Then tab **Alarms**: on each alarm press **Close (2 of 2)** with a note (reload once after unfreezing: the "freeze lifted" alarm also gets the demo admin's 1 of 2).
+- **Expect:** before: "1 of 2 so far" and "Approved unfreezing: Bisi Lawal, Jira admin (demo person)" with a **Demo person** tag; each alarm "Acknowledged by Bisi Lawal, Jira admin (demo person). A second admin closes it." with a **Demo person** tag. After: **Releases allowed**; no open alarms; panels no longer show "All releases are frozen". Judge demo card line 8: "Release freeze, on this page" with "Freeze all releases, then unfreeze it: a demo admin has given 1 of 2."
+- **Fail if:** the site stays frozen; the demo admin ever shows as giving 2 of 2.
+- **Screenshot:** `C07b-unfrozen-alone.png`
+
 ### C08 (optional, 15 seconds) Verify ledger
 - **Clicks:** item 3, Harbor Office Supplies > **Verify ledger**.
 - **Expect:** a green "Ledger intact (N entries)".

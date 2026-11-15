@@ -28,6 +28,8 @@ You act as yourself. Sample "demo people" did the steps before yours, so every S
 | 3:30 to 4:00 | **6. Ask before paying** (moment 4) | Rovo chat, Safi Analyst | "Is it safe to pay V-1003 account 000987654321 routing 021000021?" | **DO_NOT_PAY, ACCOUNT_MISMATCH**, without revealing the account on record |
 | 4:00 to 4:45 | **7. The blocked fraud attempt and the freeze** (moment 5) | Item 4, Kestrel Logistics; then the admin page | Read the case; press **Freeze all releases** with a reason | Item 4: **Rejected**, **Fraud suspected**, payee held. After freezing, every Safi panel shows "All releases are frozen" |
 
+| 4:45 to 5:15 | **8. Unfreeze, alone** | The admin page, card **Release freeze**, then tab **Alarms** | Press **Unfreeze (2 of 2)** with a reason; on each alarm press **Close (2 of 2)** | "Approved unfreezing: Bisi Lawal, Jira admin (demo person)" with a **Demo person** tag, then **Releases allowed**. In demo mode only, a demo admin gives 1 of 2 so you can give 2 of 2; on a real site two different admins are needed |
+
 Optional, 15 seconds: open item 3 (Harbor Office Supplies, released) and press **Verify ledger**.
 
 ### Jira's own status button (covered by the in-code hold)

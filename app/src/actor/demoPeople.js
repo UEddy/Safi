@@ -10,7 +10,7 @@ import { KINDS } from './resolve.js';
 const issued = new WeakSet();
 
 // The sample people. Names only; none of them is an Atlassian account.
-export const DEMO_PEOPLE = Object.freeze({ supplier: 'Jo Okeke, supplier', tunde: 'Tunde Bello', ngozi: 'Ngozi Adeyemi', amara: 'Amara Okafor' });
+export const DEMO_PEOPLE = Object.freeze({ supplier: 'Jo Okeke, supplier', tunde: 'Tunde Bello', ngozi: 'Ngozi Adeyemi', amara: 'Amara Okafor', admin: 'Bisi Lawal, Jira admin' });
 export const DEMO_PREFIX = 'demo-person:';
 export const isDemoPersonId = (id) => String(id ?? '').startsWith(DEMO_PREFIX);
 export const demoPersonName = (id) => (isDemoPersonId(id) ? `${DEMO_PEOPLE[String(id).slice(DEMO_PREFIX.length)] ?? 'Sample person'} (demo person)` : null);

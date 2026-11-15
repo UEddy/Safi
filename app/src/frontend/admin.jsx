@@ -29,11 +29,11 @@ const JudgeDemo = ({ c, act }) => {
         <Inline space="space.100" alignBlock="center"><Heading size="small">Judge demo</Heading>{c.judgeDemo && <Lozenge appearance="success">Set up</Lozenge>}</Inline>
         {c.judgeDemo ? (
           <Stack space="space.100">
-            <Text color="color.text.subtle">Seven sample items in {c.judgeDemo.projectKey}. Do each step yourself, in this order. Sample people did the steps before yours.</Text>
+            <Text color="color.text.subtle">Seven sample items in {c.judgeDemo.projectKey}, then the release freeze on this page. Do each step yourself, in this order. Sample people did the steps before yours.</Text>
             <SectionMessage appearance="information"><Text>{c.panelHint}</Text><Text size="small">Jira admins: in the Safi panel's ••• menu, Show for all work items keeps it open on every work item.</Text></SectionMessage>
             {c.judgeDemo.items.map((i) => (
-              <Stack key={i.key} space="space.0">
-                <Inline space="space.100" alignBlock="center"><Text weight="semibold">{i.n}.</Text><Link href={`/browse/${i.key}`}>{`${i.key} ${i.title}`}</Link></Inline>
+              <Stack key={i.key ?? `step-${i.n}`} space="space.0">
+                <Inline space="space.100" alignBlock="center"><Text weight="semibold">{i.n}.</Text>{i.key ? <Link href={`/browse/${i.key}`}>{`${i.key} ${i.title}`}</Link> : <Text weight="medium">{`${i.title}, on this page`}</Text>}</Inline>
                 <Text size="small" color="color.text.subtle">{i.does}</Text>
               </Stack>
             ))}
@@ -63,6 +63,7 @@ const Freeze = ({ c, act }) => (
         <Stack space="space.100">
           <Text>Frozen since {c.freeze.since} by {c.freeze.engagedByName}. Reason: {c.freeze.reason}</Text>
           <Text color="color.text.subtle">Nothing can be approved, released or paid. Two different Jira admins must approve unfreezing. {c.freeze.liftApprovals} of 2 so far.</Text>
+          {(c.freeze.liftApprovers ?? []).map((p, i) => <Inline key={i} space="space.050" alignBlock="center"><Text size="small">{`Approved unfreezing: ${p.name}`}</Text>{p.demo && <Lozenge appearance="new">Demo person</Lozenge>}</Inline>)}
           {c.freeze.liftApprovedByMe
             ? <Text color="color.text.subtlest">You approved. A second admin must approve.</Text>
             : <ReasonAction label={c.freeze.liftApprovals === 0 ? 'Approve unfreezing (1 of 2)' : 'Unfreeze (2 of 2)'} placeholder="What you checked" onSubmit={(reason) => act('approveFreezeLift', { reason })} />}
@@ -87,7 +88,7 @@ const Alarms = ({ c, act }) => (
             <Inline space="space.100" alignBlock="center"><Lozenge appearance="removed">{a.kind.replaceAll('_', ' ').toLowerCase()}</Lozenge><Text size="small" color="color.text.subtle">{a.raisedAt}</Text></Inline>
             <Text weight="medium">{a.text}</Text>
             {a.detail && <Text size="small">{a.detail}</Text>}
-            <Text size="small" color="color.text.subtlest">{a.acknowledgedBy ? `Acknowledged by ${a.acknowledgedByName}. A second admin closes it.` : 'Two different admins acknowledge an alarm to close it. Follow the runbook in JUDGES.md.'}</Text>
+            <Inline space="space.050" alignBlock="center" shouldWrap><Text size="small" color="color.text.subtlest">{a.acknowledgedBy ? `Acknowledged by ${a.acknowledgedByName}. A second admin closes it.` : 'Two different admins acknowledge an alarm to close it. Follow the runbook in JUDGES.md.'}</Text>{a.acknowledgedByDemo && <Lozenge appearance="new">Demo person</Lozenge>}</Inline>
             {!a.mine && <ReasonAction label={a.acknowledgedBy ? 'Close (2 of 2)' : 'Acknowledge (1 of 2)'} placeholder="What you checked or did" onSubmit={(note) => act('acknowledgeAlarm', { alarmId: a.alarmId, note })} />}
           </Stack>
         </Box>

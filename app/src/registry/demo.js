@@ -9,6 +9,7 @@ import { listVendors, OWNER } from './repo.js';
 import { hashAccount, normalizeContact } from '../crypto/hash.js';
 import { getControl, setControl } from '../controls/store.js';
 import { DAY_MS } from '../config.js';
+import { markDemoModeSince } from '../controls/demoWindow.js';
 
 export const DEMO_VENDORS = Object.freeze([
   { vendorId: 'V-1001', legalName: 'Acme Supplies Ltd', country: 'GB', scheme: 'IBAN', account: 'GB82WEST12345698765432', phone: '+44 20 7946 0000', phoneAgeDays: 400,
@@ -40,6 +41,7 @@ export async function loadDemoData(db, actor, { now = Date.now(), isAdmin = fals
   if (mode.reason === 'DEMO_MODE_ENDED') throw fail('DEMO_MODE_ENDED', 'Demo mode has ended on this site because real payees were imported. Demo data can no longer be loaded.');
   if (mode.reason === 'REGISTRY_NOT_EMPTY') throw fail('REGISTRY_NOT_EMPTY', `This registry already has ${mode.realVendors} real vendor${mode.realVendors === 1 ? '' : 's'}; demo data is only loaded into an empty registry.`);
   await setControl(db, 'demo_mode', 'ON', now);
+  await markDemoModeSince(db, now);
   const existing = new Set((await listVendors(db)).map((v) => v.vendor_id));
   const created = [];
   for (const v of DEMO_VENDORS) {
