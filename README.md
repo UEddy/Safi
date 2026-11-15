@@ -51,6 +51,32 @@ TODO: images are taken in the next PC session ([PC-SESSION.md](PC-SESSION.md), p
 
 ---
 
+## How Safi differs from existing tools
+
+Read on 2026-11-15 from public pages (sources below); most are the vendors' own descriptions, not independent tests. "Not in their public material" means we didn't find it there, not that it doesn't exist.
+
+| Tool | What it does | Where Safi differs |
+|---|---|---|
+| **Eftsure** (payee verification) | Verifies a payee's bank details through a bank link or a call from its analysts, on a phone number it sources independently, not one from emails or invoices [1] | Overlap: an independent callback. Eftsure's independent number source is stronger than Safi's rule, which only allows contacts already on file for 14 days. Safi runs the callback inside Jira by the customer's own people, with no data leaving Atlassian |
+| **Trustpair** (account validation) | Checks that an account exists and belongs to the vendor, using bank data in 200+ countries, and monitors vendor data for changes; a third-party listing says it also screens the outbound payment file before release [2][3] | Overlap: the payment-file check. Safi has no bank data; it binds the approved file to its hash and to the verified-account snapshot, and requires three different people to create, approve and release a run |
+| **PaymentWorks** (supplier onboarding) | Verifies new or changed bank details at submission, reviewed by a fraud operations team [4] | Safi holds the change inside the AP desk until people other than the requester verify it; there is no external review team |
+| **Confirmation of Payee (UK) and Verification of Payee (EU)** | The paying bank checks that the payee name matches the account before a payment (EU: Regulation (EU) 2024/886, mandatory from 9 October 2025) [5][6] | Complementary: it checks the payee name against the account at payment time [5]; it doesn't hold a change of bank details, or check who asked for the change and who verified it |
+| **Jira Service Management approvals, and approval apps on the Atlassian Marketplace** | Approval steps with several approvers and a required number of approvals [7]; some apps add a separation-of-duties rule so people can't approve what they added or assigned [8] | Safi's rules count an AI agent as the person it acts for (not in their public material); its activity is a hash-chained ledger that freezes releases on tampering (not in their public material) |
+| **MCP for AI agents** | An Eftsure MCP integration has been proposed, not confirmed as shipped [9] | Safi's `is-safe-to-pay` is a read-only MCP tool today: match or no match, never the stored account, every call ledgered as the agent for its person (built and unit-tested; not yet called from an external client) |
+
+What Safi does **not** do that some of these do: check accounts against bank data, source phone numbers independently, or offer indemnification.
+
+Sources:
+[1] https://www.eftsure.com/vendor-information/
+[2] https://trustpair.com/products/account-validation/
+[3] https://erpresearch.com/erp-add-ons/fraud-risk/trustpair
+[4] https://help.paymentworks.com/knowledge-base/bank-verification-status-for-customers-not-on-payments
+[5] https://www.experian.co.uk/blogs/latest-thinking/guide/verification-of-payee/
+[6] https://www.netcetera.com/stories/news/reducing-fraud-by-verification-of-payee.html
+[7] https://confluence.atlassian.com/adminjiraserver104/configuring-jira-service-management-approvals-1527942701.html
+[8] https://marketplace.atlassian.com/apps/1065963381
+[9] https://github.com/anthropics/financial-services/issues/265
+
 ## Security summary
 
 - **Separation of duties** in code: requester, verifier and two approvers are four different people; an agent counts as the person it acts for. Property tests drive random sequences of actions by people, agents, customers and unknown accounts, and check that a released case always has four distinct people.
