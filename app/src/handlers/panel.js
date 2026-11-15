@@ -1,5 +1,6 @@
 // Issue panel resolver functions. Every call is UI-only (assertUiContext) and resolved by the
-// actor engine before anything else runs. deps: { lookupUser, isJiraAdmin, now }
+// actor engine before anything else runs. deps: { lookupUser, isJiraAdmin, getUserGroups, groups?, now }
+// Group roles (review R3): a named person must be in the groups set in Safi settings for the role they take.
 import { assertUiContext } from '../gates/policy.js';
 import { resolveActor, SOURCES, describeActor } from '../actor/resolve.js';
 import { getCaseByIssue, getRoles, assignVerifier, approve, reject, approveFraudReview, decisionCounts, APPROVAL_MEANING, FRAUD_CLEAR_MEANING } from '../cases/service.js';
@@ -17,6 +18,7 @@ import { isDemoPersonId, demoPersonName } from '../actor/demoPeople.js';
 import { isFrozen } from '../controls/freeze.js';
 import { openAlarms } from '../controls/alarms.js';
 import { getControl } from '../controls/store.js';
+import { requireGroupRole } from '../settings/groups.js';
 
 // Ledger rows as timeline entries: newest first, with a kind badge so people and agents differ.
 // Intent rows (backlog #6) stay in the ledger and its hash chain but are not shown as separate events.
@@ -48,11 +50,17 @@ export function panelHandlers(db, deps) {
   const issueKeyOf = (req) => req.context?.extension?.issue?.key;
   // Review R2: a case action never trusts a case id from the client. The case is the one Safi holds for the
   // work item this panel is open on; a different id in the payload is refused.
-  const boundCaseId = async (req) => {
+  const boundCase = async (req) => {
     const c = await getCaseByIssue(db, issueKeyOf(req));
     if (!c) throw Object.assign(new Error('This work item has no Safi case. Nothing was changed.'), { code: 'NO_CASE_HERE' });
     if (req.payload?.caseId && req.payload.caseId !== c.case_id) throw Object.assign(new Error('That case does not belong to this work item. Nothing was changed.'), { code: 'CASE_MISMATCH' });
-    return c.case_id;
+    return c;
+  };
+  // Agents, customers and unknown callers are refused (and ledgered) by the case service itself; a named person
+  // must also hold the role's group. Fails closed on any lookup error.
+  const groupRole = async (actor, role, c, ledgerId) => {
+    if (actor?.kind !== 'HUMAN') return;
+    await requireGroupRole(db, actor, role, { caseType: c?.type, requesterId: c?.requester_account_id, requesterKind: c?.requester_kind, ledgerId: ledgerId ?? c?.case_id, getUserGroups: deps.getUserGroups, groups: deps.groups, now: now() });
   };
   const isAdmin = async () => (deps.isJiraAdmin ? deps.isJiraAdmin().catch(() => false) : false);
   // Payment run panel (gate rows 10 to 12): the file check, the line table and one primary action.
@@ -95,6 +103,7 @@ export function panelHandlers(db, deps) {
   return {
     async approveRun(req) {
       return runAction(req, async (actor, key, info) => {
+        await groupRole(actor, 'RUN_APPROVE', null, runCaseId(key));
         const run = await approveRun(db, key, actor, info.file.text, { creatorAccountId: info.creatorAccountId, now: now() });
         const moved = deps.transitionTo ? await deps.transitionTo(key, CONFIG.paymentRun.statuses.approved) : { ok: false };
         return { run, moved: moved.ok };
@@ -102,6 +111,7 @@ export function panelHandlers(db, deps) {
     },
     async releaseRun(req) {
       return runAction(req, async (actor, key, info) => {
+        await groupRole(actor, 'RUN_RELEASE', null, runCaseId(key));
         const run = await releaseRun(db, key, actor, info.file.text, { now: now() });
         const moved = deps.transitionTo ? await deps.transitionTo(key, CONFIG.paymentRun.statuses.released) : { ok: false };
         return { run, moved: moved.ok };
@@ -168,19 +178,27 @@ export function panelHandlers(db, deps) {
       const verifier = req.payload?.verifierAccountId
         ? await resolveActor({ type: SOURCES.UI, accountId: req.payload.verifierAccountId }, deps.lookupUser)
         : actor;
-      return assignVerifier(db, await boundCaseId(req), actor, verifier, { now: now(), reason: req.payload?.reason });
+      const c = await boundCase(req);
+      await groupRole(verifier, 'VERIFIER', c);
+      return assignVerifier(db, c.case_id, actor, verifier, { now: now(), reason: req.payload?.reason });
     },
     async approveFraudReview(req) {
       const actor = await caller(req, deps);
-      return approveFraudReview(db, await boundCaseId(req), actor, req.payload, { now: now() });
+      const c = await boundCase(req);
+      await groupRole(actor, 'FRAUD_REVIEW', c);
+      return approveFraudReview(db, c.case_id, actor, req.payload, { now: now() });
     },
     async approve(req) {
       const actor = await caller(req, deps);
-      return approve(db, await boundCaseId(req), actor, req.payload, { now: now() });
+      const c = await boundCase(req);
+      await groupRole(actor, 'APPROVER', c);
+      return approve(db, c.case_id, actor, req.payload, { now: now() });
     },
     async reject(req) {
       const actor = await caller(req, deps);
-      return reject(db, await boundCaseId(req), actor, req.payload, { now: now() });
+      const c = await boundCase(req);
+      await groupRole(actor, 'REJECT', c);
+      return reject(db, c.case_id, actor, req.payload, { now: now() });
     }
   };
 }

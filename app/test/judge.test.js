@@ -159,7 +159,7 @@ describe('judge mode through the resolvers', () => {
     const { deps } = fakeJira();
     const base = { lookupUser, getProjectIssueTypes: deps.getProjectIssueTypes, createWorkItem: deps.createWorkItem, addAttachment: deps.addAttachment, now: NOW };
     await assert.rejects(adminHandlers(db, { ...base, isJiraAdmin: async () => false }).setUpJudgeDemo({ ...adminCtx('u-judge'), payload: { projectKey: 'MC' } }), { code: 'NOT_ADMIN' });
-    const h = adminHandlers(db, { ...base, isJiraAdmin: async () => true });
+    const h = adminHandlers(db, { ...base, isJiraAdmin: async () => true, getUserGroups: async () => ['site-admins', 'jira-servicemanagement-users-one-atlas'] });
     const r = await h.setUpJudgeDemo({ ...adminCtx('u-judge'), payload: { projectKey: 'mc' } });
     assert.equal(r.items.length, 7);
     assert.equal((await h.getControls(adminCtx('u-judge'))).judgeDemo.items[0].key, 'MC-1');

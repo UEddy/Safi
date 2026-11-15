@@ -173,6 +173,49 @@ const Health = () => {
   );
 };
 
+// Settings (review R3; THREAT-MODEL.md B5, backlog #10): the group lists, with dual control and a delay.
+const SETTING_STATE = { PROPOSED: ['inprogress', 'Waiting for a second admin'], APPROVED: ['moved', 'Approved, waiting for the delay'], APPLIED: ['success', 'In force'], CANCELLED: ['default', 'Cancelled'] };
+const Settings = () => {
+  const [s, setS] = useState(null);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [f, setF] = useState({ setting: 'approver', groups: '' });
+  const load = () => call('getSettings').then((d) => { setS(d); setError(null); }).catch((e) => setError(e.message));
+  useEffect(() => { load(); }, []);
+  const act = (fn, payload) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); setError(null); return load(); }).catch((e) => { setNotice(null); setError(e.message); });
+  if (!s && !error) return <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Loading settings...</Text></Inline>;
+  if (!s) return <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>;
+  return (
+    <Stack space="space.200">
+      <Text color="color.text.subtle">{`Who may take each role. A change needs two Jira admins, each with a reason, and takes effect ${s.delayHours} hours after the second approves. Any admin can cancel a pending change. Approver and accounts payable groups can't be emptied.`}</Text>
+      {s.seededForDemo && <SectionMessage appearance="discovery" title="Demo groups"><Text>These groups were set for the judge demo. They are cleared when demo mode ends; then two admins set the real ones here.</Text></SectionMessage>}
+      {error && <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>}
+      {notice && <SectionMessage appearance="success"><Text>{notice}</Text></SectionMessage>}
+      <DynamicTable caption="Groups in force" head={{ cells: [{ key: 'l', content: 'Role' }, { key: 'g', content: 'Jira groups' }] }}
+        rows={s.lists.map((l) => ({ key: l.key, cells: [{ key: 'l', content: <Text weight="medium">{l.label}</Text> }, { key: 'g', content: <Text>{l.groups.length ? l.groups.join(', ') : 'None set'}</Text> }] }))} />
+      <Box xcss={card}>
+        <Stack space="space.100">
+          <Heading size="xsmall">Propose a change</Heading>
+          <Select inputId="setting" options={s.lists.map((l) => ({ label: l.label, value: l.key }))} defaultValue={{ label: s.lists[0].label, value: s.lists[0].key }} onChange={(o) => setF({ ...f, setting: o?.value ?? 'approver' })} />
+          <Textfield name="groups" placeholder="Group names, separated by commas" onChange={(e) => setF({ ...f, groups: e.target.value })} />
+          <ReasonAction label="Propose change" placeholder="Why this change is needed" onSubmit={(reason) => act('proposeGroupChange', { setting: f.setting, groups: f.groups, reason })} />
+        </Stack>
+      </Box>
+      {s.changes.length === 0 ? <EmptyState header="No changes yet" description="Proposed changes appear here for a second admin." /> : s.changes.map((ch) => (
+        <Box key={ch.changeId} xcss={card}>
+          <Stack space="space.100">
+            <Inline space="space.100" alignBlock="center" shouldWrap><Lozenge appearance={(SETTING_STATE[ch.state] ?? ['default'])[0]}>{(SETTING_STATE[ch.state] ?? [null, ch.state])[1]}</Lozenge><Text weight="medium">{ch.label}</Text></Inline>
+            <Text size="small">{`From: ${ch.oldValue.length ? ch.oldValue.join(', ') : 'none'}. To: ${ch.newValue.length ? ch.newValue.join(', ') : 'none'}.`}</Text>
+            <Text size="small" color="color.text.subtle">{`Proposed by ${ch.proposedByName ?? 'someone'}, ${ch.proposedAt}: ${ch.proposeReason}${ch.effectiveAt ? `. Takes effect ${ch.effectiveAt}` : ''}`}</Text>
+            {ch.state === 'PROPOSED' && !ch.mine && <ReasonAction label="Approve (2 of 2)" placeholder="How you checked it" onSubmit={(reason) => act('approveGroupChange', { changeId: ch.changeId, reason })} />}
+            {(ch.state === 'PROPOSED' || ch.state === 'APPROVED') && <ReasonAction label="Cancel change" appearance="subtle" placeholder="Why" onSubmit={(reason) => act('cancelGroupChange', { changeId: ch.changeId, reason })} />}
+          </Stack>
+        </Box>
+      ))}
+    </Stack>
+  );
+};
+
 const SelfTest = () => {
   const [result, setResult] = useState(null);
   const [ledger, setLedger] = useState(null);
@@ -215,6 +258,7 @@ const App = () => {
       <Tabs id="safi-admin-tabs">
         <TabList>
           <Tab>Health</Tab>
+          <Tab>Settings</Tab>
           <Tab>{`Alarms (${c.alarms.length})`}</Tab>
           <Tab>Break-glass</Tab>
           <Tab>Import payees</Tab>
@@ -222,6 +266,7 @@ const App = () => {
           <Tab>Self-test</Tab>
         </TabList>
         <TabPanel><Box xcss={pad}><Health /></Box></TabPanel>
+        <TabPanel><Box xcss={pad}><Settings /></Box></TabPanel>
         <TabPanel><Box xcss={pad}><Alarms c={c} act={act} /></Box></TabPanel>
         <TabPanel><Box xcss={pad}><BreakGlass c={c} act={act} /></Box></TabPanel>
         <TabPanel><Box xcss={pad}><Import c={c} act={act} /></Box></TabPanel>

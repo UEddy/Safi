@@ -54,6 +54,16 @@ export function buildHealth(f) {
     a ? `Safi Analyst last answered ${ago(now, a.at)}.` : 'Safi can\'t tell whether Rovo is on for this site. Check by hand: open Rovo and look for Safi Analyst in the agent selector.',
     'Every gate works without Rovo; only explanations and the agent checks are unavailable.');
 
+  // Groups (review R3): without approver and AP groups nobody can verify or approve.
+  const g = f.groups;
+  if (g) {
+    const missing = ['approver', 'ap'].filter((k) => !(g[k] ?? []).length);
+    add('groups', 'Approver and AP groups', missing.length ? 'FAIL' : g.seededForDemo ? 'WARN' : 'OK',
+      missing.length ? `Not set: ${missing.map((k) => (k === 'ap' ? 'accounts payable' : 'approver')).join(' and ')} groups.` : g.seededForDemo ? `Seeded for the judge demo (${g.approver.join(', ')}). Cleared when demo mode ends.` : `Approver: ${g.approver.join(', ')}. AP: ${g.ap.join(', ')}.${(g.payroll ?? []).length ? '' : ' No payroll groups: payroll changes cannot be verified.'}`,
+      'Nobody can be a verifier or an approver, so no change can be released. Two Jira admins set the groups on the Settings tab.');
+    if (f.pendingSettings > 0) add('settings_pending', 'Pending settings changes', 'WARN', `${f.pendingSettings} change${f.pendingSettings === 1 ? '' : 's'} proposed or waiting for the delay.`);
+  }
+
   // Demo mode.
   const d = f.demo;
   add('demo', 'Demo mode', d.on ? 'WARN' : 'OK',

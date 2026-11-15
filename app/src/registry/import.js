@@ -10,6 +10,7 @@ import { splitCsvLine, accountProblem } from '../payments/csv.js';
 import { getPayee, OWNER, PAYEE_STATUS } from './repo.js';
 import { applyOnboardingRecord, validateVendorFields, isValidPayeeId, MAX_PAYEE_ID } from './service.js';
 import { setControl } from '../controls/store.js';
+import { clearDemoGroups } from '../settings/groups.js';
 
 const fail = (code, message, extra = {}) => Object.assign(new Error(message), { code, ...extra });
 export const IMPORT_STATES = Object.freeze({ PROPOSED: 'PROPOSED', APPLYING: 'APPLYING', APPLIED: 'APPLIED', REJECTED: 'REJECTED', FAILED: 'FAILED' });
@@ -116,6 +117,7 @@ export async function approveImport(db, actor, importId, { now = Date.now(), isA
   try {
     // Real payees are about to exist: demo mode ends before the first one is written (fail closed).
     await setControl(db, 'demo_mode', 'ENDED', now);
+    await clearDemoGroups(db, now);
     for (const r of records) {
       await applyOnboardingRecord(db, actor, r, { via: 'IMPORT', importId }, { now });
       applied.push(r.ownerId);

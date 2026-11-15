@@ -13,6 +13,7 @@ import { CONFIG, DAY_MS } from '../config.js';
 import { getControl } from '../controls/store.js';
 import { demoModeState } from '../registry/demo.js';
 import { recoveryAccess, startRecovery, markRecoveryStep, listRecoveries } from '../recovery/service.js';
+import { requireGroupRole, currentGroups } from '../settings/groups.js';
 
 // The guided script (SPEC.md 2.2 step 4). Asking for the current account's last four digits before
 // anything is revealed follows the Bitdefender template cited in THREAT-MODEL.md A8.
@@ -39,13 +40,20 @@ export function callbackHandlers(db, deps) {
     const ok = deps.canBrowse ? await deps.canBrowse(c.issue_key).catch(() => false) : false;
     if (ok !== true) throw Object.assign(new Error("You can't see this case's work item in Jira, so Safi won't show or record anything for it. Nothing was changed."), { code: 'NO_ISSUE_ACCESS' });
   };
-  const access = () => ({ isJiraAdmin: deps.isJiraAdmin, getUserGroups: deps.getUserGroups, groups: deps.groups ?? CONFIG.groups });
+  const access = async () => ({ isJiraAdmin: deps.isJiraAdmin, getUserGroups: deps.getUserGroups, groups: deps.groups ?? (await currentGroups(db, now())) });
+  // Review R3: the verifier must still be in the AP group (and a payroll group on a payroll case) to reveal or record.
+  const verifierRole = async (actor, caseId) => {
+    if (actor?.kind !== 'HUMAN') return;
+    const c = await getCase(db, caseId);
+    if (!c) return;
+    await requireGroupRole(db, actor, 'VERIFIER', { caseType: c.type, requesterId: c.requester_account_id, requesterKind: c.requester_kind, ledgerId: c.case_id, getUserGroups: deps.getUserGroups, groups: deps.groups, now: now() });
+  };
   return {
     // Recovery tab: only people allowed to work a recovery see the list (amounts, last four digits).
     async getRecoveries(req) {
       const actor = await caller(req);
       try {
-        await recoveryAccess(db, actor, access(), { now: now() });
+        await recoveryAccess(db, actor, await access(), { now: now() });
       } catch (e) {
         if (['NOT_RECOVERY_ROLE', 'GROUP_LOOKUP_FAILED', 'NOT_HUMAN', 'AGENT_CANNOT_ACT'].includes(e.code)) return { allowed: false, message: e.message, recoveries: [] };
         throw e;
@@ -53,10 +61,10 @@ export function callbackHandlers(db, deps) {
       return { allowed: true, message: null, recoveries: await listRecoveries(db, now()) };
     },
     async startRecovery(req) {
-      return startRecovery(db, await caller(req), req.payload ?? {}, { now: now(), access: access() });
+      return startRecovery(db, await caller(req), req.payload ?? {}, { now: now(), access: await access() });
     },
     async markRecoveryStep(req) {
-      return markRecoveryStep(db, await caller(req), req.payload?.id, req.payload?.step, { note: req.payload?.note, now: now(), access: access() });
+      return markRecoveryStep(db, await caller(req), req.payload?.id, req.payload?.step, { note: req.payload?.note, now: now(), access: await access() });
     },
     // Cases waiting for this person's callback (empty for anyone who isn't an assigned verifier).
     async listMyCallbacks(req) {
@@ -89,11 +97,13 @@ export function callbackHandlers(db, deps) {
     async revealContact(req) {
       const actor = await caller(req);
       await mayBrowse(req.payload?.caseId);
+      await verifierRole(actor, req.payload?.caseId);
       return revealContactForCallback(db, { context: req.context, actor, caseId: req.payload?.caseId, contactId: req.payload?.contactId, now: now() });
     },
     async recordCallback(req) {
       const actor = await caller(req);
       await mayBrowse(req.payload?.caseId);
+      await verifierRole(actor, req.payload?.caseId);
       return recordCallback(db, req.payload.caseId, actor, req.payload, { now: now() });
     },
     // Judge mode banner and the link to set up the judge demo (SPEC.md 16).

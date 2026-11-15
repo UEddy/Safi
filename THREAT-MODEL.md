@@ -261,7 +261,7 @@ The week 1 baseline that most entries rely on:
 
 **B5. Changing Safi settings.** STRIDE: Tampering, Elevation of privilege.
 - **Mechanism:** an admin lowers the contact minimum age to 0, empties the approver groups, or disables signals.
-- **Today:** **NO.** Settings are code constants (`src/config.js`); there is no settings UI to attack yet, and no control for when it ships.
+- **Today:** **PARTIAL** (2026-11-15, version 4.5.0). Group settings (approver, AP, payroll, team) are dual control: two distinct Jira admins with reasons, ledgered with old and new values, effective 24 hours after approval, cancellable by any admin; floors: approver and AP lists never empty. `test/settings.test.js`. The other settings (contact minimum age and its 7-day floor, signals) are still code constants.
 - **Rule:** **(proposed)** Every settings change is dual control (two distinct Jira admins, reasons), ledgered with old and new values, and takes effect after a delay (for example 24 hours) with a banner. **(proposed)** Hard floors: contact minimum age at least 7 days, two approvers always, SoD can't be switched off.
 - **Tests:** **PLANNED** `settings.test.js`.
 - **Fixtures:** F54 (new).
@@ -806,7 +806,7 @@ Forge applies every minor version to all installs automatically (E5). There's no
 | B2 | Two colluding insiders | yes, `cases/service.js` | AC four distinct, GT row 8 | F18 | none | A13 fix |
 | B3 | Admin adds self to groups | partial (SoD only) | AC R3 | F53 | none | groups; decision-time group ledger |
 | B4 | Validator removed or edited | partial, `handlers/issueUpdated.js` | HD in-code hold (F26) | F26, F27, F56 | none | health check, alarm |
-| B5 | Changing Safi settings | no (no settings yet) | none | F54 | none | dual control, floors |
+| B5 | Changing Safi settings | partial (groups) | `settings.test.js` | F54 | none | dual control, floors |
 | B6 | Disabling or uninstalling Safi | no | none | F55 | L | export, runbook note |
 | B7 | Automation or apps editing protected fields | partial | HD F26, GT F25/F30 | F25, F26, F30 | none | mirror tamper wiring |
 | B8 | Deleting cases or ledger rows | yes (detection), `ledger/anchor.js` | AN tamper block, LG F41, LG insert-only | F41 | none | hourly verify, head export |

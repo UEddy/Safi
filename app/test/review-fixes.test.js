@@ -2,7 +2,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeDb, NOW, PEOPLE } from './helpers/db.js';
+import { makeDb, NOW, PEOPLE, GROUPS } from './helpers/db.js';
 import { seedAcme, seedEmployee, openAcmeBankChange, requestedIban, verifyCall, ACME_NEW_IBAN } from './helpers/fixtures.js';
 import { openCase, approve, getCase, CASE_TYPES, APPROVAL_MEANING } from '../src/cases/service.js';
 import { getPayee, verifiedAccounts, OWNER } from '../src/registry/repo.js';
@@ -56,7 +56,7 @@ describe('R2: case actions act only on the case of the work item the panel is on
     await seedEmployee(db);
     await openCase(db, { issueKey: 'HR-1', type: CASE_TYPES.PAYROLL_BANK_CHANGE, ownerType: OWNER.EMPLOYEE, ownerId: 'E-77', requester: PEOPLE.hr,
       requestedAccount: { accountHash: 'b'.repeat(64), accountMasked: '****9999', scheme: 'NUBAN', bankCode: '044', bankCountry: 'NG' } }, { now: NOW });
-    const h = panelHandlers(db, { lookupUser, now: NOW + 3000 });
+    const h = panelHandlers(db, { ...GROUPS, lookupUser, now: NOW + 3000 });
     for (const fn of ['approve', 'reject', 'assignVerifier', 'approveFraudReview']) {
       await assert.rejects(h[fn]({ ...panel('u-kemi', 'HR-1'), payload: { caseId: c.case_id, ...ok, reason: 'x' } }), { code: 'CASE_MISMATCH' }, fn);
       await assert.rejects(h[fn]({ ...panel('u-kemi', 'MC-404'), payload: { caseId: c.case_id, ...ok, reason: 'x' } }), { code: 'NO_CASE_HERE' }, fn);
@@ -74,14 +74,14 @@ describe('R2: case actions act only on the case of the work item the panel is on
     await verifyCall(db, c.case_id, PEOPLE.tunde, confirmed(oldContactId), { now: NOW + 1000 }).catch(() => {});
     const screen = { context: { accountId: 'u-tunde', moduleKey: 'safi-callback-screen', extension: { type: 'jira:globalPage' } } };
     for (const canBrowse of [async () => false, async () => { throw new Error('403'); }, undefined]) {
-      const cb = callbackHandlers(db, { lookupUser, canBrowse, now: NOW });
+      const cb = callbackHandlers(db, { ...GROUPS, lookupUser, canBrowse, now: NOW });
       for (const fn of ['getCallbackScreen', 'revealContact', 'recordCallback']) {
         await assert.rejects(cb[fn]({ ...screen, payload: { caseId: c.case_id, contactId: oldContactId, outcome: 'CONFIRMED', reason: 'x' } }), { code: 'NO_ISSUE_ACCESS' }, fn);
       }
     }
     assert.ok(!(await readLedger(db, c.case_id)).some((r) => r.action === 'CONTACT_REVEALED'), 'no reveal happened');
     const seen = [];
-    const cb = callbackHandlers(db, { lookupUser, canBrowse: async (k) => { seen.push(k); return true; }, now: NOW });
+    const cb = callbackHandlers(db, { ...GROUPS, lookupUser, canBrowse: async (k) => { seen.push(k); return true; }, now: NOW });
     assert.ok((await cb.getCallbackScreen({ ...screen, payload: { caseId: c.case_id } })).case);
     assert.deepEqual(seen, ['AP-1'], 'checked against the case\'s own work item');
   });

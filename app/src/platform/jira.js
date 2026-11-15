@@ -23,6 +23,16 @@ export async function getUserGroups(accountId) {
   return body.map((g) => g?.name).filter((n) => typeof n === 'string');
 }
 
+// Settings: does a Jira group with exactly this name exist? GET /rest/api/3/groups/picker (scope read:jira-user,
+// SPEC.md 4.2). The response shape (groups[].name) is UNVERIFIED on a live site; anything unreadable throws, so a
+// proposal is refused rather than accepted with a group that may not exist.
+export async function groupExists(name) {
+  const res = await api.asApp().requestJira(route`/rest/api/3/groups/picker?query=${name}&maxResults=50`);
+  const body = await json(res, 'Group search');
+  if (!Array.isArray(body?.groups)) throw new Error('Group search returned an unreadable body');
+  return body.groups.some((g) => g?.name === name);
+}
+
 // Admin page check: does the calling user hold the global ADMINISTER permission?
 export async function isJiraAdmin() {
   const res = await api.asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`);

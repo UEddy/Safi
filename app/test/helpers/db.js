@@ -46,3 +46,9 @@ export const PEOPLE = Object.freeze({
   hr: human('u-hr', 'Halima HR')
 });
 export const agentFor = (h) => Object.freeze({ kind: 'AGENT_FOR', humanAccountId: h.humanAccountId, agentId: 'safi-analyst', via: 'action', displayName: h.displayName });
+
+// Group settings for resolver tests (review R3): everyone the fixture looks up is in every role's group.
+export const GROUPS = Object.freeze({
+  groups: Object.freeze({ approver: ['safi-approvers'], ap: ['accounts-payable'], payroll: ['payroll'], team: [], seededForDemo: false }),
+  getUserGroups: async () => ['safi-approvers', 'accounts-payable', 'payroll']
+});

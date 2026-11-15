@@ -208,3 +208,11 @@ If you only have three users: steps 1 to 3 still show the separation of duties; 
 3. As a portal customer, the Safi page isn't available; nothing to check.
 4. Live check of the group lookup: once groups can be set, add a test user to the AP group, reload, and expect the form. Record what `/rest/api/3/user/groups` returns for a deleted account (UNVERIFIED until then).
 
+### Check 23: group settings and roles (version 4.5.0, review R3)
+1. Admin page, tab **Settings**. On the demo site (judge demo already set up), press **Set up judge demo** again on the first tab first: the approver, AP and payroll rows then show one of your groups and a **Demo groups** note.
+2. Follow the judge path (JUDGES.md) as yourself: assigning yourself as verifier, the callback, approving and payment-run approve and release all still work.
+3. Propose a change (for example AP groups to a group you are not in) with a reason. Expect "Waiting for a second admin" and no **Approve** button for you. As a second Jira admin, approve: expect "Approved, waiting for the delay" and the time it takes effect (24 hours). Cancel it before then and expect **Cancelled**.
+4. Propose an empty approver list: expect "Approver groups can't be empty". Propose a group name that doesn't exist: expect "There is no Jira group named".
+5. Health tab: **Approver and AP groups** shows **Attention** (seeded for the demo) and **Pending settings changes** while one is pending.
+6. Live check (UNVERIFIED until done): record what `/rest/api/3/groups/picker` returns for an existing and a missing name, and that a user outside the groups gets "isn't in ... set in Safi" on Approve.
+

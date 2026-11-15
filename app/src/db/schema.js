@@ -226,5 +226,19 @@ export const MIGRATIONS = Object.freeze([
   raised_at BIGINT NOT NULL,
   ack1_by VARCHAR(128),
   ack2_by VARCHAR(128),
-  state VARCHAR(16) NOT NULL`)
+  state VARCHAR(16) NOT NULL`),
+  // #10 settings dual control (THREAT-MODEL.md B5): group settings changes, proposed, approved, applied.
+  t('settings_changes', `  change_id VARCHAR(64) NOT NULL PRIMARY KEY,
+  setting VARCHAR(32) NOT NULL,
+  old_value TEXT,
+  new_value TEXT NOT NULL,
+  state VARCHAR(16) NOT NULL,
+  proposed_by VARCHAR(128) NOT NULL,
+  proposed_at BIGINT NOT NULL,
+  propose_reason TEXT NOT NULL,
+  approved_by VARCHAR(128),
+  approved_at BIGINT,
+  approve_reason TEXT,
+  effective_at BIGINT,
+  closed_at BIGINT`)
 ]);

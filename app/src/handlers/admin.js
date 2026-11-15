@@ -21,6 +21,7 @@ import { buildHealth } from '../health/report.js';
 import { getControl } from '../controls/store.js';
 import { getSalt, currentKeyVersion } from '../crypto/hash.js';
 import { isFrozen } from '../controls/freeze.js';
+import { currentGroups, proposeGroupChange, approveGroupChange, cancelGroupChange, listGroupChanges, seedDemoGroups, LIST_LABEL, GROUP_LISTS, SETTINGS_DELAY_HOURS } from '../settings/groups.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 
@@ -34,7 +35,7 @@ export function adminHandlers(db, deps) {
     if (!(await deps.isJiraAdmin())) throw fail('NOT_ADMIN', 'Only Jira administrators can use the Safi admin page.');
     return actor;
   };
-  const recoveryDeps = () => ({ isJiraAdmin: deps.isJiraAdmin, getUserGroups: deps.getUserGroups, groups: deps.groups ?? CONFIG.groups });
+  const recoveryDeps = async () => ({ isJiraAdmin: deps.isJiraAdmin, getUserGroups: deps.getUserGroups, groups: deps.groups ?? (await currentGroups(db, now())) });
   const opts = (extra = {}) => ({ now: now(), isAdmin: true, ...extra });
   const creatorOf = async (issueKey) => (deps.getRunFile ? (await deps.getRunFile(issueKey).catch(() => null))?.creatorAccountId ?? null : null);
   const name = async (id) => (id ? (await deps.lookupUser(id).catch(() => null))?.displayName ?? 'someone' : null);
@@ -95,22 +96,38 @@ export function adminHandlers(db, deps) {
         ledgerCheck: await json('ledger_check'), frozen: await isFrozen(db), openAlarms: (await openAlarms(db)).length,
         overdueRecoveries: (await listRecoveries(db, t)).filter((r) => r.overdue).length,
         scopeProbes: deps.probeScopes ? await deps.probeScopes().catch(() => []) : [],
-        validatorLastSeen: await json('validator_last_seen'), agentLastSeen: await json('agent_last_seen'), demo: await demoModeState(db)
+        validatorLastSeen: await json('validator_last_seen'), agentLastSeen: await json('agent_last_seen'), demo: await demoModeState(db),
+        groups: await currentGroups(db, now()), pendingSettings: (await listGroupChanges(db)).filter((c) => c.state === 'PROPOSED' || c.state === 'APPROVED').length
       });
     },
-    async startRecovery(req) { return startRecovery(db, await admin(req), req.payload ?? {}, { now: now(), access: recoveryDeps() }); },
-    async markRecoveryStep(req) { return markRecoveryStep(db, await admin(req), req.payload?.id, req.payload?.step, { note: req.payload?.note, now: now(), access: recoveryDeps() }); },
+    async startRecovery(req) { return startRecovery(db, await admin(req), req.payload ?? {}, { now: now(), access: await recoveryDeps() }); },
+    async markRecoveryStep(req) { return markRecoveryStep(db, await admin(req), req.payload?.id, req.payload?.step, { note: req.payload?.note, now: now(), access: await recoveryDeps() }); },
     async listProjects(req) {
       await admin(req);
       return deps.listProjects ? deps.listProjects() : [];
     },
     async setUpJudgeDemo(req) {
       const actor = await admin(req);
-      return setUpJudgeDemo(db, actor, { projectKey: String(req.payload?.projectKey ?? '').trim().toUpperCase() },
+      const r = await setUpJudgeDemo(db, actor, { projectKey: String(req.payload?.projectKey ?? '').trim().toUpperCase() },
         { isAdmin: true, now: now(), getProjectIssueTypes: deps.getProjectIssueTypes, createWorkItem: deps.createWorkItem, addAttachment: deps.addAttachment });
+      // Judge mode: seed the approver, AP and payroll groups with one of the admin's groups (demo mode only, never
+      // over groups already set). Pressing the button again retries this if the group lookup failed.
+      await seedDemoGroups(db, actor, { getUserGroups: deps.getUserGroups, now: now() });
+      return r;
     },
+
     async proposeImport(req) { return proposeImport(db, await admin(req), { text: req.payload?.text, source: req.payload?.source }, opts()); },
     async approveImport(req) { return approveImport(db, await admin(req), req.payload?.importId, opts({ reason: req.payload?.reason })); },
+    // Group settings (review R3; THREAT-MODEL.md B5, backlog #10): dual control with a delay.
+    async getSettings(req) {
+      const actor = await admin(req);
+      const groups = await currentGroups(db, now());
+      const changes = await Promise.all((await listGroupChanges(db)).map(async (ch) => ({ ...ch, proposedAt: formatWhen(ch.proposedAt), effectiveAt: ch.effectiveAt ? formatWhen(ch.effectiveAt) : null, proposedByName: await name(ch.proposedBy), mine: ch.proposedBy === actor.humanAccountId })));
+      return { lists: GROUP_LISTS.map((k) => ({ key: k, label: LIST_LABEL[k], groups: groups[k] ?? [] })), seededForDemo: Boolean(groups.seededForDemo), delayHours: SETTINGS_DELAY_HOURS, changes };
+    },
+    async proposeGroupChange(req) { return proposeGroupChange(db, await admin(req), { setting: req.payload?.setting, groups: req.payload?.groups, reason: req.payload?.reason }, opts({ groupExists: deps.groupExists })); },
+    async approveGroupChange(req) { return approveGroupChange(db, await admin(req), req.payload?.changeId, opts({ reason: req.payload?.reason })); },
+    async cancelGroupChange(req) { return cancelGroupChange(db, await admin(req), req.payload?.changeId, opts({ reason: req.payload?.reason })); },
     async rejectImport(req) { return rejectImport(db, await admin(req), req.payload?.importId, opts({ reason: req.payload?.reason })); }
   };
 }

@@ -8,7 +8,16 @@ A separate reviewer with fresh context read app/src and app/manifest.yml against
 |---|---|---|
 | R1 | HIGH | **Fixed** in version 4.3.0: `releaseCase` claims AWAITING_APPROVAL to RELEASED with the guarded update before any registry write. Test `test/review-fixes.test.js` (R1); planted bug P55 (the original order) caught |
 | R2 | HIGH | **Fixed** in 4.3.0: panel case actions use the case of the panel's own work item and refuse a different id (`CASE_MISMATCH`, `NO_CASE_HERE`); the callback screen checks, as the user, that the person can browse the case's work item, failing closed (`NO_ISSUE_ACCESS`). Tests in `test/review-fixes.test.js` (R2); planted bugs P56 to P59 caught |
-| R3 to R24 | MEDIUM and LOW | **Open, for Eddy to decide.** Not fixed, per the instruction to fix only critical and high |
+| R10 | MEDIUM | **Fixed** (67b9313): an unknown run creator refuses break-glass request and approval, ledgered. Plants P61, P62 |
+| R6 | MEDIUM | **Fixed** (44f74da): the case head is compared with the anchored row of the highest seq. Interleaving test; plant P63 |
+| R7 | MEDIUM | **Fixed** (f77f744): role, CASE_OPENED and hold first; over-long values dropped (case holds, can't release); redelivery repairs a missing hold or role. Test database now enforces column lengths. Plants P64 to P68 |
+| R8 | MEDIUM | **Fixed** (831cd3e): payee ids at most 55 characters; appendLedger refuses ids over 64; approveImport checks all records first, APPLIED only after applying, FAILED with what applied, contacts masked in a finally; reject masks first. Plants P69 to P75 |
+| R5 | MEDIUM | **Fixed** (1b621ee): duplicate, unknown or empty header names, wrong cell counts and unclosed quotes refuse the file. Plants P76 to P80 |
+| R4 | MEDIUM | **Fixed** (dd98fd8): the in-code hold decides from Safi's run state and the attached file's hash; unreadable file fails closed; RUN_MOVED_BACK alarm. Plants P81 to P84 |
+| R3 | MEDIUM | **Fixed** (version 4.5.0): group settings with dual control, per-user lookups, demo seeding. Plants P85 to P103 |
+| R9 | MEDIUM (UNVERIFIED) | **Browser session:** self-test item, see app/README.md check 0 note |
+| R11 | MEDIUM | **Eddy to decide:** scope table in the report; no scope changed |
+| R12 to R24 | LOW | **Open, for later** |
 
 Found while fixing, not by the reviewer: `src/index.js` used `canBrowseAsUser` without importing it (introduced in the R2 fix, before deploy). Fixed, with a static test that every platform function index.js and agent.js use is imported; planted bug P60 caught.
 

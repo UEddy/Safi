@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeDb, NOW, PEOPLE } from './helpers/db.js';
+import { makeDb, NOW, PEOPLE, GROUPS } from './helpers/db.js';
 import { seedAcme, seedEmployee } from './helpers/fixtures.js';
 import { handleIssueCreated } from '../src/handlers/issueCreated.js';
 import { handleIssueUpdated } from '../src/handlers/issueUpdated.js';
@@ -178,7 +178,7 @@ describe('panel resolver (UI-only, F40)', () => {
 
   test('loads demo data and shows a held case to a human', async () => {
     const db = makeDb();
-    const h = panelHandlers(db, { lookupUser, isJiraAdmin: async () => true, now: NOW });
+    const h = panelHandlers(db, { ...GROUPS, lookupUser, isJiraAdmin: async () => true, now: NOW });
     const demo = await h.loadDemoData(ctx('u-ngozi'));
     assert.equal(demo.created.length, 6);
     assert.equal((await h.loadDemoData(ctx("u-ngozi"))).skipped, 6);
@@ -194,7 +194,7 @@ describe('panel resolver (UI-only, F40)', () => {
 
   test('every resolver refuses an action-style or non-UI context before touching data', async () => {
     const db = makeDb();
-    const h = panelHandlers(db, { lookupUser, now: NOW });
+    const h = panelHandlers(db, { ...GROUPS, lookupUser, now: NOW });
     const agentCtx = { context: { accountId: 'u-ngozi', principal: { accountId: 'u-ngozi' }, extension: { type: 'jira:issuePanel', issue: { key: 'AP-7' } } } };
     for (const [name, fn] of Object.entries(h)) {
       await assert.rejects(fn({ ...agentCtx, payload: { caseId: 'x' } }), { code: 'UI_ONLY' }, name);
@@ -205,14 +205,14 @@ describe('panel resolver (UI-only, F40)', () => {
 
   test('a customer account in the UI cannot load data or decide', async () => {
     const db = makeDb();
-    const h = panelHandlers(db, { lookupUser, isJiraAdmin: async () => true, now: NOW });
+    const h = panelHandlers(db, { ...GROUPS, lookupUser, isJiraAdmin: async () => true, now: NOW });
     await assert.rejects(h.loadDemoData(ctx('cust-acme')), { code: 'ADMIN_ONLY' });
   });
 
   test('callback through the resolvers: assigned on the panel, the cooling-off contact refused on the callback screen', async () => {
     const db = makeDb();
-    const h = panelHandlers(db, { lookupUser, isJiraAdmin: async () => true, now: NOW });
-    const cb = callbackHandlers(db, { lookupUser, canBrowse: async () => true, now: NOW });
+    const h = panelHandlers(db, { ...GROUPS, lookupUser, isJiraAdmin: async () => true, now: NOW });
+    const cb = callbackHandlers(db, { ...GROUPS, lookupUser, canBrowse: async () => true, now: NOW });
     await h.loadDemoData(ctx('u-ngozi'));
     const issue = jsmIssue('AP-7', 'Change supplier bank details', 'Vendor ID: V-1001\nIBAN: GB33 BUKB 2020 1555 5555 55');
     const { caseId } = await handleIssueCreated(db, { issue: { key: 'AP-7' } }, { getIssue: async () => issue, getChannel: async () => 'email', lookupUser, now: NOW });
@@ -226,12 +226,12 @@ describe('panel resolver (UI-only, F40)', () => {
 
   test('demo data: only a Jira admin, and only into an empty or demo-only registry (THREAT-MODEL.md B10)', async () => {
     const db = makeDb();
-    const notAdmin = panelHandlers(db, { lookupUser, isJiraAdmin: async () => false, now: NOW });
+    const notAdmin = panelHandlers(db, { ...GROUPS, lookupUser, isJiraAdmin: async () => false, now: NOW });
     await assert.rejects(notAdmin.loadDemoData(ctx('u-ngozi')), { code: 'ADMIN_ONLY' });
-    const noCheck = panelHandlers(db, { lookupUser, now: NOW }); // no admin check wired: refuse
+    const noCheck = panelHandlers(db, { ...GROUPS, lookupUser, now: NOW }); // no admin check wired: refuse
     await assert.rejects(noCheck.loadDemoData(ctx('u-ngozi')), { code: 'ADMIN_ONLY' });
     assert.equal((await db.query('SELECT COUNT(*) AS n FROM vendors'))[0].n, 0);
-    const admin = panelHandlers(db, { lookupUser, isJiraAdmin: async () => true, now: NOW });
+    const admin = panelHandlers(db, { ...GROUPS, lookupUser, isJiraAdmin: async () => true, now: NOW });
     await createVendor(db, PEOPLE.ngozi, { vendorId: 'V-REAL', legalName: 'Real Co', country: 'GB' }, { now: NOW }); // a real (pending) vendor
     await assert.rejects(admin.loadDemoData(ctx('u-ngozi')), { code: 'REGISTRY_NOT_EMPTY' });
     assert.equal((await db.query('SELECT COUNT(*) AS n FROM vendors'))[0].n, 1);
@@ -251,8 +251,8 @@ describe('core path end to end through the resolvers (SPEC.md 2.2 steps 1 to 8)'
 
   test('request, hold, assign, callback, approve x2, release; every step ledgered and the chain intact', async () => {
     const db = makeDb();
-    const h = panelHandlers(db, { lookupUser: look, isJiraAdmin: async () => true, now: NOW });
-    const cb = callbackHandlers(db, { lookupUser: look, canBrowse: async () => true, now: NOW });
+    const h = panelHandlers(db, { ...GROUPS, lookupUser: look, isJiraAdmin: async () => true, now: NOW });
+    const cb = callbackHandlers(db, { ...GROUPS, lookupUser: look, canBrowse: async () => true, now: NOW });
     await h.loadDemoData(panel('u-ngozi', 'X-0'));
     const issue = jsmIssue('AP-7', 'Change supplier bank details', 'ignored for portal requests');
     const form = [{ fieldId: 'f1', label: 'Vendor ID', value: 'V-1001' }, { fieldId: 'f2', label: 'New account number', value: 'GB33 BUKB 2020 1555 5555 55' }];
