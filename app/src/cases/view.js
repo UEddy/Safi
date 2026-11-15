@@ -28,7 +28,7 @@ export function progressStages(c, roles, { approvals = 0 } = {}) {
   });
 }
 
-/** One sentence: what is held and why. Leads with the state (DESIGN.md 3.4). */
+/** One sentence: what is held and why. Leads with the state (DESIGN.md 3.5). */
 export function whyHeld(c, payee) {
   const name = payee?.name ?? c.owner_id ?? 'an unknown payee';
   const what = c.type === 'VENDOR_CONTACT_CHANGE' ? 'contact change' : c.type === 'PAYROLL_BANK_CHANGE' ? 'payroll bank change' : 'bank change';
@@ -99,7 +99,7 @@ export function actorBadge(row) {
   return { badge: 'Unknown', appearance: 'removed' };
 }
 
-// Plain-language names for ledger actions (DESIGN.md 3.4: lead with what happened).
+// Plain-language names for ledger actions (DESIGN.md 3.5: lead with what happened).
 const ACTION_TEXT = {
   CASE_OPENED: 'Opened the case', HOLD_PLACED: 'Put the payee on hold', HOLD_KEPT: 'Kept the hold (another case is open)', HOLD_LIFTED: 'Lifted the hold',
   VERIFIER_ASSIGNED: 'Assigned the verifier', ASSIGN_REFUSED: 'Refused a verifier assignment', CONTACT_REVEALED: 'Showed an on-file contact to the verifier',

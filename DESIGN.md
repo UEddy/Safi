@@ -76,13 +76,33 @@ Rules: never use colour alone (every state has a word); never more than one red 
 
 Money and identifiers are always tabular (monospace digits) and right-aligned in tables.
 
-### 3.3 Iconography
+### 3.3 The mark: the Clasp
+
+Chosen by Eddy, 2026-11-15. Files in `assets/brand/`.
+
+![The Clasp](assets/brand/safi-mark-512.png)
+
+- **What it is:** two interlocking arcs joined by one diagonal bar. It reads as an S made of two halves held together: the payment is held until both sides check. The top arc and the bar are **Safi Teal** `#0B6B66`; the lower arc is **Ink** `#0E1A24`. Round line caps, stroke 12 on a 100 x 100 grid, no fill, no gradients, no 3D.
+- **Variants:**
+
+| Variant | File | Colours | Use |
+|---|---|---|---|
+| Light | `safi-mark.svg`, `safi-mark-512.png` | top arc and bar Teal `#0B6B66`, lower arc Ink `#0E1A24` | on Paper or White |
+| Dark | `safi-mark-dark.svg`, `safi-mark-dark-512.png` | top arc and bar `#5FC4BC`, lower arc Fog `#C9D2DA` | on Night or Night Surface |
+| Mono | `safi-mark-mono.svg` | all strokes Ink `#0E1A24` | one-colour print, stamps, fax-style documents |
+| App icon | `safi-app-icon.svg`, PNG at 512, 256, 128, 64, 32 | Teal tile `#0B6B66` with corner radius 22, top arc and bar White, lower arc `#9FE0DA` | app listings, favicons, the video's corner badge |
+
+- **Minimum size:** 16 px tall on screen. Below that, use the app icon, not the bare mark.
+- **Clear space:** 25% of the mark's width on every side; nothing else enters it.
+- **Don't:** recolour the halves, rotate it, separate the arcs, add effects, or set it inside text.
+
+### 3.4 Iconography
 
 - **Inside Jira:** Atlassian icons only (UI Kit `Icon`), at most one icon per row, always paired with a word.
 - **Outside Jira:** one stroke icon set with a 1.5 px stroke and rounded joins (Lucide, ISC licence, self-hosted SVGs; Eddy to confirm). Four Safi glyphs drawn on the same grid: **hold** (a closed shackle), **verified record** (a page with a check), **callback** (a handset with an outgoing arrow), **ledger** (stacked lines with a chain link).
-- **The mark:** a lowercase "s" built from two offset strokes that meet like a seal, in Safi Teal. No gradients, no 3D.
+- **The mark:** see 3.3.
 
-### 3.4 Tone of voice
+### 3.5 Tone of voice
 
 Safi speaks like a careful controller who respects your time.
 

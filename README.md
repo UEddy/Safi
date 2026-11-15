@@ -1,4 +1,10 @@
-# Safi: Payment Verification
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/safi-mark-dark.svg">
+    <img src="assets/brand/safi-mark.svg" alt="" width="40" height="40" align="absmiddle">
+  </picture>
+  Safi: Payment Verification
+</h1>
 
 **Safi holds every change to a payee's bank details until people other than the requester verify it, then checks every payment file against what they verified.**
 
