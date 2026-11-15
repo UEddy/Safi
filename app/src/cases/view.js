@@ -13,7 +13,7 @@ export function progressStages(c, roles, { approvals = 0 } = {}) {
   let current;
   if (c.state === STATES.HELD) current = 'CALLED_BACK';
   else if (c.state === STATES.AWAITING_APPROVAL) current = 'APPROVED';
-  else if (c.state === STATES.RELEASED) current = null;
+  else if (c.state === STATES.RELEASED) current = 'RELEASED'; // the last step is current: one step is always marked
   else current = 'HELD';
   const idx = current ? STEPS.indexOf(current) : STEPS.length;
   const closedRejected = c.state === STATES.REJECTED || c.state === STATES.NEEDS_TRIAGE;
@@ -22,7 +22,9 @@ export function progressStages(c, roles, { approvals = 0 } = {}) {
     if (closedRejected && i > 1) status = 'disabled';
     let label = STEP_LABEL[id];
     if (id === 'APPROVED' && c.state === STATES.AWAITING_APPROVAL) label = `Approved ${approvals} of 2`;
-    return { id, label, status, percentageComplete: status === 'visited' ? 100 : 0 };
+    // percentageComplete is the line from this step to the next (ADS ProgressTracker), so the last step is always 0;
+    // 100 on it drew the line past the panel's right edge (browser review 2026-11-15).
+    return { id, label, status, percentageComplete: status === 'visited' && i < STEPS.length - 1 ? 100 : 0 };
   });
 }
 

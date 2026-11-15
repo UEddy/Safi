@@ -153,7 +153,7 @@ export function panelHandlers(db, deps) {
       return {
         viewer, registry, controls,
         case: {
-          caseId: c.case_id, type: c.type, state: c.state, fraudSuspected: Number(c.fraud_suspected) === 1, fraudReview: c.fraud_review_state ?? null,
+          caseId: c.case_id, type: c.type, state: c.state, isDemoCase: Number(c.is_demo) === 1, fraudSuspected: Number(c.fraud_suspected) === 1, fraudReview: c.fraud_review_state ?? null,
           intakeSource: c.intake_source ?? null, requested: { ...JSON.parse(c.requested_values_masked ?? '{}'), scheme: c.requested_scheme ?? null }, payee, contacts, accounts, chain,
           stages: progressStages(c, roles, counts), why: whyHeld(c, payee), next: nextAction(c, roles, actor, { ...counts, people }),
           meanings: { approve: APPROVAL_MEANING, clearFraud: FRAUD_CLEAR_MEANING }, callbackModuleKey: CALLBACK_SCREEN_MODULE_KEY

@@ -75,7 +75,7 @@ One ordered script for the browser session on **https://one-atlas-huex.atlassian
 
 ### B02 Registry tab (check 7, check 17 step 1)
 - **Clicks:** **Apps** > **Safi** > tab **Registry**.
-- **Expect:** a count of payees and how many are on hold; Acme Supplies Ltd `V-1001 · GB` with "IBAN ****5432", "Phone 400 days" and "Phone 10 days, cooling off" (fewer days left as time passes); Dormant Paper Co **On hold** with the small note "Dormant before this change" under it (from 4.9.0; it has an open demo case); a **Demo data** tag next to each demo payee (payees are tagged "Demo data"; demo people are tagged "Demo person").
+- **Expect:** a count of payees and how many are on hold; Acme Supplies Ltd `V-1001 · GB` with "IBAN ****5432", "Phone 400 days" and "Phone 10 days, cooling off" (fewer days left as time passes); Dormant Paper Co **On hold** with the small note "Dormant before this change" under it (from 4.9.0; it has an open demo case); a **Sample payee** tag next to each demo payee (from 4.11.0; demo people are tagged "Demo person", seeded cases "Demo case").
 - **Fail if:** any full phone number or full account number appears on this tab.
 - **Screenshot:** `B02-registry.png`
 

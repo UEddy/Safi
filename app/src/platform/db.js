@@ -3,6 +3,7 @@
 import { sql, migrationRunner } from '@forge/sql';
 import { MIGRATIONS } from '../db/schema.js';
 import { migrationName, expectedMigrationNames } from '../db/migrationCheck.js';
+import { makeEnsureSchema, schemaFingerprint } from './schemaGate.js';
 
 export const forgeDb = Object.freeze({
   async query(statement, params = []) {
@@ -16,7 +17,6 @@ export const forgeDb = Object.freeze({
 });
 
 let runner = null;
-let migrated = null;
 
 export function migrations() {
   if (!runner) {
@@ -30,8 +30,9 @@ export const listMigrations = () => migrations().list();
 export const expectedMigrations = MIGRATIONS.length;
 export { expectedMigrationNames };
 
-// Run pending migrations once per warm invocation.
-export async function ensureSchema() {
-  if (!migrated) migrated = migrations().run().catch((e) => { migrated = null; throw e; });
-  return migrated;
-}
+// Once per warm invocation: one ordinary query checks the schema marker; migrations (DDL) run only when the
+// expected migration names changed or the marker is missing (src/platform/schemaGate.js).
+export const ensureSchema = makeEnsureSchema({
+  query: (s, p) => forgeDb.query(s, p), exec: (s, p) => forgeDb.exec(s, p),
+  runMigrations: () => migrations().run(), fingerprint: schemaFingerprint(expectedMigrationNames), now: () => Date.now()
+});

@@ -59,7 +59,16 @@ describe('progress, sentences and badges', () => {
   test('stages follow the state; a rejected case greys out the remaining steps', () => {
     assert.deepEqual(progressStages(held, roles()).map((s) => s.status), ['visited', 'visited', 'current', 'unvisited', 'unvisited']);
     assert.equal(progressStages(awaiting, roles(), { approvals: 1 })[3].label, 'Approved 1 of 2');
-    assert.ok(progressStages({ state: 'RELEASED' }, roles()).every((s) => s.status === 'visited'));
+    // Released: the last step is current; the line from the last step is never drawn (it overflowed the panel).
+    const rel = progressStages({ state: 'RELEASED' }, roles());
+    assert.deepEqual(rel.map((s) => s.status), ['visited', 'visited', 'visited', 'visited', 'current']);
+    assert.deepEqual(rel.map((s) => s.percentageComplete), [100, 100, 100, 100, 0]);
+    for (const state of ['HELD', 'AWAITING_APPROVAL', 'RELEASED', 'REJECTED', 'NEEDS_TRIAGE']) {
+      const st = progressStages({ state }, roles());
+      assert.equal(st.at(-1).percentageComplete, 0, state);
+      assert.equal(st.length, 5, 'a dot for every step');
+      assert.ok(st.every((s) => ['visited', 'current', 'unvisited', 'disabled'].includes(s.status)), state);
+    }
     assert.deepEqual(progressStages({ state: 'REJECTED' }, roles()).map((s) => s.status), ['visited', 'current', 'disabled', 'disabled', 'disabled']);
   });
   test('the why line leads with the state and names the payee', () => {

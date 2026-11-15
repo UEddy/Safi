@@ -7,6 +7,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ReasonAction, Recovery } from './recovery.jsx';
+import { ALARM_LABEL, BREAK_GLASS_STATE, IMPORT_STATE, label as statusLabel } from './labels.js';
 
 const call = async (name, payload) => {
   const r = await invoke(name, payload);
@@ -33,7 +34,7 @@ const JudgeDemo = ({ c, act }) => {
             <SectionMessage appearance="information"><Text>{c.panelHint}</Text><Text size="small">Jira admins: in the Safi panel's ••• menu, Show for all work items keeps it open on every work item.</Text></SectionMessage>
             {c.judgeDemo.items.map((i) => (
               <Stack key={i.key ?? `step-${i.n}`} space="space.0">
-                <Inline space="space.100" alignBlock="center"><Text weight="semibold">{i.n}.</Text>{i.key ? <Link href={`/browse/${i.key}`}>{`${i.key} ${i.title}`}</Link> : <Text weight="medium">{`${i.title}, on this page`}</Text>}</Inline>
+                <Inline space="space.100" alignBlock="center"><Text weight="semibold">{i.n}.</Text>{i.key ? <Link href={`/browse/${i.key}`}>{`${i.key} ${i.title}`}</Link> : <Text>{`${i.title}: the Release freeze card on this page`}</Text>}</Inline>
                 <Text size="small" color="color.text.subtle">{i.does}</Text>
               </Stack>
             ))}
@@ -85,7 +86,7 @@ const Alarms = ({ c, act }) => (
       : c.alarms.map((a) => (
         <Box key={a.alarmId} xcss={card}>
           <Stack space="space.100">
-            <Inline space="space.100" alignBlock="center"><Lozenge appearance="removed">{a.kind.replaceAll('_', ' ').toLowerCase()}</Lozenge><Text size="small" color="color.text.subtle">{a.raisedAt}</Text></Inline>
+            <Inline space="space.100" alignBlock="center"><Lozenge appearance="removed">{statusLabel(ALARM_LABEL, a.kind)}</Lozenge><Text size="small" color="color.text.subtle">{a.raisedAt}</Text></Inline>
             <Text weight="medium">{a.text}</Text>
             {a.detail && <Text size="small">{a.detail}</Text>}
             <Inline space="space.050" alignBlock="center" shouldWrap><Text size="small" color="color.text.subtlest">{a.acknowledgedBy ? `Acknowledged by ${a.acknowledgedByName}. A second admin closes it.` : 'Two different admins acknowledge an alarm to close it. Follow the runbook in JUDGES.md.'}</Text>{a.acknowledgedByDemo && <Lozenge appearance="new">Demo person</Lozenge>}</Inline>
@@ -111,7 +112,7 @@ const BreakGlass = ({ c, act }) => {
         <DynamicTable caption="Break-glass requests" head={{ cells: [{ key: 'k', content: 'Run' }, { key: 's', content: 'State' }, { key: 'r', content: 'Requested' }, { key: 'a', content: '' }] }}
           rows={c.breakGlass.map((b) => ({ key: b.bgId, cells: [
             { key: 'k', content: <Text weight="medium">{b.issueKey}</Text> },
-            { key: 's', content: <Lozenge appearance={b.state === 'ACTIVE' ? 'inprogress' : b.state === 'USED' ? 'removed' : 'default'}>{b.state.toLowerCase()}</Lozenge> },
+            { key: 's', content: <Lozenge appearance={b.state === 'ACTIVE' ? 'inprogress' : b.state === 'USED' ? 'removed' : 'default'}>{statusLabel(BREAK_GLASS_STATE, b.state)}</Lozenge> },
             { key: 'r', content: <Stack space="space.0"><Text size="small">{b.requestedByName}, {b.requestedAt}</Text><Text size="small" color="color.text.subtle">{b.reason}</Text>{b.expiresAt && <Text size="small">Expires {b.expiresAt}</Text>}</Stack> },
             { key: 'a', content: b.state === 'REQUESTED' && !b.mine ? <ReasonAction label="Approve (2 of 2)" placeholder="Why you approve" onSubmit={(reason) => act('approveBreakGlass', { bgId: b.bgId, reason })} /> : <Text size="small" color="color.text.subtlest">{b.state === 'REQUESTED' ? 'Waiting for a second admin' : ''}</Text> }
           ] }))} />
@@ -135,7 +136,7 @@ const Import = ({ c, act }) => {
       {c.imports.map((i) => (
         <Box key={i.importId} xcss={card}>
           <Stack space="space.100">
-            <Inline space="space.100" alignBlock="center"><Lozenge appearance={i.state === 'APPLIED' ? 'success' : i.state === 'PROPOSED' ? 'inprogress' : i.state === 'FAILED' ? 'removed' : 'default'}>{i.state.toLowerCase()}</Lozenge><Text size="small">{i.records.length} payee{i.records.length === 1 ? '' : 's'}, proposed by {i.proposedByName}, {i.proposedAt}</Text></Inline>
+            <Inline space="space.100" alignBlock="center"><Lozenge appearance={i.state === 'APPLIED' ? 'success' : i.state === 'PROPOSED' ? 'inprogress' : i.state === 'FAILED' ? 'removed' : 'default'}>{statusLabel(IMPORT_STATE, i.state)}</Lozenge><Text size="small">{i.records.length} payee{i.records.length === 1 ? '' : 's'}, proposed by {i.proposedByName}, {i.proposedAt}</Text></Inline>
             {i.records.slice(0, 10).map((r) => <Text key={r.vendorId} size="small">{r.vendorId} {r.name}: {r.status.toLowerCase()}, account {r.account} verified {r.accountVerifiedOn}, {r.contacts.map((ct) => `${ct.kind.toLowerCase()} ${ct.masked} since ${ct.onFileSince}`).join(', ') || 'no contacts'}. Source: {r.source}</Text>)}
             {i.state === 'PROPOSED' && (i.mine
               ? <Text size="small" color="color.text.subtlest">Waiting for a different admin to approve.</Text>
@@ -244,35 +245,39 @@ const App = () => {
   const [c, setC] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [visited, setVisited] = useState({ 0: true });
   const load = () => call('getControls').then((d) => { setC(d); setError(null); }).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
   const act = (fn, payload) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); load(); }).catch((e) => { setError(e.message); });
-  if (!c && !error) return <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Loading Safi controls...</Text></Inline>;
-  if (!c) return <SectionMessage appearance="error" title="Safi admin page could not load"><Text>{error}</Text></SectionMessage>;
+  // 2026-11-15: the page used to wait for every section before showing anything. Now the header, the tabs and
+  // the Health tab render at once; the controls fill in when they arrive; Settings loads only when opened.
+  const loading = <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Loading Safi controls...</Text></Inline>;
+  const failed = <SectionMessage appearance="error" title="Safi controls could not load"><Text>{error} Nothing was changed. Reload the page to try again.</Text></SectionMessage>;
+  const ready = Boolean(c);
   return (
     <Stack space="space.200">
       <Stack space="space.050"><Heading size="large">Safi</Heading><Text color="color.text.subtle">Controls for Jira admins. Every action here needs a reason and is recorded in Safi's ledger.</Text></Stack>
-      {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
+      {ready && error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
       {notice && !error && <SectionMessage appearance="success"><Text>{notice}</Text></SectionMessage>}
-      {c.demo.on && <SectionMessage appearance="discovery" title="Demo mode"><Text>{c.demoBanner.replace(/^Demo mode\. /, '')}</Text></SectionMessage>}
-      <JudgeDemo c={c} act={act} />
-      <Freeze c={c} act={act} />
-      <Tabs id="safi-admin-tabs">
+      {ready && c.demo.on && <SectionMessage appearance="discovery" title="Demo mode"><Text>{c.demoBanner.replace(/^Demo mode\. /, '')}</Text></SectionMessage>}
+      {ready ? <JudgeDemo c={c} act={act} /> : !error && <Box xcss={card}>{loading}</Box>}
+      {ready ? <Freeze c={c} act={act} /> : error ? failed : <Box xcss={card}><Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Loading the release freeze...</Text></Inline></Box>}
+      <Tabs id="safi-admin-tabs" onChange={(i) => setVisited((v) => ({ ...v, [i]: true }))}>
         <TabList>
           <Tab>Health</Tab>
           <Tab>Settings</Tab>
-          <Tab>{`Alarms (${c.alarms.length})`}</Tab>
+          <Tab>{ready ? `Alarms (${c.alarms.length})` : 'Alarms'}</Tab>
           <Tab>Break-glass</Tab>
           <Tab>Import payees</Tab>
-          <Tab>{`Recovery (${c.recoveries.filter((r) => !r.closed).length})`}</Tab>
+          <Tab>{ready ? `Recovery (${c.recoveries.filter((r) => !r.closed).length})` : 'Recovery'}</Tab>
           <Tab>Self-test</Tab>
         </TabList>
         <TabPanel><Box xcss={pad}><Health /></Box></TabPanel>
-        <TabPanel><Box xcss={pad}><Settings /></Box></TabPanel>
-        <TabPanel><Box xcss={pad}><Alarms c={c} act={act} /></Box></TabPanel>
-        <TabPanel><Box xcss={pad}><BreakGlass c={c} act={act} /></Box></TabPanel>
-        <TabPanel><Box xcss={pad}><Import c={c} act={act} /></Box></TabPanel>
-        <TabPanel><Box xcss={pad}><Recovery recoveries={c.recoveries} act={act} /></Box></TabPanel>
+        <TabPanel><Box xcss={pad}>{visited[1] ? <Settings /> : loading}</Box></TabPanel>
+        <TabPanel><Box xcss={pad}>{ready ? <Alarms c={c} act={act} /> : error ? failed : loading}</Box></TabPanel>
+        <TabPanel><Box xcss={pad}>{ready ? <BreakGlass c={c} act={act} /> : error ? failed : loading}</Box></TabPanel>
+        <TabPanel><Box xcss={pad}>{ready ? <Import c={c} act={act} /> : error ? failed : loading}</Box></TabPanel>
+        <TabPanel><Box xcss={pad}>{ready ? <Recovery recoveries={c.recoveries} act={act} /> : error ? failed : loading}</Box></TabPanel>
         <TabPanel><Box xcss={pad}><SelfTest /></Box></TabPanel>
       </Tabs>
     </Stack>

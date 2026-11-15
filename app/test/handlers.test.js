@@ -301,7 +301,7 @@ describe('core path end to end through the resolvers (SPEC.md 2.2 steps 1 to 8)'
     assert.equal(p.case.state, 'RELEASED');
     assert.equal(p.case.payee.status, 'ACTIVE');
     assert.deepEqual(p.case.accounts.map((a) => a.masked), ['****5555']);
-    assert.ok(p.case.stages.every((st) => st.status === 'visited'));
+    assert.deepEqual(p.case.stages.map((st) => st.status), ['visited', 'visited', 'visited', 'visited', 'current']);
     const actions = p.timeline.map((r) => r.action).reverse();
     for (const a of ['CASE_OPENED', 'HOLD_PLACED', 'VERIFIER_ASSIGNED', 'CONTACT_REVEALED', 'CALLBACK_RECORDED', 'APPROVED', 'ACCOUNT_VERIFIED', 'CASE_RELEASED']) assert.ok(actions.includes(a), a);
     assert.equal(actions.filter((a) => a === 'APPROVED').length, 2);

@@ -7,14 +7,9 @@ import ForgeReconciler, {
   ModalTransition, ProgressTracker, SectionMessage, Spinner, Stack, Text, TextArea, User, UserPicker, xcss
 } from '@forge/react';
 import { invoke, router } from '@forge/bridge';
+import { CASE_STATE, RUN_STAGE, PAYEE_STATUS, label as statusLabel, demoTags, money } from './labels.js';
 
-const STATE = {
-  HELD: { label: 'Held', lozenge: 'removed', banner: 'error' },
-  AWAITING_APPROVAL: { label: 'Awaiting approval', lozenge: 'inprogress', banner: 'information' },
-  RELEASED: { label: 'Released', lozenge: 'success', banner: 'success' },
-  REJECTED: { label: 'Rejected', lozenge: 'default', banner: 'information' },
-  NEEDS_TRIAGE: { label: 'Needs triage', lozenge: 'moved', banner: 'warning' }
-};
+const STATE = CASE_STATE;
 const TYPE = { VENDOR_BANK_CHANGE: 'Supplier bank change', VENDOR_CONTACT_CHANGE: 'Supplier contact change', PAYROLL_BANK_CHANGE: 'Payroll bank change', NEW_VENDOR: 'New supplier', DORMANT_REACTIVATION: 'Supplier reactivation' };
 
 const card = xcss({ padding: 'space.200', borderRadius: 'border.radius.200', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border' });
@@ -154,8 +149,6 @@ const BLOCK_SHORT = {
   B1_FILE_CHANGED: 'File changed', B2_SNAPSHOT_MISMATCH: 'Differs', B3_REGISTRY_MISMATCH: 'Not verified', B4_PAYEE_ON_HOLD: 'On hold', B5_UNKNOWN_VENDOR: 'Unknown',
   B6_SPLIT_VENDOR_ACCOUNT: 'Shared account', B7_FIRST_PAYMENT_UNCONFIRMED: 'Confirm first', B8_PAYEE_NOT_ACTIVE: 'Not active', DUPLICATE_PAYMENT_ID: 'Duplicate', APPROVER_IS_CREATOR: 'Creator', APPROVER_NOT_HUMAN: 'Needs a person'
 };
-const RUN_STAGE = { DRAFT: ['default', 'Draft'], APPROVED: ['inprogress', 'Approved'], RELEASED: ['success', 'Released'] };
-const money = (amount, currency) => `${currency} ${Number(amount).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const RunConfirm = ({ title, body, button, needsReason, onClose, onSubmit }) => {
   const [ok, setOk] = useState(false);
@@ -307,19 +300,19 @@ const App = () => {
       <Stack space="space.100">
         <Inline space="space.100" alignBlock="center" shouldWrap>
           <Lozenge appearance={st.lozenge} isBold>{st.label}</Lozenge>
-          {c.payee?.isDemo && <Lozenge appearance="new">Demo data</Lozenge>}
+          {demoTags({ caseIsDemo: c.isDemoCase, payeeIsDemo: c.payee?.isDemo }).header && <Lozenge appearance="new">Demo case</Lozenge>}
           {c.fraudSuspected && <Lozenge appearance="removed">Fraud suspected</Lozenge>}
           <Text size="small" color="color.text.subtle">{TYPE[c.type] ?? c.type}</Text>
         </Inline>
         <Heading size="medium">{c.payee?.name ?? 'Unknown payee'}</Heading>
       </Stack>
       <SectionMessage appearance={c.fraudSuspected ? 'error' : st.banner}><Text>{c.why}</Text></SectionMessage>
-      <ProgressTracker items={c.stages} label="Verification steps" />
+      <ProgressTracker items={c.stages} label="Verification steps" spacing="compact" />
       <Box xcss={card}>
         <Stack space="space.150">
           <Row name="Paid today">{verified ? <Text>{verified.scheme} {verified.masked}, verified {verified.verifiedAt}{c.payee?.isDemo ? ' (demo history)' : ''}</Text> : <Text color="color.text.subtlest">No verified account</Text>}</Row>
           <Row name="Requested">{c.requested.account ? <Text weight="semibold">{c.requested.scheme ?? ''} {c.requested.account}</Text> : c.requested.contact ? <Text weight="semibold">{c.requested.contact}</Text> : <Text color="color.text.subtlest">Nothing readable in the request</Text>}</Row>
-          <Row name="Payee status">{c.payee ? <Inline space="space.100" alignBlock="center" shouldWrap><Lozenge appearance={c.payee.status === 'HOLD' ? 'removed' : 'success'}>{c.payee.status === 'HOLD' ? 'On hold' : c.payee.status.toLowerCase()}</Lozenge>{c.payee.beforeHold === 'DORMANT' && <Text size="small" color="color.text.subtle">Dormant before this change</Text>}</Inline> : <Text>n/a</Text>}</Row>
+          <Row name="Payee status">{c.payee ? <Inline space="space.100" alignBlock="center" shouldWrap><Lozenge appearance={(PAYEE_STATUS[c.payee.status] ?? ['default'])[0]}>{statusLabel(PAYEE_STATUS, c.payee.status)}</Lozenge>{c.payee.isDemo && <Lozenge appearance="new">Sample payee</Lozenge>}{c.payee.beforeHold === 'DORMANT' && <Text size="small" color="color.text.subtle">Dormant before this change</Text>}</Inline> : <Text>n/a</Text>}</Row>
           <Row name="Contacts on file"><Stack space="space.050"><Contacts contacts={c.contacts} />{c.payee?.isDemo && <Text size="small" color="color.text.subtlest">Demo history: these on-file ages were set by Load demo data, not by real time.</Text>}</Stack></Row>
         </Stack>
       </Box>

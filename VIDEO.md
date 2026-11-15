@@ -14,7 +14,7 @@
   Four different people, as Safi requires.
 - **Pre-flight:** before the take, raise one rehearsal request and confirm the panel shows **Held** within 3 minutes. Then raise the real one for the take.
 - **Browser:** desktop Chrome, light theme, window 1920 x 1080, browser zoom 110%, bookmarks bar hidden. Open the Safi panel on the request in advance (apps icon under the title, then Safi).
-- **Audio:** narration recorded separately from [NARRATION.md](NARRATION.md): 297 words at 110 words a minute on average, every block under 130.
+- **Audio:** text-to-speech clips made from the Spoken lines in [NARRATION.md](NARRATION.md) (303 words, every block under 130 words a minute), one file per block, as in [VOICEOVER.md](VOICEOVER.md).
 - **Captions:** burn in the narration (many judges watch muted).
 - **Outside Jira** (title, numbers, who-for, limits and end cards):
   - DESIGN.md palette (Ink on Paper, Safi Teal accents);
@@ -43,7 +43,7 @@
 | 10 | 1:57 to 2:10 | **Moment 4, ask before paying.** Rovo chat, Safi Analyst: "Is it safe to pay V-1003 account 000987654321 routing 021000021?" | The answer starts "DO_NOT_PAY (ACCOUNT_MISMATCH)"; no account on record shown | Any AI can ask first |
 | 11 | 2:10 to 2:26 | **Moment 5, the freeze, and unfreezing alone.** Admin page: **Freeze all releases**; reload; the card shows "Approved unfreezing: Bisi Lawal, Jira admin (demo person)" with the **Demo person** tag; **Unfreeze (2 of 2)**; **Releases allowed** | Frozen, then 1 of 2 by the demo admin, then released | Two admins to unfreeze; in demo mode a demo admin gives the first |
 | 12 | 2:26 to 2:37 | Limits card | "What Safi doesn't stop: a deepfake on the number on file, four people colluding, payments made outside a Safi-checked run." | Honest limits |
-| 13 | 2:37 to 2:43 | End card | "Safi: Payment Verification. Runs on Atlassian. Built for Codegeist 2026." The Acme request's ledger timeline fades under it | Close |
+| 13 | 2:37 to 2:43 | End card | "Safi: Payment Verification. Runs on Atlassian. Built for Codegeist 2026." On the ElevenLabs free plan, also "Voice: elevenlabs.io" ([VOICEOVER.md](VOICEOVER.md)). The Acme request's ledger timeline fades under it | Close |
 
 **Total: 2:43.** If a cut is needed, shorten shot 9 to 18 seconds (2:39).
 

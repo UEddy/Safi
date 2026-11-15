@@ -70,6 +70,17 @@ Run these from [BROWSER-SESSION.md](BROWSER-SESSION.md) with its expected texts.
 ### Later: needs a second Jira admin or more users
 BROWSER-SESSION.md Part D (D01 to D10). D10, the import, ends demo mode for good; don't run it on this site.
 
+### P09 Rechecks for 4.11.0 (the browser-review fixes)
+1. **Admin page load:** open Jira cog > Apps > Safi four times, about a minute apart. **Expect:** the heading, the tabs and the Health tab appear at once; the Judge demo and Release freeze cards show "Loading Safi controls..." and fill in. Note how many seconds until the freeze card fills. Then tell Claude: `forge logs -e development` now prints "Safi resolver timing" lines (`schemaMs`, `handlerMs`) for each call.
+2. **Progress bar:** demo item 3 (Harbor Office Supplies, released). **Expect:** the steps fit the panel width; a dot on every step; Released is the current step; no line past the right edge. Also narrow the panel, if Jira allows it.
+3. **Casing:** item 2's Payee status reads **Active** (capital A) after release; the registry and panel use the same words.
+4. **Registry:** Safi page > **Registry**. **Expect:** status lozenges as wide as their text, not the whole column; sample payees tagged **Sample payee**.
+5. **Alarms:** freeze and unfreeze (P06). **Expect:** the alarm lozenges read **Releases frozen** and **Releases unfrozen**, not "freeze engaged" or "freeze lifted".
+6. **Judge demo card:** line 8 reads "Release freeze: the Release freeze card on this page" in the same text style as lines 1 to 7.
+7. **AP-1:** the panel header has no demo tag; Payee status shows **On hold** plus **Sample payee**. A seeded item, for example item 1, shows **Demo case** in its header.
+8. **Amounts:** demo item 6. **Expect:** "USD 2,310.50" on one line in the control totals and the line table.
+- **Screenshot:** `pc-09-rechecks.png` (item 3's panel)
+
 ## Results, session 2 (2026-11-15, app 4.10.0)
 
 | Step | Result | What was shown |

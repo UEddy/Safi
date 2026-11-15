@@ -9,6 +9,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke, router } from '@forge/bridge';
 import { Recovery } from './recovery.jsx';
+import { PAYEE_STATUS, label as statusLabel } from './labels.js';
 
 const call = async (name, payload) => {
   const r = await invoke(name, payload);
@@ -44,7 +45,7 @@ const CallbackCase = ({ caseId, onBack, onDone }) => {
     <Stack space="space.250">
       <Button appearance="subtle" iconBefore="arrow-left" onClick={onBack}>All callbacks</Button>
       <Stack space="space.100">
-        <Inline space="space.100" alignBlock="center"><Lozenge appearance="removed" isBold>Held</Lozenge>{c.isDemo && <Lozenge appearance="new">Demo data</Lozenge>}<Text size="small" color="color.text.subtle">{TYPE[c.type] ?? c.type} · {c.issueKey}</Text></Inline>
+        <Inline space="space.100" alignBlock="center"><Lozenge appearance="removed" isBold>Held</Lozenge>{c.isDemo && <Lozenge appearance="new">Sample payee</Lozenge>}<Text size="small" color="color.text.subtle">{TYPE[c.type] ?? c.type} · {c.issueKey}</Text></Inline>
         <Heading size="medium">Call {c.payee}</Heading>
         <Text>Paid today: {c.currentAccount ?? 'no verified account'}. Requested: {c.requested.account ?? c.requested.contact ?? 'nothing readable'}.</Text>
       </Stack>
@@ -127,7 +128,7 @@ const MyCallbacks = () => {
   );
 };
 
-const STATUS = { ACTIVE: ['success', 'Active'], HOLD: ['removed', 'On hold'], DORMANT: ['moved', 'Dormant'], PENDING: ['moved', 'Pending'] };
+const STATUS = PAYEE_STATUS;
 const Registry = () => {
   const [r, setR] = useState(null);
   const [error, setError] = useState(null);
@@ -143,8 +144,8 @@ const Registry = () => {
         caption="Vendor registry"
         head={{ cells: [{ key: 'v', content: 'Vendor', isSortable: true }, { key: 's', content: 'Status', isSortable: true }, { key: 'a', content: 'Verified account' }, { key: 'c', content: 'Contacts on file' }, { key: 'p', content: 'Last paid' }] }}
         rows={r.vendors.map((v) => ({ key: v.vendorId, cells: [
-          { key: 'v', content: <Stack space="space.0"><Inline space="space.050" alignBlock="center"><Text weight="medium">{v.name}</Text>{v.isDemo && <Lozenge appearance="new">Demo data</Lozenge>}</Inline><Text size="small" color="color.text.subtlest">{v.vendorId} · {v.country}</Text></Stack> },
-          { key: 's', content: <Stack space="space.050"><Lozenge appearance={(STATUS[v.status] ?? ['default'])[0]}>{(STATUS[v.status] ?? [null, v.status])[1]}</Lozenge>{v.beforeHold === 'DORMANT' && <Text size="small" color="color.text.subtle">Dormant before this change</Text>}</Stack> },
+          { key: 'v', content: <Stack space="space.0"><Inline space="space.050" alignBlock="center"><Text weight="medium">{v.name}</Text>{v.isDemo && <Lozenge appearance="new">Sample payee</Lozenge>}</Inline><Text size="small" color="color.text.subtlest">{v.vendorId} · {v.country}</Text></Stack> },
+          { key: 's', content: <Stack space="space.050" alignInline="start"><Lozenge appearance={(STATUS[v.status] ?? ['default'])[0]}>{statusLabel(STATUS, v.status)}</Lozenge>{v.beforeHold === 'DORMANT' && <Text size="small" color="color.text.subtle">Dormant before this change</Text>}</Stack> },
           { key: 'a', content: v.account ? <Text>{v.account.scheme} {v.account.masked}, {v.account.verifiedDays} days</Text> : <Text color="color.text.subtlest">None</Text> },
           { key: 'c', content: <Stack space="space.050">{v.contacts.map((c, i) => <Text key={i} size="small">{c.kind === 'PHONE' ? 'Phone' : 'Email'} {c.ageDays} days{c.selectable ? '' : ', cooling off'}</Text>)}</Stack> },
           { key: 'p', content: <Text size="small">{v.lastPaid ?? 'Never'}</Text> }

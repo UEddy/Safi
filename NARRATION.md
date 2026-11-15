@@ -1,89 +1,145 @@
 # Safi: Payment Verification, narration
 
-The words Eddy reads aloud for [VIDEO.md](VIDEO.md), one block per shot. Read at an even pace; every block is under 130 words a minute (the rate is shown). Record each block as its own take and leave half a second of silence at both ends. **JSM** marks blocks whose picture needs the JSM project and the four people in VIDEO.md "Before recording" ([JSM-SETUP.md](JSM-SETUP.md)).
+The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appears on screen (burned-in captions). **Spoken** is the same sentence written for text-to-speech (ElevenLabs, see [VOICEOVER.md](VOICEOVER.md)): "Sah-fee" for Safi; "A I", "E R P" and "U S" spelled out; short sentences where a pause helps. Every spoken block is under 130 words a minute at its target length. **JSM** marks blocks whose picture needs the JSM project and the four people in VIDEO.md "Before recording" ([JSM-SETUP.md](JSM-SETUP.md)).
 
-## Shot 1: Title card (0:00 to 0:06, 6 seconds)
+## Shot 1: Title card (0:00 to 0:06, target 6 seconds)
 
-> Your supplier emails: we have changed banks, please pay our new account.
+**Caption:** Your supplier emails: we have changed banks, please pay our new account.
 
-12 words, 120 words a minute.
+**Spoken** (save as `vo-01.mp3`):
 
-## Shot 2: Numbers card (0:06 to 0:19, 13 seconds)
+> Your supplier emails. We've changed banks. Please pay our new account.
 
-> Emails like that cost US victims over three billion dollars last year. Spotting the fake fails when the supplier's real mailbox was hacked, because the email is genuine.
+11 words spoken, 110 words a minute.
 
-28 words, 129 words a minute.
+## Shot 2: Numbers card (0:06 to 0:19, target 13 seconds)
 
-## Shot 3: Who-for card (0:19 to 0:29, 10 seconds)
+**Caption:** Emails like that cost US victims over three billion dollars last year. Spotting the fake fails when the supplier's real mailbox was hacked, because the email is genuine.
 
-> Safi is for accounts payable and payroll teams in Jira Service Management, and the finance lead who answers for each payment.
+**Spoken** (save as `vo-02.mp3`):
 
-21 words, 126 words a minute.
+> Emails like that cost U S victims over three billion dollars last year. Spotting the fake fails when the real mailbox was hacked: the email is genuine.
 
-## Shot 4: Portal, then the held request (0:29 to 0:42, 13 seconds) JSM
+27 words spoken, 125 words a minute.
 
-> Here is that request, arriving through the service desk portal. Within minutes, Safi puts the payee on hold. Nothing in the request can lift it.
+## Shot 3: Who-for card (0:19 to 0:29, target 10 seconds)
 
-25 words, 115 words a minute.
+**Caption:** Safi is for accounts payable and payroll teams in Jira Service Management, and the finance lead who answers for each payment.
 
-## Shot 5: Moment 1: the planted number (0:42 to 1:02, 20 seconds) JSM
+**Spoken** (save as `vo-03.mp3`):
 
-> The attacker changed the phone number ten days ago, too. Safi only offers a number that has been on file for two weeks. The planted one can't be called, and every number shown is logged first.
+> Sah-fee is for accounts payable and payroll teams in Jira Service Management, and the finance lead who answers for each payment.
 
-36 words, 108 words a minute.
+21 words spoken, 126 words a minute.
 
-## Shot 6: Record the callback (1:02 to 1:12, 10 seconds) JSM
+## Shot 4: Portal, then the held request (0:29 to 0:42, target 13 seconds) JSM
 
-> I record the call. The person who calls can't approve, so two others must.
+**Caption:** Here is that request, arriving through the service desk portal. Within minutes, Safi puts the payee on hold. Nothing in the request can lift it.
 
-14 words, 84 words a minute.
+**Spoken** (save as `vo-04.mp3`):
 
-## Shot 7: Moment 2: the agent counts as its person (1:12 to 1:26, 14 seconds) JSM
+> Here is that request, arriving through the service desk portal. Within a minute, Sah-fee puts the payee on hold. Nothing in the request can lift it.
 
-> Can my AI teammate approve it for me? It counts as the person it works for. I'm the verifier, so it refuses, and changes nothing.
+26 words spoken, 120 words a minute.
 
-25 words, 107 words a minute.
+## Shot 5: Moment 1: the planted number (0:42 to 1:02, target 20 seconds) JSM
 
-## Shot 8: Two approvals, released (1:26 to 1:35, 9 seconds) JSM
+**Caption:** The attacker changed the phone number ten days ago, too. Safi only offers a number that has been on file for two weeks. The planted one can't be called, and every number shown is logged first.
 
-> Two other people approve. Four different people, so Safi writes the verified account.
+**Spoken** (save as `vo-05.mp3`):
 
-13 words, 87 words a minute.
+> The attacker changed the phone number ten days ago, too. Sah-fee only offers a number that has been on file for two weeks. The planted one can't be called. And every number it shows is logged first.
 
-## Shot 9: Moment 3: change and revert (1:35 to 1:57, 22 seconds)
+37 words spoken, 111 words a minute.
 
-> Then the insider. They change the account in the ERP, export the payment file, and change it back. Safi checks every line against verified accounts. This one pays an account Safi never verified. Blocked.
+## Shot 6: Record the callback (1:02 to 1:12, target 10 seconds) JSM
 
-34 words, 93 words a minute.
+**Caption:** I record the call. The person who calls can't approve, so two others must.
 
-## Shot 10: Moment 4: ask before paying (1:57 to 2:10, 13 seconds)
+**Spoken** (save as `vo-06.mp3`):
 
-> Any AI that pays bills can ask Safi first. Do not pay, account mismatch. The account on record is never shown, and every question is logged.
+> I record the call. The person who calls can't approve, so two other people must.
 
-26 words, 120 words a minute.
+15 words spoken, 90 words a minute.
 
-## Shot 11: Moment 5: the freeze, and unfreezing alone (2:10 to 2:26, 16 seconds)
+## Shot 7: Moment 2: the agent counts as its person (1:12 to 1:26, target 14 seconds) JSM
 
-> If anyone tampers with the ledger, every release freezes. One admin can freeze; two must unfreeze. In this demo, a demo admin gives the first approval, so I give the second.
+**Caption:** Can my AI teammate approve it for me? It counts as the person it works for. I'm the verifier, so it refuses, and changes nothing.
 
-31 words, 116 words a minute.
+**Spoken** (save as `vo-07.mp3`):
 
-## Shot 12: Limits card (2:26 to 2:37, 11 seconds)
+> Can my A I teammate approve it for me? It counts as the person it works for. I'm the verifier, so it refuses. And it changes nothing.
+
+27 words spoken, 116 words a minute.
+
+## Shot 8: Two approvals, released (1:26 to 1:35, target 9 seconds) JSM
+
+**Caption:** Two other people approve. Four different people, so Safi writes the verified account.
+
+**Spoken** (save as `vo-08.mp3`):
+
+> Two other people approve. Four different people, so Sah-fee writes the verified account.
+
+13 words spoken, 87 words a minute.
+
+## Shot 9: Moment 3: change and revert (1:35 to 1:57, target 22 seconds)
+
+**Caption:** Then the insider. They change the account in the ERP, export the payment file, and change it back. Safi checks every line against verified accounts. This one pays an account Safi never verified. Blocked.
+
+**Spoken** (save as `vo-09.mp3`):
+
+> Then the insider. They change the account in the E R P, export the payment file, and change it back. Sah-fee checks every line against verified accounts. This one pays an account Sah-fee never verified. Blocked.
+
+36 words spoken, 98 words a minute.
+
+## Shot 10: Moment 4: ask before paying (1:57 to 2:10, target 13 seconds)
+
+**Caption:** Any AI that pays bills can ask Safi first. Do not pay, account mismatch. The account on record is never shown, and every question is logged.
+
+**Spoken** (save as `vo-10.mp3`):
+
+> Any A I that pays bills can ask Sah-fee first. Do not pay. Account mismatch. The account on record is never shown, and every question is logged.
+
+27 words spoken, 125 words a minute.
+
+## Shot 11: Moment 5: the freeze, and unfreezing alone (2:10 to 2:26, target 16 seconds)
+
+**Caption:** If anyone tampers with the ledger, every release freezes. One admin can freeze; two must unfreeze. In this demo, a demo admin gives the first approval, so I give the second.
+
+**Spoken** (save as `vo-11.mp3`):
+
+> If anyone tampers with the ledger, every release freezes. One admin can freeze. Two must unfreeze. In this demo, a demo admin gives the first approval, so I give the second.
+
+31 words spoken, 116 words a minute.
+
+## Shot 12: Limits card (2:26 to 2:37, target 11 seconds)
+
+**Caption:** What we don't stop: a deepfake on the number on file, four people working together, or money sent outside a checked run.
+
+**Spoken** (save as `vo-12.mp3`):
 
 > What we don't stop: a deepfake on the number on file, four people working together, or money sent outside a checked run.
 
-22 words, 120 words a minute.
+22 words spoken, 120 words a minute.
 
-## Shot 13: End card (2:37 to 2:43, 6 seconds)
+## Shot 13: End card (2:37 to 2:43, target 6 seconds)
 
-> Safi. Every change, every person, every agent, on the record.
+**Caption:** Safi. Every change, every person, every agent, on the record.
 
-10 words, 100 words a minute.
+**Spoken** (save as `vo-13.mp3`):
 
-**Total:** 163 seconds (2:43), 297 words, 109 words a minute on average.
+> Sah-fee. Every change, every person, every agent, on the record.
 
-## Optional: shot 9b, Jira refuses the status button (10 seconds)
+10 words spoken, 100 words a minute.
 
-> Even Jira's own status button can't approve a payment run. Only Safi's screen can.
+**Total:** 163 seconds (2:43), 303 words spoken, 112 words a minute on average.
+
+## Optional: shot 9b, Jira refuses the status button (target 10 seconds)
+
+**Caption:** Even Jira's own status button can't approve a payment run. Only Safi's screen can.
+
+**Spoken** (save as `vo-09b.mp3`):
+
+> Even Jira's own status button can't approve a payment run. Only Sah-fee's screen can.
 
 14 words, 84 words a minute. Adds 10 seconds: total 2:53.

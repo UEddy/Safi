@@ -16,10 +16,18 @@ export async function logRefusal(db, { surface, fn, code, accountId, message, no
 
 /** UI resolver wrapper: expected refusals go back as data (and are ledgered); anything else is a safe generic error. */
 export const resolverResponse = (db, name, fn, { ensureSchema = async () => {}, now = () => Date.now(), onError = () => {} } = {}) => async (req) => {
+  const t0 = Date.now();
+  let t1 = t0;
+  const timing = (outcome) => console.log('Safi resolver timing', JSON.stringify({ fn: name, schemaMs: t1 - t0, handlerMs: Date.now() - t1, outcome }));
   try {
     await ensureSchema();
-    return { ok: true, data: await fn(req) };
+    t1 = Date.now();
+    const data = await fn(req);
+    timing('ok');
+    return { ok: true, data };
   } catch (e) {
+    if (t1 === t0) t1 = Date.now();
+    timing(e?.code ?? 'error');
     if (e?.code) {
       await logRefusal(db, { surface: req?.context?.extension?.type ?? 'unknown', fn: name, code: e.code, accountId: req?.context?.accountId, message: e.message, now: now() });
       return { ok: false, error: { code: e.code, message: e.message } };

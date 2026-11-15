@@ -55,10 +55,10 @@ export function adminHandlers(db, deps) {
       const actor = await admin(req);
       // Judge mode: the demo admin gives 1 of 2 on a freeze and on open alarms (demo mode only).
       await demoAdminAssist(db, { now: now() });
-      const f = await freezeStatus(db);
-      const alarms = await openAlarms(db);
-      const bg = await listBreakGlass(db);
-      const imports = await listImports(db);
+      // Independent reads in parallel (2026-11-15: each is a separate Forge SQL round trip).
+      const [f, alarms, bg, imports, demo, judge, recoveries] = await Promise.all([
+        freezeStatus(db), openAlarms(db), listBreakGlass(db), listImports(db), demoModeState(db), judgeDemoChecklist(db), listRecoveries(db, now())
+      ]);
       return {
         viewer: actor.humanAccountId,
         freeze: { ...f, since: f.since ? formatWhen(f.since) : null, engagedByName: f.engagedBy === 'Safi' ? 'Safi (automatic)' : await name(f.engagedBy), liftApprovedByMe: f.liftApprovals.includes(actor.humanAccountId), liftApprovals: f.liftApprovals.length, liftApprovers: await Promise.all(f.liftApprovals.map(async (id) => ({ name: await name(id), demo: isDemoPersonId(id) }))) },
@@ -66,11 +66,11 @@ export function adminHandlers(db, deps) {
         breakGlass: await Promise.all(bg.slice(0, 20).map(async (b) => ({ ...b, requestedAt: formatWhen(b.requestedAt), expiresAt: b.expiresAt ? formatWhen(b.expiresAt) : null, requestedByName: await name(b.requestedBy), mine: b.requestedBy === actor.humanAccountId }))),
         imports: await Promise.all(imports.slice(0, 20).map(async (i) => ({ ...i, proposedAt: formatWhen(i.proposedAt), proposedByName: await name(i.proposedBy), mine: i.proposedBy === actor.humanAccountId, records: i.records.map((r) => ({ ...r, accountVerifiedOn: r.accountVerifiedOn ? formatWhen(r.accountVerifiedOn).split(',')[0] : null, contacts: r.contacts.map((c) => ({ ...c, onFileSince: formatWhen(c.onFileSince).split(',')[0] })) })) }))),
         importColumns: IMPORT_COLUMNS,
-        demo: await demoModeState(db),
+        demo,
         demoBanner: CONFIG.demoBanner,
-        judgeDemo: await (async () => { const j = await judgeDemoChecklist(db); return j ? { ...j, items: [...j.items, FREEZE_STEP] } : null; })(),
+        judgeDemo: judge ? { ...judge, items: [...judge.items, FREEZE_STEP] } : null,
         panelHint: PANEL_HINT,
-        recoveries: await listRecoveries(db, now())
+        recoveries
       };
     },
     async engageFreeze(req) {
