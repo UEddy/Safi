@@ -86,4 +86,5 @@ Scopes: `read:jira-work`, `write:jira-work`, `read:jira-user`, `read:servicedesk
 | [RESEARCH.md](RESEARCH.md) | Evidence behind the product decisions |
 | [DEVPOST.md](DEVPOST.md) | Devpost submission draft |
 | [REVIEW.md](REVIEW.md) | Independent code review and the status of each finding |
+| [BROWSER-SESSION.md](BROWSER-SESSION.md) | Ordered browser test script for the demo site |
 | [SECURITY.md](SECURITY.md) | Dependency advisories |

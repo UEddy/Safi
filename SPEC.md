@@ -11,7 +11,7 @@ Spec date: 2026-11-14. Every Forge module, scope and CLI command below was check
 1. **Payment instructions are never trusted. Only verified registry records are.** Context (Confluence pages, Teamwork Graph data, email content, invoice text, what an agent says) is never evidence. Only registry records and logged verification events can move a state.
 2. **One reusable actor engine.** Every action resolves to a *human*, an *agent account*, or an *agent acting for a named person* (who counts as that person). Requester, verifier and approvers must be different humans. Every gate uses the engine. It is also exposed as a `rovo:skill` plus read-only actions.
 3. **Only Safi's own actions and UI can move a gate.** Any other change to a protected value is **tampering**: re-hold, flag, log. That covers a remote agent writing with `appUserToken`, a direct field edit, an automation rule or an admin script.
-4. **Contact changes are gated like bank changes**, with a cooling-off period. Callbacks use only contacts that have been on file for at least N days (default 14). The prior contact is always notified.
+4. **Contact changes are gated like bank changes**, with a cooling-off period. Callbacks use only contacts that have been on file for at least N days (default 14). The prior contact is always notified (not built yet; depends on the Nov 19 spike, step 13).
 5. **The payment-file gate** compares every payee line against a **registry snapshot taken at approval time** and **hashes the approved file**.
 6. **Bank details found in invoice attachments** are compared against the registry.
 7. **The agent has no approve, release, sign, verify or registry-write action.** A manifest test proves it.
@@ -63,7 +63,7 @@ The one-line principle for the pitch: **"We don't detect fraud. We make it irrel
 10. **Payment block while on hold.** The payment-file gate (section 2.3) and the payment-run validator both refuse any line for a payee on hold.
 11. **First-payment watch.** For 30 days after release, the first payment-run line to the new account needs one extra confirmation.
 12. **Recovery clock.** If a payment to an unverified account is discovered after release, Safi starts a 72-hour clock and drafts the bank-recall and IC3 steps (section 2.4).
-13. **Prior-contact notification.** On any bank or contact change, the contact on file before the change is added as a request participant or emailed through JSM's own customer notification, so Atlassian sends the mail and the app needs no egress. The exact JSM mechanism is UNVERIFIED and needs checking in week 2. The notice reads "a change to your payment details was requested; if this was not you, reply".
+13. **Prior-contact notification.** On any bank or contact change, the contact on file before the change is added as a request participant or emailed through JSM's own customer notification, so Atlassian sends the mail and the app needs no egress. The exact JSM mechanism is UNVERIFIED and needs checking in week 2. The notice reads "a change to your payment details was requested; if this was not you, reply". **Depends on the Nov 19 spike (Eddy, 2026-11-15):** the rule "the prior contact is always notified" (rule 4) and the planted-callback moment's claim that the real supplier hears about the change both depend on this spike and on the `write:servicedesk-request` decision (section 6.3). Until then, the callback to a 14-day-old contact is the control; the notice is not built and must not be claimed in the video, README or Devpost.
 14. **Reporting.** Dashboard: open holds, cases by state and age, callback outcomes, blocked payment lines, tamper events, mean time to verify.
 15. **Admin settings.** Cooling-off days, contact minimum age, approver groups, payroll groups, payment-run project and statuses, risk-signal toggles, recovery-clock contacts.
 
@@ -294,14 +294,13 @@ Output: `decision` (`PAY` | `DO_NOT_PAY` | `UNKNOWN_VENDOR`), `reason_code` (`VE
 | `read:jira-work` | requests, payment runs, changelog, attachments | Jira scopes list (VERIFIED names, https://developer.atlassian.com/cloud/jira/platform/scopes-for-oauth-2-3LO-and-forge-apps/) |
 | `write:jira-work` | comments, transition back on tamper, issue properties (mirrors) | same |
 | `read:jira-user` | `accountType`, `appType`, display names | same |
-| `storage:app` | KVS settings ("Using the @forge/kvs package requires the storage:app scope") | https://developer.atlassian.com/platform/forge/runtime-reference/storage-api-basic/ (VERIFIED) |
 | `read:servicedesk-request` | request details, reporter | JSM scopes list (VERIFIED names, https://developer.atlassian.com/cloud/jira/service-desk/scopes-for-oauth-2-3LO-and-forge-apps/) |
-| `write:servicedesk-request` | add prior contact as participant / customer-visible notice (mechanism UNVERIFIED) | same |
-| `read:requesttype:jira-service-management`, `write:requesttype:jira-service-management` | setup wizard creates request types; the write scope is "required" for Create request type (VERIFIED) | JSM REST page |
-| `read:servicedesk:jira-service-management` | find the AP service desk id | JSM scopes list |
+| `write:servicedesk-request` | add prior contact as participant / customer-visible notice (mechanism UNVERIFIED). **Pending: decided by Eddy after the Nov 19 prior-contact spike, before the first production deploy** (Eddy, 2026-11-15) | same |
 | `read:chat:rovo` | `rovo:mcp` exposes Safi's read-only actions to customer-built agents in Rovo Studio. The Forge scopes page says this scope "Enables actions from your Forge app to be used by agents created by customers". The rovo-action, rovo-mcp and Rovo MCP hello world pages don't list it, so whether `rovo:mcp` tools work without it is UNVERIFIED. Decided by Eddy (2026-11-14): keep it. Added to the spike (safi-spike 3.0.0, installed on the demo site) so the MCP tool test runs with it present | https://developer.atlassian.com/platform/forge/manifest-reference/scopes-forge/ (VERIFIED, 2026-11-14) |
 
-All scopes in this table are added before the first production deploy.
+All scopes in this table are added before the first production deploy (`write:servicedesk-request` only if Eddy decides so after the spike).
+
+**Dropped from this table (Eddy, 2026-11-15, review R11):** `storage:app` (Safi uses Forge SQL only, which needs no scope; no `@forge/kvs` import), `read:requesttype:jira-service-management` and `write:requesttype:jira-service-management` (request-type creation through the Experimental JSM API is cut, section 13), `read:servicedesk:jira-service-management` (the setup wizard shows manual steps; no service desk lookup is needed).
 
 Rovo modules and scopes (checked 2026-11-14): `rovo:skill` "doesn't introduce additional scopes or a separate consent step" (rovo-skill page, VERIFIED). The rovo-agent and rovo-action pages name no scope of their own; an action needs only the scopes of the APIs it calls (UNVERIFIED beyond the docs being silent). The rovo-mcp page says external MCP clients see "the app's scopes and tools" on an OAuth consent screen, and tools run "subject to the invoking user's own permissions on that site"; it names no extra scope.
 
