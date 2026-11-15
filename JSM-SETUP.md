@@ -17,21 +17,15 @@ So a new JSM space needs no new scope. (Scopes are frozen; if this had needed on
 1. Open https://one-atlas-huex.atlassian.net and the app switcher (top left).
 2. If **Jira Service Management** is listed, go to step 2. If not, ask the site admin (you) to add it at https://admin.atlassian.com > **Apps** (or **Products**) > **Add product** > Jira Service Management, Free plan. UNVERIFIED: whether this developer site already includes JSM, and the exact admin menu name.
 
-## 2. Create a service space
+## 2. Create a service space (worked on 2026-11-15)
 
 Only Jira admins can create spaces (VERIFIED).
 
-1. In the Jira sidebar, select the **+** next to **Spaces** (the docs say "select next to Spaces"; the icon isn't named).
-2. Open the **Service management** category, choose a template (for example **General service management**), check its details and select **Use template**. If offered, choose **company-managed**.
-3. On **Create space**:
-   - name it `AP Requests`;
-   - keep or set the key `AP`;
-   - choose the type of team (for example Finance).
+1. In the Jira sidebar, select the **+** next to **Spaces** > category **Service management** > template **General service management** > **Use template** > **company-managed**.
+2. On **Create space**: name **AP Requests**, key **AP**, then **Create space**.
+3. Channel access: **Restricted** (only people you add can raise requests). This is the setting used on the demo site.
 
-   Then select **Create space**.
-4. A company-managed space shows a welcome screen with the template's request types; you can remove the ones you don't need.
-
-## 3. Create the two fields
+## 3. Create the two fields (worked on 2026-11-15)
 
 Safi reads the form by **label**, case-insensitive, ignoring a trailing `?`, `:` or `*` (`src/intake/parse.js`):
 
@@ -40,37 +34,25 @@ Safi reads the form by **label**, case-insensitive, ignoring a trailing `?`, `:`
 | **Vendor ID** | vendor_id, vendor, supplier id |
 | **New account number** | account, iban, account number, new account |
 
-An account that starts with two letters and two digits (an IBAN) needs no other field. For a UK sort code, ABA or NUBAN account, add **Account scheme** and **Bank code** the same way.
+An account that starts with two letters and two digits (an IBAN) needs no other field. For a UK sort code, ABA or NUBAN account, also add **Account scheme** and **Bank code**.
 
-1. Jira **Settings** (cog) > **Work items** > **Custom fields** > **Create custom field** > **All** > **Short text** (VERIFIED: short text holds up to 255 characters).
-2. Name it `Vendor ID`, select **Create**, add it to the **AP: Jira Service Management Screen** (the docs say "<yourprojectkey> Jira Service Desk (or Management) Screen"), and select **Update**.
-3. Repeat for `New account number`.
+1. Jira **Settings** (cog) > **Work items** > **Fields** > **Create new field**. This is the newer page; older Atlassian articles call it Custom fields > Create custom field. Choose a short text field and name it `Vendor ID`. On the demo site it became `customfield_10840`.
+2. Repeat for `New account number` (`customfield_10841` on the demo site).
+3. Add both fields to the space's field configuration scheme: **Jira Service Management Field Configuration Scheme for Space AP**. Without this step, they don't show in the request form's field panel.
 
-## 4. Create the request type "Change supplier bank details"
+## 4. Create the request type "Change supplier bank details" (worked on 2026-11-15)
 
 The name must be exactly **Change supplier bank details**; that is how Safi recognises it (`src/config.js`, `requestTypes`).
 
-1. In the AP space: **Space settings** > **Request management** > **Request types** > **Create request type**.
-2. Choose blank, then fill in:
-   - name `Change supplier bank details`;
-   - a description, for example "Ask accounts payable to change the bank account we pay you";
-   - an icon;
-   - a portal group;
-   - a work type (for example **Service request**).
+1. In the AP space: **Space settings** > **Request management** > **Request types** > **Create request type** (blank). Name `Change supplier bank details`, portal group **General**, work type **Service request**; save. (On the demo site its id is 323.)
+2. Open it > tab **Request form**. Drag **Vendor ID** and **New account number** in from the right-hand panel. Check each **Display name** reads exactly `Vendor ID` and `New account number`, then select **Save changes** (VERIFIED).
 
-   Save.
-3. Open the new request type > tab **Request form**. Drag **Vendor ID** and **New account number** from the right-hand panel into the form. Check each field's **Display name** reads exactly `Vendor ID` and `New account number`. Select **Save changes** (VERIFIED for all of step 3).
-4. If a field doesn't appear in the panel: it is missing from the space's field configuration, from the create screen, or excluded by its context. Add it in each place (VERIFIED, Atlassian KB).
-
-## 5. A customer raises the request on the portal
+## 5. Raise the request on the portal (worked on 2026-11-15)
 
 1. In the AP space: **Channels** > copy the portal URL (VERIFIED).
-2. **Customers** > **Add customers** > enter an email address you can read (VERIFIED). The customer gets an invitation, sets a password, and can then sign in to the help center. Use a different address from your Jira login: the customer is the requester and can't be the verifier.
-3. As the customer, in a private window: open the portal URL > **Change supplier bank details**. Fill in:
-   - **Vendor ID** `V-1001`;
-   - **New account number** `GB33 BUKB 2020 1555 5555 55`.
-
-   Submit.
+2. An agent can raise a request on their own behalf from the portal. On the demo site Eddy did this as himself, so the requester is Eddy Hamez. For the video (four different people), raise it instead as a customer you add under **Customers** > **Add customers**.
+3. On the portal, choose **Change supplier bank details** and fill in **Vendor ID** `V-1001` and **New account number** `GB33 BUKB 2020 1555 5555 55`. Submit and note the key (AP-1 on the demo site).
+4. Open the request in Jira. In the JSM agent view the Safi panel shows as a button: press it (or the apps icon under the title, then Safi). "Show for all work items" did not open it by default in the JSM view (P02, 2026-11-15).
 
 ## 6. What Safi shows within 3 minutes
 
@@ -82,13 +64,11 @@ Open the request in Jira (agent view) and the Safi panel (the apps icon under th
 - People: Requester is the portal customer;
 - Activity: "Opened the case" and "Put the payee on hold" by **Safi**.
 
+**Seen on 2026-11-15:** AP-1 was held in the same minute it was raised (16:03 UTC), with exactly the items above and Verify ledger "Intact, Ledger intact (3 entries)" (B03 PASS).
+
 **Fail if** nothing appears after 3 minutes. Note the request key and the time, and tell Claude: the trigger logs (`forge logs -e development`) show whether the request was classified.
 
-UNVERIFIED until seen:
-- that a portal request on this site carries the request type in the issue's fields the way the tests assume (`requestType.name`);
-- that the form fields come back from the request API with these labels.
-
-This is browser check B03.
+Both assumptions the tests made (the request type in the issue's fields as `requestType.name`, and the form labels from the request API) held on the demo site on 2026-11-15 (B03).
 
 ## Sources
 

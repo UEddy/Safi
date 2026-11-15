@@ -294,14 +294,14 @@ Run with a stopwatch from C01. Each step shows the JUDGES.md time window; note t
 | A05 | PASS | Note: "Approver and AP groups" also said "Nobody can be a verifier or an approver" while seeded (fix 6a); Database schema "47 of 46" (fix 2) | 2026-11-15 | |
 | A06 | PASS |  | 2026-11-15 | |
 | B01 | PASS | The panel was not open on any work item; opened via the apps icon under the title (fix 3) | 2026-11-15 | |
-| B02 | PARTIAL | Dormant Paper shows "On hold", not "Dormant" (fix 7); tag reads "Demo data", not "Demo" (expectation updated) | 2026-11-15 | |
-| B03 | NOT RUN | No JSM project on the site | 2026-11-15 | |
+| B02 | PASS (session 2) | Session 1 PARTIAL. Session 2: Dormant Paper "On hold" with "Dormant before this change"; payees tagged "Demo data" | 2026-11-15 | |
+| B03 | PASS (session 2) | First time live. AP-1 raised from the portal as Eddy (agent on his own behalf) in JSM space AP: held in the same minute (16:03 UTC); Held, Acme Supplies Ltd, Paid today IBAN ****5432, Requested IBAN ****5555, On hold, requester Eddy Hamez, "Opened the case" and "Put the payee on hold" by Safi, Verify ledger "Intact, Ledger intact (3 entries)" | 2026-11-15 | |
 | B04 | NOT RUN |  | 2026-11-15 | |
 | B05 | BLOCKED | MC workflow has only To Do > Planning; no Approved or Released status (decision for Eddy) | 2026-11-15 | |
 | B06 | NOT RUN |  | 2026-11-15 | |
 | B07 | NOT RUN | Partly run | 2026-11-15 | |
 | B08 | PASS |  | 2026-11-15 | |
-| B09 | FAIL | Four Safi tools listed, expected two: Check role eligibility (development) twice, Get Safi case status (development), Is it safe to pay (development); Get vendor status without "(development)" (fix 5; expectation updated) | 2026-11-15 | |
+| B09 | PASS (session 2) | Session 1 FAIL (four entries). Session 2 on 4.10.0, after the skill dependency was removed: Studio > Connected apps > safi lists exactly Get Safi case status and Is it safe to pay | 2026-11-15 | |
 | B10 | NOT RUN |  | 2026-11-15 | |
 | B11 | NOT RUN |  | 2026-11-15 | |
 | B12 | NOT RUN |  | 2026-11-15 | |
@@ -323,5 +323,7 @@ Run with a stopwatch from C01. Each step shows the JUDGES.md time window; note t
 **Session 1, 2026-11-15:** run by Eddy on 4.6.0 with one admin account. Fixes in version 4.7.0 (commit after 5e0c799); rerun A04 and recheck B09 after that deploy.
 
 **Recheck, 2026-11-15, on 4.7.0:** A04 PASS, 11 of 11 (duplicate key detail "code SQL_EXECUTION_ERROR, errno 1062, sqlState 23000, debug in context"); A05 Database schema "All 46 migrations applied." PASS; groups row fixed. B09 unchanged (four entries, Check role eligibility twice; Get vendor status only in a text search, different icon). New: Health "Hourly ledger check" read "0 entries across 0 ledgers" while Verify whole ledger read 82; the 10:15 UTC run on 4.8.0 read 83 entries across 16 ledgers (forge logs), cause of the earlier run UNVERIFIED; 4.9.0 fails any check that verifies fewer entries than an independent count.
+
+**Session 2, 2026-11-15, on 4.10.0 (PC-SESSION.md P01 to P06, B03):** P01 PASS "Passed 1 hour ago: Ledger intact: 85 entries across 16 ledgers". P02 PASS in MC ("Show for all work items" exists in the panel's ••• menu; after it, MC-5 showed the Safi panel without adding it), FAIL in JSM (on AP-1, the JSM agent view, Safi showed only as a button, not an open panel). P03 PASS. P04 PASS. P05 PASS. P06 PASS (the demo admin's 1 of 2 appeared at once, no reload needed; both alarms closed; "No open alarms"). B03 PASS, first live intake. C07 and C07b: PASS through P06.
 
 **After the session:** paste this table back to Claude. Spike results go into spike/RUN.md; the UNVERIFIED items each step settles (R9, the group lookup, the groups picker, asUser in Rovo actions, the MCP person, the router, the attachment upload, where Studio shows skills) get updated in SPEC.md, JUDGES.md and RUBRIC.md.

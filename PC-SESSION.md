@@ -70,6 +70,19 @@ Run these from [BROWSER-SESSION.md](BROWSER-SESSION.md) with its expected texts.
 ### Later: needs a second Jira admin or more users
 BROWSER-SESSION.md Part D (D01 to D10). D10, the import, ends demo mode for good; don't run it on this site.
 
+## Results, session 2 (2026-11-15, app 4.10.0)
+
+| Step | Result | What was shown |
+|---|---|---|
+| P01 | PASS | "Passed 1 hour ago: Ledger intact: 85 entries across 16 ledgers" |
+| P02 | PASS in MC, FAIL in JSM | "Show for all work items" is in the panel's ••• menu; after turning it on, MC-5 showed the Safi panel without adding it. On AP-1 (JSM agent view) Safi showed only as a button, not an open panel |
+| P03 | PASS | Registry: Dormant Paper "On hold" with "Dormant before this change" |
+| P04 | PASS | "DO_NOT_PAY (ACCOUNT_MISMATCH). This account does not match the verified record. Do not pay."; the verifier question refused, naming the requester; activity row "Checked who may take a role" by "Safi Analyst (agent) for Eddy Hamez" with **Agent for person** |
+| P05 | PASS | Studio > Connected apps > safi lists exactly Get Safi case status and Is it safe to pay |
+| P06 | PASS | Freeze; the demo admin Bisi Lawal's 1 of 2 at once (no reload needed); panels "All releases are frozen"; Unfreeze 2 of 2; both alarms (freeze engaged, freeze lifted) acknowledged by the demo admin and closed by Eddy; "No open alarms" |
+| B03 | PASS | First live intake: AP-1 from the portal, held in the same minute (16:03 UTC); see BROWSER-SESSION.md |
+| P07, P08 | not run | |
+
 ## Part 2: screenshot list for the README and Devpost
 
 Desktop Chrome, 1440 wide, light theme, browser zoom 100%, bookmarks bar hidden. Crop to the Jira content area. Shot 9 is the one dark-theme shot.
