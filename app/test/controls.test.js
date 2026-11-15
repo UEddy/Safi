@@ -11,6 +11,7 @@ import { engageFreeze, approveFreezeLift, isFrozen, freezeStatus, hourlyIntegrit
 import { requestBreakGlass, approveBreakGlass } from '../src/controls/breakGlass.js';
 import { openAlarms, acknowledgeAlarm, raiseAlarm } from '../src/controls/alarms.js';
 import { verifyAnchor } from '../src/ledger/anchor.js';
+import { readLedger } from '../src/ledger/read.js';
 import { isSafeToPay } from '../src/gates/safeToPay.js';
 
 const admin = { now: NOW, isAdmin: true };
@@ -140,5 +141,21 @@ describe('alarms close only after two different admins acknowledge them (6.2)', 
     assert.equal((await openAlarms(db)).length, 1);
     await acknowledgeAlarm(db, PEOPLE.amara, alarmId, { ...admin, note: 'Confirmed nothing was sent' });
     assert.equal((await openAlarms(db)).length, 0);
+  });
+});
+
+describe('R10: break-glass refuses when the run creator cannot be read', () => {
+  test('request and approve both refuse with CREATOR_UNKNOWN; the refusal is ledgered; nothing becomes active', async () => {
+    const db = makeDb();
+    const admin = { isAdmin: true, now: NOW };
+    for (const creatorAccountId of [null, undefined, '']) {
+      await assert.rejects(requestBreakGlass(db, PEOPLE.ngozi, 'PAY-9', { reason: 'urgent', creatorAccountId, ...admin }), { code: 'CREATOR_UNKNOWN' });
+    }
+    const { bgId } = await requestBreakGlass(db, PEOPLE.ngozi, 'PAY-9', { reason: 'urgent', creatorAccountId: 'u-hr', ...admin });
+    await assert.rejects(approveBreakGlass(db, PEOPLE.amara, bgId, { reason: 'ok', creatorAccountId: null, ...admin }), { code: 'CREATOR_UNKNOWN' });
+    const [bg] = await db.query('SELECT state FROM break_glass WHERE bg_id = ?', [bgId]);
+    assert.equal(bg.state, 'REQUESTED');
+    const rows = await readLedger(db, 'run:PAY-9');
+    assert.equal(rows.filter((r) => r.action === 'BREAK_GLASS_REFUSED').length, 4);
   });
 });

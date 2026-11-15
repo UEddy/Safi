@@ -12,12 +12,20 @@ const fail = (code, message) => Object.assign(new Error(message), { code });
 export const BREAK_GLASS_HOURS = 24;
 export const OVERRIDABLE = Object.freeze([BLOCKS.B4, BLOCKS.B7]);
 
+// Review R10: an unknown creator refuses (as approveRun does); null never matches "not the creator".
+async function requireKnownCreator(db, actor, issueKey, creatorAccountId, now) {
+  if (creatorAccountId) return;
+  await appendLedger(db, runCaseId(issueKey), { actor, action: 'BREAK_GLASS_REFUSED', reason: 'Creator of the run could not be read', evidenceRef: { code: 'CREATOR_UNKNOWN' } }, { now }).catch(() => {});
+  throw fail('CREATOR_UNKNOWN', "Safi couldn't tell who created this payment run, so it can't check that you aren't its creator. Nothing was changed. Try again in a minute.");
+}
+
 const requireAdmin = (actor, isAdmin) => {
   if (actor?.kind !== KINDS.HUMAN || !actor.humanAccountId || !isAdmin) throw fail('ADMIN_ONLY', 'Only a Jira admin can use break-glass.');
 };
 
 export async function requestBreakGlass(db, actor, issueKey, { reason, creatorAccountId, now = Date.now(), isAdmin = false } = {}) {
   requireAdmin(actor, isAdmin);
+  await requireKnownCreator(db, actor, issueKey, creatorAccountId, now);
   if (actor.humanAccountId === creatorAccountId) throw fail('IS_CREATOR', "The run's creator can't request break-glass for it.");
   if (!String(reason ?? '').trim()) throw fail('REASON_REQUIRED', 'Say why this run must be paid now.');
   const open = await db.query("SELECT bg_id FROM break_glass WHERE issue_key = ? AND state IN ('REQUESTED', 'ACTIVE')", [issueKey]);
@@ -34,6 +42,7 @@ export async function approveBreakGlass(db, actor, bgId, { reason, creatorAccoun
   const [bg] = await db.query('SELECT * FROM break_glass WHERE bg_id = ?', [bgId]);
   if (!bg || bg.state !== 'REQUESTED') throw fail('NOT_REQUESTED', 'This break-glass request is not waiting for approval.');
   if (actor.humanAccountId === bg.requested_by) throw fail('SAME_PERSON', 'A second, different admin must approve break-glass.');
+  await requireKnownCreator(db, actor, bg.issue_key, creatorAccountId, now);
   if (actor.humanAccountId === creatorAccountId) throw fail('IS_CREATOR', "The run's creator can't approve break-glass for it.");
   if (!String(reason ?? '').trim()) throw fail('REASON_REQUIRED', 'Say why you approve.');
   await appendIntent(db, runCaseId(bg.issue_key), actor, 'ACTIVATE_BREAK_GLASS', { bgId }, { now });
