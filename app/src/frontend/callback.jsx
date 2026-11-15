@@ -1,0 +1,216 @@
+// Safi global page (jira:globalPage safi-callback-screen, UI Kit). Two tabs:
+//   My callbacks: the guided callback for the assigned verifier. Only on-file contacts, revealed one at a
+//     time, each reveal ledgered before the number is shown. Primary action: Record outcome.
+//   Registry: read-only view of payees, verified account masks and contact ages.
+import React, { useEffect, useState } from 'react';
+import ForgeReconciler, {
+  Box, Button, DynamicTable, EmptyState, Heading, Inline, Lozenge, List, ListItem, RadioGroup, SectionMessage, Spinner, Stack, Tab, TabList,
+  TabPanel, Tabs, Text, TextArea, Textfield, xcss
+} from '@forge/react';
+import { invoke, router } from '@forge/bridge';
+import { Recovery } from './recovery.jsx';
+
+const call = async (name, payload) => {
+  const r = await invoke(name, payload);
+  if (!r?.ok) throw Object.assign(new Error(r?.error?.message ?? 'Something went wrong. Nothing was changed.'), { code: r?.error?.code });
+  return r.data;
+};
+
+const card = xcss({ padding: 'space.200', borderRadius: 'border.radius.200', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border' });
+const pad = xcss({ paddingBlock: 'space.200' });
+const TYPE = { VENDOR_BANK_CHANGE: 'Supplier bank change', VENDOR_CONTACT_CHANGE: 'Supplier contact change', PAYROLL_BANK_CHANGE: 'Payroll bank change' };
+const Loading = ({ what }) => <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Loading {what}...</Text></Inline>;
+
+const CallbackCase = ({ caseId, onBack, onDone }) => {
+  const [s, setS] = useState(null);
+  const [shown, setShown] = useState({});
+  const [error, setError] = useState(null);
+  const [form, setForm] = useState({ outcome: null, personReached: '', minutes: '', notes: '', reason: '' });
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { call('getCallbackScreen', { caseId }).then(setS).catch((e) => setError(e.message)); }, [caseId]);
+  const reveal = (contactId) => call('revealContact', { caseId, contactId }).then((v) => setShown({ ...shown, [contactId]: v.value })).catch((e) => setError(e.message));
+  const calledId = Object.keys(shown)[0] ?? null;
+  const record = () => {
+    setBusy(true);
+    call('recordCallback', { caseId, contactId: calledId, outcome: form.outcome, personReached: form.personReached, durationS: Math.round(Number(form.minutes || 0) * 60), notes: form.notes, reason: form.reason })
+      .then(() => onDone(form.outcome)).catch((e) => setError(e.message)).finally(() => setBusy(false));
+  };
+
+  if (!s && !error) return <Loading what="the callback" />;
+  if (!s?.case) return <SectionMessage appearance="error"><Text>{error ?? 'This case was not found.'} Nothing was changed.</Text></SectionMessage>;
+  const c = s.case;
+  const ready = calledId && form.outcome && form.reason.trim() && form.personReached.trim();
+  return (
+    <Stack space="space.250">
+      <Button appearance="subtle" iconBefore="arrow-left" onClick={onBack}>All callbacks</Button>
+      <Stack space="space.100">
+        <Inline space="space.100" alignBlock="center"><Lozenge appearance="removed" isBold>Held</Lozenge>{c.isDemo && <Lozenge appearance="new">Demo data</Lozenge>}<Text size="small" color="color.text.subtle">{TYPE[c.type] ?? c.type} · {c.issueKey}</Text></Inline>
+        <Heading size="medium">Call {c.payee}</Heading>
+        <Text>Paid today: {c.currentAccount ?? 'no verified account'}. Requested: {c.requested.account ?? c.requested.contact ?? 'nothing readable'}.</Text>
+      </Stack>
+      {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
+      {!s.isAssignedVerifier && <SectionMessage appearance="warning"><Text>Only the assigned verifier can see the numbers on file or record this callback.</Text></SectionMessage>}
+      <Box xcss={card}>
+        <Stack space="space.100">
+          <Heading size="xsmall">Script</Heading>
+          <List type="ordered">{s.script.map((line) => <ListItem key={line}><Text>{line}</Text></ListItem>)}</List>
+        </Stack>
+      </Box>
+      <Stack space="space.100">
+        <Heading size="xsmall">Contacts on file</Heading>
+        <Text size="small" color="color.text.subtle">Only contacts on file for at least {s.minAgeDays} days can be called. Showing a number is recorded in the ledger first.{c.isDemo ? ' Demo history: these ages were set by Load demo data.' : ''}</Text>
+        {s.contacts.length === 0 && <Text>No contact on file. Leave the case held and ask an admin to check the registry.</Text>}
+        {s.contacts.map((ct) => (
+          <Inline key={ct.contactId} space="space.150" alignBlock="center" shouldWrap>
+            <Text weight="medium">{ct.kind === 'PHONE' ? 'Phone' : 'Email'}, on file {ct.ageDays} days</Text>
+            {ct.selectable ? <Lozenge appearance="success">Callable</Lozenge> : <Lozenge appearance="inprogress">{ct.reason.includes('cooling') ? `Cooling off, ${s.minAgeDays - ct.ageDays} days left` : ct.reason}</Lozenge>}
+            {shown[ct.contactId]
+              ? <Text weight="bold">{shown[ct.contactId]}</Text>
+              : (s.isAssignedVerifier && ct.selectable && !calledId && <Button onClick={() => reveal(ct.contactId)}>Show number</Button>)}
+            {!ct.selectable && <Text size="small" color="color.text.subtlest">Can't be used for this callback</Text>}
+          </Inline>
+        ))}
+      </Stack>
+      {s.isAssignedVerifier && (
+        <Box xcss={card}>
+          <Stack space="space.150">
+            <Heading size="xsmall">What happened</Heading>
+            {!calledId && <Text size="small" color="color.text.subtlest">Show the number you are calling first.</Text>}
+            <RadioGroup name="outcome" options={[
+              { name: 'outcome', value: 'CONFIRMED', label: 'Confirmed: they asked for this change' },
+              { name: 'outcome', value: 'DENIED', label: 'Denied: they did not ask for it (opens a fraud review)' },
+              { name: 'outcome', value: 'UNREACHABLE', label: 'Unreachable: the case stays held' }
+            ]} onChange={(e) => setForm({ ...form, outcome: e.target.value })} />
+            <Textfield name="personReached" placeholder="Who you spoke to (name and role)" onChange={(e) => setForm({ ...form, personReached: e.target.value })} />
+            <Textfield name="minutes" type="number" placeholder="Call length in minutes" onChange={(e) => setForm({ ...form, minutes: e.target.value })} />
+            <TextArea name="notes" placeholder="Notes (stored only as a hash)" onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+            <Textfield name="reason" placeholder="Summary for the ledger, for example: confirmed the new IBAN ending 5555" onChange={(e) => setForm({ ...form, reason: e.target.value })} />
+            <Inline><Button appearance="primary" onClick={record} isDisabled={!ready || busy}>{busy ? 'Recording...' : 'Record outcome'}</Button></Inline>
+          </Stack>
+        </Box>
+      )}
+    </Stack>
+  );
+};
+
+const MyCallbacks = () => {
+  const [list, setList] = useState(null);
+  const [open, setOpen] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [error, setError] = useState(null);
+  const load = () => call('listMyCallbacks').then(setList).catch((e) => setError(e.message));
+  useEffect(() => { load(); }, []);
+  if (open) {
+    return <CallbackCase caseId={open} onBack={() => { setOpen(null); load(); }} onDone={(o) => { setOpen(null); setNotice(o === 'CONFIRMED' ? 'Callback recorded. The case now needs two approvals.' : o === 'DENIED' ? 'Callback recorded as denied. The payee stays held and a fraud review is open.' : 'Callback recorded as unreachable. The case stays held.'); load(); }} />;
+  }
+  if (!list && !error) return <Loading what="your callbacks" />;
+  if (error) return <SectionMessage appearance="error"><Text>{error} Nothing was changed.</Text></SectionMessage>;
+  return (
+    <Stack space="space.200">
+      {notice && <SectionMessage appearance="success"><Text>{notice}</Text></SectionMessage>}
+      {list.cases.length === 0
+        ? <EmptyState header="No callbacks assigned to you" description="When you are assigned as the verifier on a held case, it appears here. Assign yourself from the Safi panel on the request." />
+        : (
+          <DynamicTable
+            caption={`${list.cases.length} callback${list.cases.length === 1 ? '' : 's'} waiting for you`}
+            head={{ cells: [{ key: 'payee', content: 'Payee' }, { key: 'type', content: 'Change' }, { key: 'req', content: 'Requested' }, { key: 'opened', content: 'Opened' }, { key: 'go', content: '' }] }}
+            rows={list.cases.map((c, i) => ({ key: c.caseId, cells: [
+              { key: 'payee', content: <Text weight="medium">{c.payee}</Text> },
+              { key: 'type', content: <Text>{TYPE[c.type] ?? c.type} · {c.issueKey}</Text> },
+              { key: 'req', content: <Text>{c.requested.account ?? c.requested.contact ?? 'n/a'}</Text> },
+              { key: 'opened', content: <Text size="small">{c.openedAt}</Text> },
+              { key: 'go', content: <Button appearance={i === 0 ? 'primary' : 'default'} onClick={() => setOpen(c.caseId)}>Start callback</Button> }
+            ] }))}
+          />
+        )}
+    </Stack>
+  );
+};
+
+const STATUS = { ACTIVE: ['success', 'Active'], HOLD: ['removed', 'On hold'], DORMANT: ['moved', 'Dormant'], PENDING: ['moved', 'Pending'] };
+const Registry = () => {
+  const [r, setR] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => { call('listRegistry').then(setR).catch((e) => setError(e.message)); }, []);
+  if (!r && !error) return <Loading what="the registry" />;
+  if (error) return <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>;
+  if (r.vendors.length === 0) return <EmptyState header="No payees in the registry yet" description="A Jira admin can load demo data from the Safi panel on any work item. Real payees are added by a dual-approved import on the Safi admin page." />;
+  const held = r.vendors.filter((v) => v.status === 'HOLD').length;
+  return (
+    <Stack space="space.150">
+      <Text color="color.text.subtle">{r.vendors.length} payees, {held} on hold. Account numbers are stored only as a mask and a keyed hash.</Text>
+      <DynamicTable
+        caption="Vendor registry"
+        head={{ cells: [{ key: 'v', content: 'Vendor', isSortable: true }, { key: 's', content: 'Status', isSortable: true }, { key: 'a', content: 'Verified account' }, { key: 'c', content: 'Contacts on file' }, { key: 'p', content: 'Last paid' }] }}
+        rows={r.vendors.map((v) => ({ key: v.vendorId, cells: [
+          { key: 'v', content: <Stack space="space.0"><Inline space="space.050" alignBlock="center"><Text weight="medium">{v.name}</Text>{v.isDemo && <Lozenge appearance="new">Demo data</Lozenge>}</Inline><Text size="small" color="color.text.subtlest">{v.vendorId} · {v.country}</Text></Stack> },
+          { key: 's', content: <Stack space="space.050"><Lozenge appearance={(STATUS[v.status] ?? ['default'])[0]}>{(STATUS[v.status] ?? [null, v.status])[1]}</Lozenge>{v.beforeHold === 'DORMANT' && <Text size="small" color="color.text.subtle">Dormant before this change</Text>}</Stack> },
+          { key: 'a', content: v.account ? <Text>{v.account.scheme} {v.account.masked}, {v.account.verifiedDays} days</Text> : <Text color="color.text.subtlest">None</Text> },
+          { key: 'c', content: <Stack space="space.050">{v.contacts.map((c, i) => <Text key={i} size="small">{c.kind === 'PHONE' ? 'Phone' : 'Email'} {c.ageDays} days{c.selectable ? '' : ', cooling off'}</Text>)}</Stack> },
+          { key: 'p', content: <Text size="small">{v.lastPaid ?? 'Never'}</Text> }
+        ] }))}
+        rowsPerPage={10}
+      />
+    </Stack>
+  );
+};
+
+// Recovery tab: Jira admins and the configured approver and AP groups. Everyone else sees why not.
+const RecoveryTab = () => {
+  const [r, setR] = useState(null);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const load = () => call('getRecoveries').then(setR).catch((e) => setError(e.message));
+  useEffect(() => { load(); }, []);
+  const act = (name, payload) => call(name, payload).then(() => { setNotice(null); return load(); }).catch((e) => setNotice(e.message));
+  if (error) return <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>;
+  if (!r) return <Loading what="recoveries" />;
+  if (!r.allowed) return <SectionMessage appearance="information" title="Recovery clock"><Text>{r.message}</Text></SectionMessage>;
+  return (
+    <Stack space="space.150">
+      {notice && <SectionMessage appearance="warning"><Text>{notice}</Text></SectionMessage>}
+      <Recovery recoveries={r.recoveries} act={act} />
+    </Stack>
+  );
+};
+
+const DemoBar = () => {
+  const [d, setD] = useState(null);
+  useEffect(() => { call('getDemoState').then(setD).catch(() => setD(null)); }, []);
+  if (!d) return null;
+  return (
+    <Stack space="space.100">
+      {d.banner && <SectionMessage appearance="discovery" title="Demo mode"><Text>{d.banner.replace(/^Demo mode\. /, '')}</Text></SectionMessage>}
+      {d.judgeDemoAvailable && !d.judgeDemoSetUp && (
+        <SectionMessage appearance="information" title="Judging Safi?">
+          <Stack space="space.100">
+            <Text>Step 1: a Jira admin opens Jira settings, Apps, Safi, and presses Set up judge demo. It creates seven sample cases to try, alone, in under 5 minutes.</Text>
+            <Inline><Button onClick={() => router.navigate({ target: 'module', moduleKey: 'safi-admin' })}>Open the Safi admin page</Button></Inline>
+          </Stack>
+        </SectionMessage>
+      )}
+    </Stack>
+  );
+};
+
+const App = () => (
+  <Stack space="space.200">
+    <Stack space="space.050">
+      <Heading size="large">Safi</Heading>
+      <Text color="color.text.subtle">Payment verification. Every change to a payee is held until people other than the requester verify it.</Text>
+    </Stack>
+    <DemoBar />
+    <Tabs id="safi-tabs">
+      <TabList>
+        <Tab>My callbacks</Tab>
+        <Tab>Registry</Tab>
+        <Tab>Recovery</Tab>
+      </TabList>
+      <TabPanel><Box xcss={pad}><MyCallbacks /></Box></TabPanel>
+      <TabPanel><Box xcss={pad}><Registry /></Box></TabPanel>
+      <TabPanel><Box xcss={pad}><RecoveryTab /></Box></TabPanel>
+    </Tabs>
+  </Stack>
+);
+
+ForgeReconciler.render(<React.StrictMode><App /></React.StrictMode>);

@@ -1,0 +1,282 @@
+// Safi admin page (jira:adminPage, UI Kit). Jira admins only. DESIGN.md: one primary action per section,
+// state first. Sections: release freeze (kill switch), alarms, break-glass, payee import, self-test.
+import React, { useEffect, useState } from 'react';
+import ForgeReconciler, {
+  Box, Button, CodeBlock, DynamicTable, EmptyState, Heading, Inline, Link, Lozenge, SectionMessage, Select, Spinner, Stack, Tab, TabList, TabPanel, Tabs, Text,
+  TextArea, Textfield, xcss
+} from '@forge/react';
+import { invoke } from '@forge/bridge';
+import { ReasonAction, Recovery } from './recovery.jsx';
+
+const call = async (name, payload) => {
+  const r = await invoke(name, payload);
+  if (!r?.ok) throw new Error(r?.error?.message ?? 'Something went wrong. Nothing was changed.');
+  return r.data;
+};
+const card = xcss({ padding: 'space.200', borderRadius: 'border.radius.200', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border' });
+const pad = xcss({ paddingBlock: 'space.200' });
+
+// Judge mode (SPEC.md 16): step 1 of the judge path. One primary action, then the checklist.
+const JudgeDemo = ({ c, act }) => {
+  const [projects, setProjects] = useState(null);
+  const [project, setProject] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (!c.judgeDemo && c.demo.available) call('listProjects').then(setProjects).catch(() => setProjects([])); }, []);
+  if (!c.judgeDemo && !c.demo.available) return null;
+  return (
+    <Box xcss={card}>
+      <Stack space="space.150">
+        <Inline space="space.100" alignBlock="center"><Heading size="small">Judge demo</Heading>{c.judgeDemo && <Lozenge appearance="success">Set up</Lozenge>}</Inline>
+        {c.judgeDemo ? (
+          <Stack space="space.100">
+            <Text color="color.text.subtle">Seven sample items in {c.judgeDemo.projectKey}, then the release freeze on this page. Do each step yourself, in this order. Sample people did the steps before yours.</Text>
+            <SectionMessage appearance="information"><Text>{c.panelHint}</Text><Text size="small">Jira admins: in the Safi panel's ••• menu, Show for all work items keeps it open on every work item.</Text></SectionMessage>
+            {c.judgeDemo.items.map((i) => (
+              <Stack key={i.key ?? `step-${i.n}`} space="space.0">
+                <Inline space="space.100" alignBlock="center"><Text weight="semibold">{i.n}.</Text>{i.key ? <Link href={`/browse/${i.key}`}>{`${i.key} ${i.title}`}</Link> : <Text weight="medium">{`${i.title}, on this page`}</Text>}</Inline>
+                <Text size="small" color="color.text.subtle">{i.does}</Text>
+              </Stack>
+            ))}
+          </Stack>
+        ) : (
+          <Stack space="space.100">
+            <Text color="color.text.subtle">Creates seven sample cases and payment runs, at every stage, in a project you pick, so you can try every Safi moment alone in under 5 minutes. Only possible while this site has no real Safi data.</Text>
+            {projects === null ? <Spinner size="small" label="Loading projects" /> : projects.length === 0 ? <Text>No project found. Create a company-managed project first.</Text> : (
+              <Select name="project" placeholder="Pick a project" options={projects.map((p) => ({ label: `${p.name} (${p.key})`, value: p.key }))} onChange={(o) => setProject(o?.value ?? null)} />
+            )}
+            <Inline><Button appearance="primary" isDisabled={!project || busy} onClick={() => { setBusy(true); act('setUpJudgeDemo', { projectKey: project }).finally(() => setBusy(false)); }}>{busy ? 'Setting up...' : 'Set up judge demo'}</Button></Inline>
+          </Stack>
+        )}
+      </Stack>
+    </Box>
+  );
+};
+
+const Freeze = ({ c, act }) => (
+  <Box xcss={card}>
+    <Stack space="space.150">
+      <Inline space="space.100" alignBlock="center">
+        <Heading size="small">Release freeze</Heading>
+        <Lozenge appearance={c.freeze.on ? 'removed' : 'success'} isBold>{c.freeze.on ? 'Frozen' : 'Releases allowed'}</Lozenge>
+      </Inline>
+      {c.freeze.on ? (
+        <Stack space="space.100">
+          <Text>Frozen since {c.freeze.since} by {c.freeze.engagedByName}. Reason: {c.freeze.reason}</Text>
+          <Text color="color.text.subtle">Nothing can be approved, released or paid. Two different Jira admins must approve unfreezing. {c.freeze.liftApprovals} of 2 so far.</Text>
+          {(c.freeze.liftApprovers ?? []).map((p, i) => <Inline key={i} space="space.050" alignBlock="center"><Text size="small">{`Approved unfreezing: ${p.name}`}</Text>{p.demo && <Lozenge appearance="new">Demo person</Lozenge>}</Inline>)}
+          {c.freeze.liftApprovedByMe
+            ? <Text color="color.text.subtlest">You approved. A second admin must approve.</Text>
+            : <ReasonAction label={c.freeze.liftApprovals === 0 ? 'Approve unfreezing (1 of 2)' : 'Unfreeze (2 of 2)'} placeholder="What you checked" onSubmit={(reason) => act('approveFreezeLift', { reason })} />}
+        </Stack>
+      ) : (
+        <Stack space="space.100">
+          <Text color="color.text.subtle">If you suspect a compromise, freeze first and investigate second. One admin can freeze; two are needed to unfreeze. Safi also freezes automatically if the hourly ledger check fails.</Text>
+          <ReasonAction label="Freeze all releases" appearance="danger" placeholder="Why, for example: suspicious change on AP-12" onSubmit={(reason) => act('engageFreeze', { reason })} />
+        </Stack>
+      )}
+    </Stack>
+  </Box>
+);
+
+const Alarms = ({ c, act }) => (
+  <Stack space="space.150">
+    {c.alarms.length === 0
+      ? <EmptyState header="No open alarms" description="Safi raises an alarm when the ledger check fails, a payment run can't be moved back, releases are frozen or unfrozen, or break-glass is used." />
+      : c.alarms.map((a) => (
+        <Box key={a.alarmId} xcss={card}>
+          <Stack space="space.100">
+            <Inline space="space.100" alignBlock="center"><Lozenge appearance="removed">{a.kind.replaceAll('_', ' ').toLowerCase()}</Lozenge><Text size="small" color="color.text.subtle">{a.raisedAt}</Text></Inline>
+            <Text weight="medium">{a.text}</Text>
+            {a.detail && <Text size="small">{a.detail}</Text>}
+            <Inline space="space.050" alignBlock="center" shouldWrap><Text size="small" color="color.text.subtlest">{a.acknowledgedBy ? `Acknowledged by ${a.acknowledgedByName}. A second admin closes it.` : 'Two different admins acknowledge an alarm to close it. Follow the runbook in JUDGES.md.'}</Text>{a.acknowledgedByDemo && <Lozenge appearance="new">Demo person</Lozenge>}</Inline>
+            {!a.mine && <ReasonAction label={a.acknowledgedBy ? 'Close (2 of 2)' : 'Acknowledge (1 of 2)'} placeholder="What you checked or did" onSubmit={(note) => act('acknowledgeAlarm', { alarmId: a.alarmId, note })} />}
+          </Stack>
+        </Box>
+      ))}
+  </Stack>
+);
+
+const BreakGlass = ({ c, act }) => {
+  const [key, setKey] = useState('');
+  return (
+    <Stack space="space.200">
+      <Text color="color.text.subtle">For one payment run that must be paid now. Two different admins, neither the run's creator. It overrides only "payee on hold" and "first payment needs a confirmation", for 24 hours. It never pays a changed file or an account that isn't verified, and never works while releases are frozen. Every use raises an alarm.</Text>
+      <Box xcss={card}>
+        <Stack space="space.100">
+          <Textfield name="issueKey" placeholder="Payment run key, for example MC-42" onChange={(e) => setKey(e.target.value)} />
+          <ReasonAction label="Request break-glass" appearance="warning" placeholder="Why this run must be paid now" disabled={!key.trim()} onSubmit={(reason) => act('requestBreakGlass', { issueKey: key, reason })} />
+        </Stack>
+      </Box>
+      {c.breakGlass.length > 0 && (
+        <DynamicTable caption="Break-glass requests" head={{ cells: [{ key: 'k', content: 'Run' }, { key: 's', content: 'State' }, { key: 'r', content: 'Requested' }, { key: 'a', content: '' }] }}
+          rows={c.breakGlass.map((b) => ({ key: b.bgId, cells: [
+            { key: 'k', content: <Text weight="medium">{b.issueKey}</Text> },
+            { key: 's', content: <Lozenge appearance={b.state === 'ACTIVE' ? 'inprogress' : b.state === 'USED' ? 'removed' : 'default'}>{b.state.toLowerCase()}</Lozenge> },
+            { key: 'r', content: <Stack space="space.0"><Text size="small">{b.requestedByName}, {b.requestedAt}</Text><Text size="small" color="color.text.subtle">{b.reason}</Text>{b.expiresAt && <Text size="small">Expires {b.expiresAt}</Text>}</Stack> },
+            { key: 'a', content: b.state === 'REQUESTED' && !b.mine ? <ReasonAction label="Approve (2 of 2)" placeholder="Why you approve" onSubmit={(reason) => act('approveBreakGlass', { bgId: b.bgId, reason })} /> : <Text size="small" color="color.text.subtlest">{b.state === 'REQUESTED' ? 'Waiting for a second admin' : ''}</Text> }
+          ] }))} />
+      )}
+    </Stack>
+  );
+};
+
+const Import = ({ c, act }) => {
+  const [text, setText] = useState('');
+  return (
+    <Stack space="space.200">
+      <Text color="color.text.subtle">The only way a real payee becomes payable. One admin proposes, a different admin approves. Every record needs a source. Account numbers are hashed when proposed and never stored in clear. Approving a real import ends demo mode on this site for good.</Text>
+      <Box xcss={card}>
+        <Stack space="space.100">
+          <Text size="small">CSV columns: {c.importColumns.join(', ')}. Dates are YYYY-MM-DD.</Text>
+          <TextArea name="importCsv" placeholder="Paste the CSV here" minimumRows={4} onChange={(e) => setText(e.target.value)} />
+          <Inline><Button appearance="primary" isDisabled={!text.trim()} onClick={() => act('proposeImport', { text, source: 'Admin page CSV' })}>Propose import</Button></Inline>
+        </Stack>
+      </Box>
+      {c.imports.map((i) => (
+        <Box key={i.importId} xcss={card}>
+          <Stack space="space.100">
+            <Inline space="space.100" alignBlock="center"><Lozenge appearance={i.state === 'APPLIED' ? 'success' : i.state === 'PROPOSED' ? 'inprogress' : i.state === 'FAILED' ? 'removed' : 'default'}>{i.state.toLowerCase()}</Lozenge><Text size="small">{i.records.length} payee{i.records.length === 1 ? '' : 's'}, proposed by {i.proposedByName}, {i.proposedAt}</Text></Inline>
+            {i.records.slice(0, 10).map((r) => <Text key={r.vendorId} size="small">{r.vendorId} {r.name}: {r.status.toLowerCase()}, account {r.account} verified {r.accountVerifiedOn}, {r.contacts.map((ct) => `${ct.kind.toLowerCase()} ${ct.masked} since ${ct.onFileSince}`).join(', ') || 'no contacts'}. Source: {r.source}</Text>)}
+            {i.state === 'PROPOSED' && (i.mine
+              ? <Text size="small" color="color.text.subtlest">Waiting for a different admin to approve.</Text>
+              : <Stack space="space.100">
+                  <ReasonAction label="Approve import" placeholder="How you checked it, for example against the contracts" onSubmit={(reason) => act('approveImport', { importId: i.importId, reason })} />
+                  <ReasonAction label="Reject" appearance="subtle" placeholder="Why" onSubmit={(reason) => act('rejectImport', { importId: i.importId, reason })} />
+                </Stack>)}
+          </Stack>
+        </Box>
+      ))}
+      <Text size="small" color="color.text.subtlest">Demo mode: {c.demo.available ? (c.demo.on ? 'on (demo payees are marked Demo)' : 'available') : c.demo.reason === 'DEMO_MODE_ENDED' ? 'ended (real payees were imported)' : 'unavailable (the registry has real payees)'}.</Text>
+    </Stack>
+  );
+};
+
+// Health (SPEC.md 10): what is OK, what Safi refuses while something isn't, and what to check by hand.
+const HEALTH = { OK: ['success', 'OK'], WARN: ['moved', 'Attention'], FAIL: ['removed', 'Refusing'], MANUAL: ['default', 'Check by hand'] };
+const Health = () => {
+  const [h, setH] = useState(null);
+  const [error, setError] = useState(null);
+  const load = () => { setH(null); call('getHealth').then(setH).catch((e) => setError(e.message)); };
+  useEffect(() => { load(); }, []);
+  if (error) return <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>;
+  if (!h) return <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Checking Safi's health...</Text></Inline>;
+  const [loz, word] = HEALTH[h.status];
+  return (
+    <Stack space="space.150">
+      <Inline space="space.100" alignBlock="center"><Lozenge appearance={loz} isBold>{word}</Lozenge><Text color="color.text.subtle">Safi fails closed: when something here isn't OK, Safi refuses the actions it affects rather than guess.</Text></Inline>
+      <DynamicTable caption="Health checks" head={{ cells: [{ key: 'c', content: 'Check' }, { key: 's', content: 'Status' }, { key: 'd', content: 'Detail' }] }}
+        rows={h.checks.map((c) => ({ key: c.key, cells: [
+          { key: 'c', content: <Text weight="medium">{c.label}</Text> },
+          { key: 's', content: <Lozenge appearance={HEALTH[c.status][0]}>{HEALTH[c.status][1]}</Lozenge> },
+          { key: 'd', content: <Stack space="space.050"><Text size="small">{c.detail}</Text>{c.status !== 'OK' && c.whileNotOk && <Text size="small" color="color.text.subtle">{c.whileNotOk}</Text>}</Stack> }
+        ] }))} />
+      <Inline><Button onClick={load}>Check again</Button></Inline>
+    </Stack>
+  );
+};
+
+// Settings (review R3; THREAT-MODEL.md B5, backlog #10): the group lists, with dual control and a delay.
+const SETTING_STATE = { PROPOSED: ['inprogress', 'Waiting for a second admin'], APPROVED: ['moved', 'Approved, waiting for the delay'], APPLIED: ['success', 'In force'], CANCELLED: ['default', 'Cancelled'] };
+const Settings = () => {
+  const [s, setS] = useState(null);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [f, setF] = useState({ setting: 'approver', groups: '' });
+  const load = () => call('getSettings').then((d) => { setS(d); setError(null); }).catch((e) => setError(e.message));
+  useEffect(() => { load(); }, []);
+  const act = (fn, payload) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); setError(null); return load(); }).catch((e) => { setNotice(null); setError(e.message); });
+  if (!s && !error) return <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Loading settings...</Text></Inline>;
+  if (!s) return <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>;
+  return (
+    <Stack space="space.200">
+      <Text color="color.text.subtle">{`Who may take each role. A change needs two Jira admins, each with a reason, and takes effect ${s.delayHours} hours after the second approves. Any admin can cancel a pending change. Approver and accounts payable groups can't be emptied.`}</Text>
+      {s.seededForDemo && <SectionMessage appearance="discovery" title="Demo groups"><Text>These groups were set for the judge demo. They are cleared when demo mode ends; then two admins set the real ones here.</Text></SectionMessage>}
+      {error && <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>}
+      {notice && <SectionMessage appearance="success"><Text>{notice}</Text></SectionMessage>}
+      <DynamicTable caption="Groups in force" head={{ cells: [{ key: 'l', content: 'Role' }, { key: 'g', content: 'Jira groups' }] }}
+        rows={s.lists.map((l) => ({ key: l.key, cells: [{ key: 'l', content: <Text weight="medium">{l.label}</Text> }, { key: 'g', content: <Text>{l.groups.length ? l.groups.join(', ') : 'None set'}</Text> }] }))} />
+      <Box xcss={card}>
+        <Stack space="space.100">
+          <Heading size="xsmall">Propose a change</Heading>
+          <Select inputId="setting" options={s.lists.map((l) => ({ label: l.label, value: l.key }))} defaultValue={{ label: s.lists[0].label, value: s.lists[0].key }} onChange={(o) => setF({ ...f, setting: o?.value ?? 'approver' })} />
+          <Textfield name="groups" placeholder="Group names, separated by commas" onChange={(e) => setF({ ...f, groups: e.target.value })} />
+          <ReasonAction label="Propose change" placeholder="Why this change is needed" onSubmit={(reason) => act('proposeGroupChange', { setting: f.setting, groups: f.groups, reason })} />
+        </Stack>
+      </Box>
+      {s.changes.length === 0 ? <EmptyState header="No changes yet" description="Proposed changes appear here for a second admin." /> : s.changes.map((ch) => (
+        <Box key={ch.changeId} xcss={card}>
+          <Stack space="space.100">
+            <Inline space="space.100" alignBlock="center" shouldWrap><Lozenge appearance={(SETTING_STATE[ch.state] ?? ['default'])[0]}>{(SETTING_STATE[ch.state] ?? [null, ch.state])[1]}</Lozenge><Text weight="medium">{ch.label}</Text></Inline>
+            <Text size="small">{`From: ${ch.oldValue.length ? ch.oldValue.join(', ') : 'none'}. To: ${ch.newValue.length ? ch.newValue.join(', ') : 'none'}.`}</Text>
+            <Text size="small" color="color.text.subtle">{`Proposed by ${ch.proposedByName ?? 'someone'}, ${ch.proposedAt}: ${ch.proposeReason}${ch.effectiveAt ? `. Takes effect ${ch.effectiveAt}` : ''}`}</Text>
+            {ch.state === 'PROPOSED' && !ch.mine && <ReasonAction label="Approve (2 of 2)" placeholder="How you checked it" onSubmit={(reason) => act('approveGroupChange', { changeId: ch.changeId, reason })} />}
+            {(ch.state === 'PROPOSED' || ch.state === 'APPROVED') && <ReasonAction label="Cancel change" appearance="subtle" placeholder="Why" onSubmit={(reason) => act('cancelGroupChange', { changeId: ch.changeId, reason })} />}
+          </Stack>
+        </Box>
+      ))}
+    </Stack>
+  );
+};
+
+const SelfTest = () => {
+  const [result, setResult] = useState(null);
+  const [ledger, setLedger] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const run = () => { setBusy(true); call('runSelfTest').then((r) => { setResult(r); setError(null); }).catch((e) => setError(e.message)).finally(() => setBusy(false)); };
+  return (
+    <Stack space="space.200">
+      <Text color="color.text.subtle">Runs the migrations and the query shapes Safi relies on against this site's Forge SQL. Writes only self-test rows.</Text>
+      {error && <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>}
+      <Inline space="space.100"><Button appearance="primary" onClick={run} isDisabled={busy}>{busy ? 'Running...' : 'Run self-test'}</Button><Button onClick={() => call('verifyLedger').then(setLedger).catch((e) => setError(e.message))}>Verify whole ledger</Button></Inline>
+      {ledger && <Inline space="space.100" alignBlock="center" shouldWrap><Lozenge appearance={ledger.ok ? 'success' : 'removed'} isBold>{ledger.ok ? 'Intact' : 'Problems found'}</Lozenge><Text>{ledger.message}</Text></Inline>}
+      {result && (
+        <Stack space="space.050">
+          <Lozenge appearance={result.ok ? 'success' : 'removed'} isBold>{`${result.passed} of ${result.total} passed`}</Lozenge>
+          {result.checks.map((c) => <Text key={c.name}>{c.ok ? 'PASS' : 'FAIL'} {c.name} ({c.ms} ms): {c.detail}</Text>)}
+        </Stack>
+      )}
+    </Stack>
+  );
+};
+
+const App = () => {
+  const [c, setC] = useState(null);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const load = () => call('getControls').then((d) => { setC(d); setError(null); }).catch((e) => setError(e.message));
+  useEffect(() => { load(); }, []);
+  const act = (fn, payload) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); load(); }).catch((e) => { setError(e.message); });
+  if (!c && !error) return <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Loading Safi controls...</Text></Inline>;
+  if (!c) return <SectionMessage appearance="error" title="Safi admin page could not load"><Text>{error}</Text></SectionMessage>;
+  return (
+    <Stack space="space.200">
+      <Stack space="space.050"><Heading size="large">Safi</Heading><Text color="color.text.subtle">Controls for Jira admins. Every action here needs a reason and is recorded in Safi's ledger.</Text></Stack>
+      {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
+      {notice && !error && <SectionMessage appearance="success"><Text>{notice}</Text></SectionMessage>}
+      {c.demo.on && <SectionMessage appearance="discovery" title="Demo mode"><Text>{c.demoBanner.replace(/^Demo mode\. /, '')}</Text></SectionMessage>}
+      <JudgeDemo c={c} act={act} />
+      <Freeze c={c} act={act} />
+      <Tabs id="safi-admin-tabs">
+        <TabList>
+          <Tab>Health</Tab>
+          <Tab>Settings</Tab>
+          <Tab>{`Alarms (${c.alarms.length})`}</Tab>
+          <Tab>Break-glass</Tab>
+          <Tab>Import payees</Tab>
+          <Tab>{`Recovery (${c.recoveries.filter((r) => !r.closed).length})`}</Tab>
+          <Tab>Self-test</Tab>
+        </TabList>
+        <TabPanel><Box xcss={pad}><Health /></Box></TabPanel>
+        <TabPanel><Box xcss={pad}><Settings /></Box></TabPanel>
+        <TabPanel><Box xcss={pad}><Alarms c={c} act={act} /></Box></TabPanel>
+        <TabPanel><Box xcss={pad}><BreakGlass c={c} act={act} /></Box></TabPanel>
+        <TabPanel><Box xcss={pad}><Import c={c} act={act} /></Box></TabPanel>
+        <TabPanel><Box xcss={pad}><Recovery recoveries={c.recoveries} act={act} /></Box></TabPanel>
+        <TabPanel><Box xcss={pad}><SelfTest /></Box></TabPanel>
+      </Tabs>
+    </Stack>
+  );
+};
+
+ForgeReconciler.render(<React.StrictMode><App /></React.StrictMode>);

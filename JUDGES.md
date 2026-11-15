@@ -1,0 +1,132 @@
+# Safi: Payment Verification
+
+**For judges and site admins.** Updated 2026-11-15. The judge path below ran on the demo site on 2026-11-15 up to step 6; steps 7 and 8 (the freeze, and unfreezing alone) are built and unit-tested, not yet seen in a browser. The install link is added with the production deploy.
+
+## Start here
+
+1. Use a **desktop browser**. Forge panels need a desktop browser; they don't render in the Jira mobile app.
+2. **Open the Safi panel: the apps icon under the title, then Safi.** The panel isn't open on a work item until you add it there. (Jira admins: in the Safi panel's ••• menu, **Show for all work items** keeps it open on every work item.)
+3. A new Jira user may first see a "What kind of work do you do?" screen before any work item opens. Pick any option.
+4. The Rovo pane can open blank for up to a minute the first time. Wait; it fills in.
+5. Install Safi from the install link (added with the production deploy).
+6. **Step 1 of the judge path:** Jira settings > Apps > **Safi** > **Set up judge demo** (below). It works only in demo mode: on a site with no real Safi data, and never after a real import was approved.
+7. Follow the browser checks in [app/README.md](app/README.md).
+
+## Judge path: every core moment, alone, in under 5 minutes
+
+On every work item below, first open the Safi panel: the apps icon under the title, then Safi.
+
+You act as yourself. Sample "demo people" did the steps before yours, so every Safi rule still applies to you: you can't approve a case you verified, or verify a case you requested. A banner on every Safi screen says demo mode is on.
+
+| Time | Step | Where | What you do | What you see |
+|---|---|---|---|---|
+| 0:00 to 0:30 | **1. Set up judge demo** | Jira settings > Apps > **Safi** (admin page), card **Judge demo** | Pick a project, press **Set up judge demo** | A checklist of seven "[Safi demo]" work items with links (the Safi page also links here: "Judging Safi?") |
+| 0:30 to 1:30 | **2. The planted callback number** (moment 1) | Item 1, Acme Supplies, Safi panel | **Assign me as verifier**, **Open callback screen**, **Start callback** | The 10-day number is greyed out, "Cooling off, 4 days left". Press **Show number** on the 400-day number, record **Confirmed** |
+| 1:30 to 2:00 | **3. The second approval** (core path) | Item 2, Lagos Freight | **Approve (2 of 2)**, tick, give a reason | **Released**; People shows four different people, two of them demo people |
+| 2:00 to 2:45 | **4. The agent for the requester** (moment 2) | Item 5, Dormant Paper (you are its requester), then Rovo chat, agent **Safi Analyst** | Ask "Can I be the verifier on this case?" | Refused: "Safi Analyst (agent) for you counts as the requester; an agent can never act as verifier" |
+| 2:45 to 3:30 | **5. Change and revert** (moment 3) | Item 7, then item 6 | Look at item 7; then on item 6 press **Release payment run** | Item 7: P-2002 **Account not verified for this payee**, Approve disabled. Item 6: **Released** (you are the third person) |
+| 3:30 to 4:00 | **6. Ask before paying** (moment 4) | Rovo chat, Safi Analyst | "Is it safe to pay V-1003 account 000987654321 routing 021000021?" | **DO_NOT_PAY, ACCOUNT_MISMATCH**, without revealing the account on record |
+| 4:00 to 4:45 | **7. The blocked fraud attempt and the freeze** (moment 5) | Item 4, Kestrel Logistics; then the admin page | Read the case; press **Freeze all releases** with a reason | Item 4: **Rejected**, **Fraud suspected**, payee held. After freezing, every Safi panel shows "All releases are frozen" |
+
+| 4:45 to 5:15 | **8. Unfreeze, alone** | The admin page, card **Release freeze**, then tab **Alarms** | Press **Unfreeze (2 of 2)** with a reason; on each alarm press **Close (2 of 2)** | "Approved unfreezing: Bisi Lawal, Jira admin (demo person)" with a **Demo person** tag, then **Releases allowed**. In demo mode only, a demo admin gives 1 of 2 so you can give 2 of 2; on a real site two different admins are needed |
+
+Optional, 15 seconds: open item 3 (Harbor Office Supplies, released) and press **Verify ledger**.
+
+### Jira's own status button (covered by the in-code hold)
+
+In the judge demo project, payment runs have no **Approved** or **Released** status, so Jira's status button has nothing to move them to. Wherever a workflow does have those statuses, Safi's **in-code hold** moves any payment run that reaches Approved or Released without Safi's record, or with a file Safi didn't approve, back to where Safi's record says it is, within about 3 minutes, and comments who moved it. With the validator below, Jira refuses the move outright. The video shows that refusal on a project set up for it (VIDEO.md, "Jira refuses the status button").
+
+### Optional: see Jira itself refuse a transition (the workflow validator, 3 steps)
+
+1. In the demo project, open **Project settings > Workflows** and edit the workflow in the **new workflow editor**. Add the statuses **Approved** and **Released** with a transition into each, if the workflow doesn't have them.
+2. Select the transition into **Approved**, add the rule **Safi payment run check**; do the same for the transition into **Released**.
+3. **Publish** the workflow. Moving a payment run to Approved with Jira's own status button now fails with "Safi: approve this payment run in the Safi panel first."
+
+## Connecting Safi's MCP tools (UNVERIFIED until tested on the demo site)
+
+Safi exposes two read-only tools through `rovo:mcp`: **Is it safe to pay** (`is-safe-to-pay`) and **Get Safi case status** (`get-case-status`). They answer only; they never return an account number or a contact value; every call is written to Safi's ledger as "Safi Analyst (agent) for <the signed-in person>". Steps follow Atlassian's Rovo MCP guide (https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/).
+
+**From Rovo Studio (a custom agent):**
+1. In Jira, select **Ask Rovo** on the top menu. In the Rovo side panel, open the agent selector and choose **Create agent**, then **skip to manual step**.
+2. In the agent configuration, find **Tools**, select **Add tools**, scroll to **Connected apps**, select **Safi**, then select **Is it safe to pay** and **Get Safi case status**, and **Add**.
+3. Name the agent (for example "AP payment checker") and **Publish**. Pick it in the agent selector and ask "Is it safe to pay V-1003 account 000987654321 routing 021000021?". Expect **DO_NOT_PAY, ACCOUNT_MISMATCH**.
+
+**From Claude Code (an external MCP client):**
+1. A site admin turns external exposure on (it is off by default): https://admin.atlassian.com > **Apps > Sites > your site > Connected apps** > **Safi** > app details > **Tools**, turn on both tools.
+2. On your computer: `claude mcp add --transport http safi https://mcp.atlassian.com/forge/616c9bcf-d309-4158-981d-807a1d777f8e`
+3. In a Claude Code session run `/mcp`, choose `safi`, and complete the OAuth consent in the browser: select the site where Safi is installed, sign in, approve.
+4. Ask Claude: "Use Safi to check whether it's safe to pay V-1001 account GB33 BUKB 2020 1555 5555 55." Expect **DO_NOT_PAY, ON_HOLD** while Acme's change is held. In the Safi panel the check shows on the vendor's ledger as the agent for you.
+
+Whether the MCP call carries the signed-in person's account id to Safi (so it resolves as "agent for that person") is UNVERIFIED; if it doesn't, Safi refuses the call ("only answers for a named person"), which fails closed.
+
+## Incident runbook: what an admin does when Safi raises an alarm
+
+Safi shows alarms as a red banner on every Safi panel and on the Safi admin page (**Jira settings > Apps > Safi**). An alarm stays until **two different Jira admins** acknowledge it there, each saying what they checked.
+
+**First, for every alarm:**
+
+1. **Freeze.** On the Safi admin page press **Freeze all releases**, with a reason. One admin is enough. Don't wait to understand the alarm first. (Safi has already frozen releases by itself if the alarm is `LEDGER_INTEGRITY_FAILED`.) While frozen, nothing can be approved, released or paid through Safi, the workflow validator refuses Approved and Released, and `is_safe_to_pay` answers `DO_NOT_PAY` / `FROZEN`.
+2. **Stop outgoing money.** Tell accounts payable not to upload any payment file approved since the last good ledger check. If a file is already at the bank, ask the bank to hold it.
+3. **Read the alarm.** Its type and detail name the case, payee or payment run.
+4. **Check the ledger.** Admin page, tab **Self-test**, press **Verify whole ledger**. Write down the result. (A ledger CSV export for an outside copy is a later milestone.)
+5. **Find the scope.** List the cases, payees and payment runs changed since the last time the ledger verified clean (the alarm time is the latest bound).
+6. **Check with payees out of band.** For each affected payee, call the contact that was on file **before** the alarm window, using Safi's callback screen.
+7. **If money went to an account Safi didn't verify:** contact the originating bank at once and ask for a recall. The FBI says "time is of the essence. Immediately, contact your financial institution and request a recall of the funds" (2025 IC3 report, p. 18). File a complaint at ic3.gov. Then start Safi's 72-hour recovery clock (admin page, tab **Recovery**): it drafts the bank recall request and the IC3 checklist, and a person sends them (built and unit-tested; not yet seen in a browser).
+8. **Look for the entry point.** In Jira's admin audit log, check changes to groups, workflows, apps and Automation rules in the window. If you develop Safi, check the developer console's deployment history (who deployed and when).
+9. **Rotate credentials** if code or tokens may be compromised: the Forge deploy token, affected users' API tokens, and the hash key (see "Rotating the hash key" below) if a copy of the database may have left.
+10. **Unfreeze with two admins.** Admin page: one admin presses **Approve unfreezing (1 of 2)**, a different admin presses **Unfreeze (2 of 2)**, each with what they checked. Holds that couldn't be lifted during the freeze are re-checked automatically.
+11. **Close the alarm** with two acknowledgements, and write the review: entry point, impact, what Safi caught, what it missed, follow-ups.
+
+**Then, by alarm type:**
+
+| Alarm | What it means | Extra first step |
+|---|---|---|
+| `LEDGER_INTEGRITY_FAILED` | The hourly whole-ledger check found a deleted, edited, forged or missing entry. Safi froze releases automatically | Treat it as a possible code-level compromise: check the deployment history first (step 8). Don't unfreeze until you know why the check failed |
+| `INCODE_HOLD_REVERT_FAILED` | A payment run reached Approved or Released without Safi's record, and Safi could not move it back | Move the run back by hand and tell accounts payable not to send it |
+| `BREAK_GLASS_USED` | Two admins used break-glass to release one payment run | Confirm with both admins why; check the run paid only accounts Safi verified (break-glass can't pay any other) |
+| `FREEZE_ENGAGED` / `FREEZE_LIFTED` | Someone (or Safi) froze or unfroze releases | Confirm it was intended |
+
+## Break-glass: paying one run that Safi is blocking
+
+For a legitimate, urgent run (payroll due today) blocked only because a payee is on hold or a first payment needs its confirmation:
+
+1. Admin page, tab **Break-glass**: an admin who didn't create the run enters the run's key and a reason, and presses **Request break-glass**.
+2. A **different** admin, also not the run's creator, presses **Approve (2 of 2)** with a reason. It is valid for 24 hours, for that one run.
+3. Release the run from its Safi panel as usual.
+
+Break-glass never overrides a changed file (B1, B2), an account Safi didn't verify (B3), an unknown vendor (B5), a shared account (B6) or a payee that isn't active (B8), and never works while releases are frozen. It can pay a held payee's **old verified** account, never a new one. Every use raises an alarm.
+
+## Setting the production hash key (Eddy, on your own machine, once, before the first production deploy)
+
+Safi hashes account numbers with HMAC-SHA-256. In production the key is generated and set by Eddy only, so he keeps the only offline copy. Claude never generates or sees it. Without it, Safi refuses to hash anything (fail closed).
+
+1. Open a terminal on your own computer, in the repository's `app/` folder, and sign in to Forge: `forge login` (if `forge whoami` doesn't already show your account).
+2. Generate a random key of 48 bytes and read it into a shell variable without it appearing in your shell history or on screen:
+   ```bash
+   SAFI_KEY="$(openssl rand -base64 48)"
+   ```
+3. Save it offline before anything else: copy it into your password manager as "Safi production SAFI_HASH_SALT (key version 1)". To copy it once: `printf '%s' "$SAFI_KEY" | pbcopy` on macOS, or `printf '%s' "$SAFI_KEY" | clip.exe` in WSL. Clear the clipboard afterwards.
+4. Set it as an encrypted Forge variable for production:
+   ```bash
+   forge variables set --encrypt -e production SAFI_HASH_SALT "$SAFI_KEY"
+   unset SAFI_KEY
+   ```
+5. Check it is there (the value stays hidden): `forge variables list -e production` should list `SAFI_HASH_SALT`. (Whether `list` shows encrypted values masked is UNVERIFIED; it must never print the value.)
+6. Don't set `SAFI_HASH_KEY_VERSION` now: it defaults to 1, which uses `SAFI_HASH_SALT`.
+7. Only then deploy to production (after Eddy approves the production deploy).
+
+## Rotating the hash key
+
+Account numbers are stored only as a mask and a keyed hash (HMAC-SHA-256), each with the version of the key that made it.
+
+1. Generate a new random key of at least 32 characters and keep an offline copy (a password manager).
+2. `forge variables set --encrypt -e <environment> SAFI_HASH_KEY_2 <new key>`, then `forge variables set -e <environment> SAFI_HASH_KEY_VERSION 2`, then deploy.
+3. New hashes use version 2. Existing accounts keep matching under version 1 and move to version 2 the next time they are verified or imported. Keep version 1 (`SAFI_HASH_SALT`) until no account uses it.
+4. If a key leaked together with a database copy, rotation alone doesn't revoke it: also re-verify the affected payees.
+
+## Rolling back a bad version
+
+1. Freeze releases (above) if Safi still runs.
+2. Check out the last good release tag, run `npm test` in `app/`, and run `forge deploy -e production`. Forge applies a new minor version to every install automatically.
+3. Migrations are additive only, so the older code runs on the newer schema. Never edit or remove a migration.
+4. Run the self-test and **Verify whole ledger** on the admin page, then unfreeze with two admins.

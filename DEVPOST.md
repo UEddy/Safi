@@ -1,0 +1,116 @@
+# Safi: Payment Verification (Devpost draft)
+
+Draft of every Devpost field, 2026-11-14, app version 4.1.0. **Rule for this draft: claim only what is built and tested.** Where something is built but not yet seen working in a browser, it says so. Before submitting, re-read every line against the browser checks in [app/README.md](app/README.md) and delete or reword anything that didn't pass.
+
+UNVERIFIED: the exact field list and character limits of the Codegeist 2026 submission form. The fields below are the ones Eddy listed; check them against the live form before pasting.
+
+Placeholders to fill before submitting: `[INSTALL LINK]`, `[VIDEO LINK]`, `[SCREENSHOTS]`.
+
+---
+
+## Project name
+
+Safi: Payment Verification
+
+## Tagline
+
+Holds every bank-detail change until people other than the requester verify it, then checks every payment file against what they verified.
+
+(Short alternative: "We don't detect payment fraud. We make it irrelevant.")
+
+## Inspiration
+
+Business email compromise cost US victims $3,046,598,558 across 24,768 complaints in 2025, about $123,000 per complaint (FBI IC3 2025 report). The most common move needs no malware: a "supplier" emails accounts payable with new bank details, and the next payment goes to the attacker. FinCEN describes criminals who "hack accounts and spoof domains to send familiar-looking messages seemingly from a trusted party" (FIN-2019-A005).
+
+Most defences try to spot the fake email. That fails exactly when it matters most: when the email really does come from the supplier's own, hacked mailbox. We wanted the opposite: a process where it doesn't matter how convincing the email is, because nothing in an email can release a payment.
+
+Accounts payable teams already run on Jira Service Management (Atlassian runs its own Accounts Payable Service Desk on it), so Safi lives in that desk instead of asking AP to adopt another tool.
+
+## What it does
+
+Safi is a Forge app for Jira Service Management. When a supplier or employee asks to change their bank details:
+
+1. **Hold.** Safi opens a case and puts the payee on hold automatically, whether the request came through the portal or by email.
+2. **Callback.** A verifier who is not the requester calls a contact that has been on file for at least 14 days. A number from the request, an email signature or an invoice is never offered, and a contact added recently is greyed out as "cooling off". Every reveal of a contact value is written to the ledger before it is shown.
+3. **Two approvals.** Two more people, different from the requester and the verifier, approve with a stated meaning.
+4. **Release.** Only then does Safi write the newly verified account to its registry and lift the hold.
+5. **Payment-file gate.** Every payment run's CSV is checked line by line against the verified registry and hashed when it is approved. A line paying an account Safi never verified, a file changed after approval, or a payee on hold blocks the release. Initiator, approver and releaser must be three different people. A Jira workflow validator enforces this, and an in-code hold moves back any payment run that reaches Approved or Released without Safi's record.
+
+Around that core:
+
+- **An agent with no authority.** Safi Analyst, a Rovo agent, explains cases, checks who may take a role, and answers "is it safe to pay this account?". It has no approve, release, verify or registry-write action, and a test fails the build if one is added. An agent always counts as the person it acts for: ask it to confirm a callback for the requester and it explains that it counts as the requester.
+- **MCP tools for other AI agents.** A `rovo:mcp` module exposes two read-only tools, `is-safe-to-pay` and `get-case-status`. They answer match or no match only, never return an account number or contact value, and every call is written to the ledger as the agent acting for the person asking. The tool descriptions are pinned by a hash test, so a silent change fails the build.
+- **A tamper-evident ledger.** Every step, by every person or agent, goes to an insert-only, hash-chained ledger with a global anchor, so a deleted, edited or forged entry is detected. An hourly check verifies the whole ledger. If it fails, every release freezes automatically.
+- **Two-person controls.** One admin can freeze releases, but two must agree to lift the freeze. Break-glass lets two admins pay one urgent run, only to accounts Safi already verified. Alarms need two acknowledgements.
+- **A recovery clock.** When a payment is reported as already sent to a wrong account, a named person starts a 72-hour countdown. Safi drafts the bank recall request (asking for a recall or reversal and a Hold Harmless Letter or Letter of Indemnity, as FBI IC3 guidance advises), the IC3 complaint checklist and an internal notice. Safi sends nothing itself; a human sends each one and marks it done. An overdue clock raises an alarm.
+- **A health check** on the admin page. It shows every control's state and, for anything that isn't OK, what Safi refuses until it is fixed. Where Forge can't see the answer (whether the validator is attached, whether Rovo is on), it says "Check by hand" and explains how.
+- **Judge mode.** On a site with no real Safi data, one press of **Set up judge demo** creates seven sample cases and payment runs through the real services, so a judge can try every moment alone, as themselves, in under 5 minutes. Sample people are a separate kind that only the seeder can create, and demo mode switches off for good after the first real import.
+
+## How we built it
+
+- **Forge, Runs on Atlassian.** No egress, no external servers, no app-side LLM spend. `forge deploy` reports the app as eligible for the Runs on Atlassian program (version 4.1.0, development environment).
+- **Modules:** `jira:issuePanel` (case panel), `jira:globalPage` (callback screen and registry), `jira:adminPage` (controls, import, recovery, health, self-test), `jira:workflowValidator` (payment-run gate), `trigger` on created and updated work items (intake and tamper detection), `scheduledTrigger` (hourly ledger check and recovery clocks), `rovo:agent` with four GET actions, a `rovo:skill` for the separation-of-duties check, and `rovo:mcp`.
+- **UI Kit** (`@forge/react`) and Atlassian Design System tokens, light and dark themes, nothing loaded from outside.
+- **Forge SQL** (TiDB) for the registry, cases, payment runs, controls and the ledger, with numbered migrations and an in-app self-test that runs the SQL on the real database.
+- **An actor engine** that classifies every caller as a human, an agent acting for a human, an external customer, Safi itself or unknown, and enforces separation of duties on the accountable human, not the account that made the call.
+- **Account numbers** are stored only as a mask and an HMAC-SHA-256 hash with versioned keys.
+- **Five scopes**, frozen before the first production deploy: `read:jira-work`, `write:jira-work`, `read:jira-user`, `read:servicedesk-request`, `read:chat:rovo`. No Confluence or Teamwork Graph scopes, because context is never evidence. We deliberately left out `manage:jira-configuration`, even though it would let Safi read its own validator setup.
+- **Testing:** 337 automated tests in 87 suites, including property tests that drive random sequences of actions by people, agents, customers and unknown accounts and check that a released case always has four distinct people. For every gate rule we planted a bug and confirmed a test fails, then restored the code. A threat model ([THREAT-MODEL.md](THREAT-MODEL.md)) maps 72 attack surfaces to the tests that cover them.
+- **Dependencies:** only Atlassian's Forge packages and React at runtime; `yaml` for tests.
+
+## Challenges we ran into
+
+- **Making "only Safi can move a gate" true.** Jira lets field edits, Automation and other apps change a work item. We combined a workflow validator with an in-code hold: any payment run that reaches Approved or Released without Safi's record is moved back and the move is logged as tampering.
+- **Agents and separation of duties.** "The agent did it" can't be a loophole. Every action resolves to an accountable human, and an agent acting for the requester is treated as the requester. Getting this right across Rovo actions, MCP calls and triggers took most of the actor engine's tests.
+- **Writing atomically on a database without transactions across services.** Every change writes an intent row first, so a half-finished change is visible and the ledger never claims something that didn't happen.
+- **Knowing what Forge can't tell us.** Without `manage:jira-configuration` Safi can't read whether its validator is attached, and no API says whether Rovo is enabled. Rather than claim health it can't see, the health check shows evidence ("the validator last ran 3 hours ago") or "Check by hand".
+- **Local tests versus TiDB.** Tests run on SQLite; Forge SQL is TiDB. We added an in-app self-test so the SQL is proven on the real database, not just locally.
+- **Demo mode without a backdoor.** Judges have one admin, but real onboarding needs two. Demo mode is the single exception, it ends for good after the first real import, and demo people are a kind of actor no other code path can create.
+
+## Accomplishments that we're proud of
+
+- A perfect fraudulent email from a supplier's real mailbox is held exactly like a clumsy one. Nothing in an email, an invoice, a Confluence page or an AI answer can lift a hold.
+- An AI agent that is useful and provably powerless: the build fails if it gains an approve, release, verify or registry-write action.
+- An AI-to-AI safety check: another agent can ask `is-safe-to-pay` before it pays, and the question itself is recorded in a hash-chained ledger.
+- Fail-closed everywhere: a failed lookup, a missing key, a failed ledger write or a failed check refuses the action instead of guessing.
+- A judge can see the main attack patterns stopped on their own site in under 5 minutes, without a second account.
+
+## What we learned
+
+- The strongest control isn't the cleverest detector; it's a rule that makes the attacker's best content worthless.
+- "Who is accountable for this action?" is a more useful question than "which account made this call?", especially once agents act for people.
+- Being honest about what an app can't see (the health check's "Check by hand") builds more trust than a green screen that might be wrong.
+- Forge's Runs on Atlassian constraints pushed good security decisions: no egress meant no data leaving the site and no external AI spend.
+
+## What's next for Safi
+
+- Run every browser check on a clean site and publish the production install link (after Eddy approves the production deploy).
+- Health check items not built yet: workflow condition present, request types present, MCP external access, and the `forge eligibility` result.
+- Invoice PDF scanning (today Safi checks CSV payment files only).
+- Attributing remote agents that write as a user, instead of only refusing them.
+- More payment-file formats beyond CSV.
+
+## Known limitations (state these on the page)
+
+- **Only part of it has been seen in a browser.** On 2026-11-15 the judge path steps 1 to 6, the self-test (11 of 11) and the Health tab were seen working on the demo site. The freeze path, the recovery clock, break-glass, a request arriving through the JSM portal or email, and MCP from an external client have not been seen in a browser yet. [Update this line after each browser session.]
+- A deepfake voice or a hijacked phone line answering the number on file can pass the callback. Two other people still approve, and the payment file is still bound to the registry.
+- Four colluding people, or an admin who makes a collaborator eligible, can get a change through.
+- Payments made outside a Safi-gated payment run, QR codes or links on invoices, and files edited after release on the way to the bank are outside what Safi can see.
+- Customer refunds and escrow or closing wires are out of scope.
+- Nothing is enforced after the app is uninstalled.
+- A remote agent writing as a user is refused, not attributed.
+- An admin must add the workflow validator to the payment-run workflow by hand (one step, guided in JUDGES.md).
+- Forge panels don't render in the Jira mobile app; use a desktop browser.
+- The recovery clock's 72 hours is Safi's own urgency deadline, not an IC3 rule. IC3's Recovery Asset Team works on complaints that meet "established thresholds", which are not published.
+- Connecting the MCP tools from Rovo Studio and from Claude Code is documented in JUDGES.md but not yet tested.
+
+## Built with
+
+atlassian-forge, forge-ui-kit, forge-sql, tidb, rovo, model-context-protocol, jira-service-management, jira, javascript, node.js, react, hmac-sha-256
+
+## Links
+
+- Install link: `[INSTALL LINK]`
+- Video: `[VIDEO LINK]`
+- Repository and judge guide: README.md and JUDGES.md
+- Screenshots: `[SCREENSHOTS]`
