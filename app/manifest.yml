@@ -8,7 +8,7 @@ modules:
         function: panel-resolver
       render: native
       title: Safi
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: resource:brand;safi-app-icon.svg
 
   # The callback screen. The only module whose resolver can reveal on-file contact values.
   jira:globalPage:
@@ -18,6 +18,7 @@ modules:
         function: callback-resolver
       render: native
       title: Safi
+      icon: resource:brand;safi-app-icon.svg
 
   jira:adminPage:
     - key: safi-admin
@@ -26,6 +27,7 @@ modules:
         function: admin-resolver
       render: native
       title: Safi
+      icon: resource:brand;safi-app-icon.svg
 
   trigger:
     - key: safi-issue-created
@@ -52,6 +54,7 @@ modules:
       name: Safi Analyst
       description: Explains why a payment-detail change is held, who may act on it, and whether a payment matches the account on record. It has no authority to change anything.
       prompt: resource:agent-prompt;safi-analyst-prompt.txt
+      icon: resource:brand;safi-app-icon.svg
       conversationStarters:
         - Why is this change held?
         - Who still needs to act on this case?
@@ -200,6 +203,9 @@ resources:
     path: src/frontend/admin.jsx
   - key: agent-prompt
     path: resources/agent
+  # The Clasp app icon (DESIGN.md 3.3), used by every module's icon property (Forge Icons docs: resource:<key>;<path>).
+  - key: brand
+    path: resources/brand
 
 permissions:
   scopes:

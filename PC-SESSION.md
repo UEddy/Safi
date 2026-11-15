@@ -89,6 +89,15 @@ Tests whether the `jira:issueContext` module (a collapsible panel under the fiel
 4. **Expect:** either open or collapsed; there is no fail, the answer decides the module. If it starts open (or stays open once opened) in the JSM view, it is a candidate surface for Safi's agents; if it is always collapsed, it is no better than the issue panel.
 - **Screenshots:** `pc-10a-context-ap1.png`, `pc-10b-context-mc.png`
 
+### P11 The Clasp icon on every Safi entry point (4.12.0)
+Each place should show the Safi app icon: a Teal rounded square with the white and light-teal S (`assets/brand/safi-app-icon-128.png`), not Atlassian's generic app icon.
+1. **AP-1 panel button:** open AP-1 in the JSM agent view. **Expect:** the Safi button (the one that opens the panel) shows the icon.
+2. **Apps menu:** top bar **Apps**. **Expect:** the entry **Safi** (the Safi page) shows the icon.
+3. **Admin page:** Jira cog > **Apps**, left sidebar. **Expect:** the **Safi** entry shows the icon (if the sidebar shows icons there).
+4. **Rovo:** open Rovo chat, agent selector. **Expect:** **Safi Analyst**'s avatar is the icon. If it still shows the old avatar, reload once: Rovo may cache it (the agent name was cached after a rename before).
+- **Fail if:** any of these shows the generic icon after one reload. Note which.
+- **Screenshot:** `pc-11-icons.png` (the Apps menu and the panel button)
+
 ## Results, session 2 (2026-11-15, app 4.10.0)
 
 | Step | Result | What was shown |
