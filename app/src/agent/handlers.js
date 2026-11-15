@@ -12,6 +12,7 @@ import { readLedger } from '../ledger/read.js';
 import { CONFIG, DAY_MS } from '../config.js';
 import * as R from './reads.js';
 import { isFrozen } from '../controls/freeze.js';
+import { isValidPayeeId } from '../registry/ids.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 
@@ -121,9 +122,10 @@ export function agentHandlers(db, deps) {
       const accounts = v ? await R.verifiedAccountsOf(db, 'VENDOR', id) : [];
       const t = now();
       const answer = isSafeToPay({ vendor: v, verifiedAccounts: accounts, accountHash: h.accountHash, accountHashes: h.accountHashes, registryVersion: await R.registryVersion(db), now: t, paidAccountHashes: await R.paidAccountHashes(db), frozen: await isFrozen(db) });
-      await appendLedger(db, `vendor:${id || 'unknown'}`, {
+      // Review R8: an id that isn't a valid payee id is never put into a ledger id.
+      await appendLedger(db, isValidPayeeId(id) ? `vendor:${id}` : 'vendor:unknown', {
         actor, action: 'SAFE_TO_PAY_CHECKED', newValue: answer.decision, reason: `${answer.reason_code} for ${h.scheme} ${h.accountMasked}`,
-        evidenceRef: { tool: 'is-safe-to-pay', vendorId: id, account: h.accountMasked, amount: payload?.amount ?? null }
+        evidenceRef: { tool: 'is-safe-to-pay', vendorId: id.slice(0, 64), account: h.accountMasked, amount: payload?.amount ?? null }
       }, { now: t });
       return { ...answer, checked_at: formatWhen(t), account: h.accountMasked, askedBy: describeActor(actor) };
     }

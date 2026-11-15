@@ -11,6 +11,7 @@ import { appendLedger, appendIntent } from '../ledger/append.js';
 import { hashAccount, maskTail, saltedHash, normalizeContact, currentKeyVersion } from '../crypto/hash.js';
 import { KINDS } from '../actor/resolve.js';
 import { getControl } from '../controls/store.js';
+import { MAX_PAYEE_ID, isValidPayeeId } from './ids.js';
 import {
   OWNER, PAYEE_STATUS, ACCOUNT_STATUS, CONTACT_STATUS, getPayee, insertVendor, insertEmployeePayee, insertAccount,
   insertContact, verifiedAccounts, listContacts, bumpRegistryVersion
@@ -18,13 +19,14 @@ import {
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 export const registryCaseId = (ownerType, ownerId) => `${ownerType.toLowerCase()}:${ownerId}`;
+export { MAX_PAYEE_ID, isValidPayeeId };
 
 function requireHuman(actor) {
   if (actor?.kind !== KINDS.HUMAN) throw fail('NOT_HUMAN', 'Registry changes need a named human using Safi UI.');
 }
 
 export function validateVendorFields(v) {
-  if (!/^[A-Za-z0-9_-]{1,64}$/.test(v.vendorId ?? '')) throw fail('BAD_VENDOR_ID', 'vendor_id must be 1 to 64 letters, digits, _ or -');
+  if (!isValidPayeeId(v.vendorId)) throw fail('BAD_VENDOR_ID', `vendor_id must be 1 to ${MAX_PAYEE_ID} letters, digits, _ or -`);
   if (!/^[A-Z]{2}$/.test(v.country ?? '')) throw fail('BAD_COUNTRY', 'country must be an ISO 3166 alpha-2 code');
   if (!String(v.legalName ?? '').trim()) throw fail('BAD_NAME', 'legal name is required');
 }
@@ -44,6 +46,7 @@ export async function createVendor(db, actor, v, { now = Date.now() } = {}) {
 /** A new payroll payee is always PENDING. */
 export async function createEmployeePayee(db, actor, p, { now = Date.now() } = {}) {
   requireHuman(actor);
+  if (!isValidPayeeId(p.payeeId)) throw fail('BAD_PAYEE_ID', `payee id must be 1 to ${MAX_PAYEE_ID} letters, digits, _ or -`);
   if (await getPayee(db, OWNER.EMPLOYEE, p.payeeId)) throw fail('EXISTS', `Payee ${p.payeeId} already exists`);
   const caseId = registryCaseId(OWNER.EMPLOYEE, p.payeeId);
   await appendIntent(db, caseId, actor, 'CREATE_PAYEE', { payeeId: p.payeeId }, { now });

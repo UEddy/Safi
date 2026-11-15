@@ -8,11 +8,11 @@ import { hashAccount, maskTail, normalizeContact } from '../crypto/hash.js';
 import { KINDS } from '../actor/resolve.js';
 import { splitCsvLine, accountProblem } from '../payments/csv.js';
 import { getPayee, OWNER, PAYEE_STATUS } from './repo.js';
-import { applyOnboardingRecord, validateVendorFields } from './service.js';
+import { applyOnboardingRecord, validateVendorFields, isValidPayeeId, MAX_PAYEE_ID } from './service.js';
 import { setControl } from '../controls/store.js';
 
 const fail = (code, message, extra = {}) => Object.assign(new Error(message), { code, ...extra });
-export const IMPORT_STATES = Object.freeze({ PROPOSED: 'PROPOSED', APPLIED: 'APPLIED', REJECTED: 'REJECTED' });
+export const IMPORT_STATES = Object.freeze({ PROPOSED: 'PROPOSED', APPLYING: 'APPLYING', APPLIED: 'APPLIED', REJECTED: 'REJECTED', FAILED: 'FAILED' });
 export const IMPORT_COLUMNS = Object.freeze(['vendor_id', 'legal_name', 'country', 'status', 'account_scheme', 'account', 'bank_code', 'account_verified_on', 'phone', 'phone_on_file_since', 'email', 'email_on_file_since', 'source']);
 const importCaseId = (id) => `import:${id}`;
 const isoDay = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s ?? '') && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) ? Date.parse(`${s}T00:00:00Z`) : null);
@@ -103,16 +103,32 @@ export async function approveImport(db, actor, importId, { now = Date.now(), isA
     throw fail('SAME_PERSON', 'A different Jira admin must approve this import.');
   }
   if (!String(reason ?? '').trim()) throw fail('REASON_REQUIRED', 'Say how you checked the import, for example against the contracts.');
-  await appendIntent(db, importCaseId(importId), actor, 'APPLY_IMPORT', { importId }, { now });
-  const res = await db.exec('UPDATE imports SET state = ?, approved_by = ?, approved_at = ? WHERE import_id = ? AND state = ?', [IMPORT_STATES.APPLIED, actor.humanAccountId, now, importId, IMPORT_STATES.PROPOSED]);
-  if (res.affectedRows !== 1) throw fail('CONCURRENT_UPDATE', 'The import changed while you were working on it.');
+  // Review R8: check every record before writing anything; mark APPLIED only after every record applied.
   const records = JSON.parse(imp.payload);
   for (const r of records) {
-    if (await getPayee(db, r.ownerType, r.ownerId)) throw fail('EXISTS', `${r.ownerId} was added since the import was proposed.`);
-    await applyOnboardingRecord(db, actor, r, { via: 'IMPORT', importId }, { now });
+    if (!isValidPayeeId(r.ownerId)) throw fail('BAD_VENDOR_ID', `${String(r.ownerId).slice(0, 20)}... is not a valid payee id (at most ${MAX_PAYEE_ID} letters, digits, _ or -). Nothing was changed.`);
+    if (await getPayee(db, r.ownerType, r.ownerId)) throw fail('EXISTS', `${r.ownerId} was added since the import was proposed. Nothing was changed.`);
   }
-  await setControl(db, 'demo_mode', 'ENDED', now);
-  await maskPayload(db, imp);
+  await appendIntent(db, importCaseId(importId), actor, 'APPLY_IMPORT', { importId }, { now });
+  const res = await db.exec('UPDATE imports SET state = ?, approved_by = ?, approved_at = ? WHERE import_id = ? AND state = ?', [IMPORT_STATES.APPLYING, actor.humanAccountId, now, importId, IMPORT_STATES.PROPOSED]);
+  if (res.affectedRows !== 1) throw fail('CONCURRENT_UPDATE', 'The import changed while you were working on it.');
+  const applied = [];
+  try {
+    // Real payees are about to exist: demo mode ends before the first one is written (fail closed).
+    await setControl(db, 'demo_mode', 'ENDED', now);
+    for (const r of records) {
+      await applyOnboardingRecord(db, actor, r, { via: 'IMPORT', importId }, { now });
+      applied.push(r.ownerId);
+    }
+  } catch (e) {
+    await db.exec('UPDATE imports SET state = ? WHERE import_id = ? AND state = ?', [IMPORT_STATES.FAILED, importId, IMPORT_STATES.APPLYING]).catch(() => {});
+    await appendLedger(db, importCaseId(importId), { actor, action: 'IMPORT_FAILED', reason: `Stopped after ${applied.length} of ${records.length} payees: ${String(e?.code ?? 'error')}`, evidenceRef: { importId, applied, failedAt: records[applied.length]?.ownerId ?? null } }, { now }).catch(() => {});
+    throw fail('IMPORT_FAILED', `The import stopped after ${applied.length} of ${records.length} payees. Those ${applied.length} are in the registry; the rest are not. Propose the rest again.`);
+  } finally {
+    // Contact values never stay in clear in the import, whatever happened above.
+    await maskPayload(db, imp);
+  }
+  await db.exec('UPDATE imports SET state = ? WHERE import_id = ? AND state = ?', [IMPORT_STATES.APPLIED, importId, IMPORT_STATES.APPLYING]);
   await appendLedger(db, importCaseId(importId), { actor, action: 'IMPORT_APPROVED', meaning: 'Approved import', reason, evidenceRef: { importId, payees: records.length, proposedBy: imp.proposed_by } }, { now });
   return { importId, applied: records.length };
 }
@@ -122,8 +138,10 @@ export async function rejectImport(db, actor, importId, { now = Date.now(), isAd
   const imp = await getImport(db, importId);
   if (!imp || imp.state !== IMPORT_STATES.PROPOSED) throw fail('NOT_PROPOSED', 'Only a proposed import can be rejected.');
   if (!String(reason ?? '').trim()) throw fail('REASON_REQUIRED', 'A reason is required.');
-  await db.exec('UPDATE imports SET state = ? WHERE import_id = ? AND state = ?', [IMPORT_STATES.REJECTED, importId, IMPORT_STATES.PROPOSED]);
+  // Mask first: a rejected import never keeps contact values in clear, even if the state update then fails.
   await maskPayload(db, imp);
+  const res = await db.exec('UPDATE imports SET state = ? WHERE import_id = ? AND state = ?', [IMPORT_STATES.REJECTED, importId, IMPORT_STATES.PROPOSED]);
+  if (res.affectedRows !== 1) throw fail('CONCURRENT_UPDATE', 'The import changed while you were working on it.');
   await appendLedger(db, importCaseId(importId), { actor, action: 'IMPORT_REJECTED', reason, evidenceRef: { importId } }, { now });
   return { importId };
 }

@@ -133,7 +133,7 @@ const Import = ({ c, act }) => {
       {c.imports.map((i) => (
         <Box key={i.importId} xcss={card}>
           <Stack space="space.100">
-            <Inline space="space.100" alignBlock="center"><Lozenge appearance={i.state === 'APPLIED' ? 'success' : i.state === 'PROPOSED' ? 'inprogress' : 'default'}>{i.state.toLowerCase()}</Lozenge><Text size="small">{i.records.length} payee{i.records.length === 1 ? '' : 's'}, proposed by {i.proposedByName}, {i.proposedAt}</Text></Inline>
+            <Inline space="space.100" alignBlock="center"><Lozenge appearance={i.state === 'APPLIED' ? 'success' : i.state === 'PROPOSED' ? 'inprogress' : i.state === 'FAILED' ? 'removed' : 'default'}>{i.state.toLowerCase()}</Lozenge><Text size="small">{i.records.length} payee{i.records.length === 1 ? '' : 's'}, proposed by {i.proposedByName}, {i.proposedAt}</Text></Inline>
             {i.records.slice(0, 10).map((r) => <Text key={r.vendorId} size="small">{r.vendorId} {r.name}: {r.status.toLowerCase()}, account {r.account} verified {r.accountVerifiedOn}, {r.contacts.map((ct) => `${ct.kind.toLowerCase()} ${ct.masked} since ${ct.onFileSince}`).join(', ') || 'no contacts'}. Source: {r.source}</Text>)}
             {i.state === 'PROPOSED' && (i.mine
               ? <Text size="small" color="color.text.subtlest">Waiting for a different admin to approve.</Text>

@@ -15,6 +15,15 @@ const INSERT_LEDGER = `INSERT INTO ledger (case_id, seq, ts, actor_kind, human_a
   action, field, old_value, new_value, reason, evidence_ref, meaning, record_hash, prev_hash, hash)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
+// Review R8: ledger ids live in VARCHAR(64) columns (ledger, anchor_log, case_heads). TiDB refuses a longer
+// value, so a longer id is refused here, with a clear code, before anything is written (fail closed).
+export const MAX_LEDGER_ID = 64;
+export function assertLedgerId(caseId) {
+  if (typeof caseId !== 'string' || caseId.length === 0 || caseId.length > MAX_LEDGER_ID) {
+    throw Object.assign(new Error(`Ledger id must be 1 to ${MAX_LEDGER_ID} characters; nothing was changed.`), { code: 'LEDGER_ID_TOO_LONG' });
+  }
+}
+
 export const isDuplicate = (e) => /duplicate|unique/i.test(String(e?.message ?? e));
 
 export const anchorHash = ({ counter, caseId, seq, rowHash, prevAnchorHash }) =>
@@ -59,6 +68,7 @@ async function advanceHead(db, row, counter, maxAttempts) {
 
 // entry: { actor, action, reason?, field?, oldValue?, newValue?, evidenceRef?, meaning?, recordHash? }
 export async function appendLedger(db, caseId, entry, { now = Date.now(), maxAttempts = 8 } = {}) {
+  assertLedgerId(caseId);
   let row;
   for (let attempt = 1; ; attempt++) {
     const prev = await latestRow(db, caseId);
