@@ -139,3 +139,4 @@ One point on one criterion is worth 2 percentage points of the total (each crite
 | 2026-11-15 | First browser session and its fixes (4.7.0) | Tech 6.9 to 7.2, Design 6.1 to 6.3, Impact 8.0 to 8.1, Presentation 4.5 to 4.7; Innovation unchanged. Total 69% |
 | 2026-11-15 | Recheck, hourly-check guard, Eddy's decisions (4.9.0) | Tech 7.2 to 7.4; others unchanged. Total 69% (34.6 of 50) |
 | 2026-11-15 | README for judges, PC-SESSION.md, independent re-score | Ours unchanged at 69%. Independent: Tech 4.5, Design 3.0, Impact 6.0, Innovation 6.0, Presentation 2.0 (43%). Total now uses the lower score: 43% |
+| 2026-11-15 | Merged to main; VIDEO.md one case end to end (2:43) and NARRATION.md; JSM-SETUP.md; DEPLOY.md; competitor comparison with sources | No score change: nothing new is visible to a judge yet. The comparison answers the reviewer's top Innovation loss (no comparison with existing tools, about 2 points); credit only on the next independent re-score |
