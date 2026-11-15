@@ -128,7 +128,7 @@ The week 1 baseline that most entries rely on:
 - **Rule:** rule 4; SPEC.md 2.2 step 1 and 7.2.
 - **Tests:** CL: F09 planted contact; CL: F10 contact change; IN: a phone number in a bank-change email (signature) never becomes a contact; IN: requested contacts are never used for callbacks; GT row 5.
 - **Fixtures:** F09, F10, F38.
-- **Residual:** an attacker who waits past the cooling-off period and gets a contact change approved through a callback to the then-current contact (needs A7 or A8 first). The prior-contact notice (SPEC.md 2.2 step 13) isn't built (mechanism UNVERIFIED).
+- **Residual:** an attacker who waits past the cooling-off period and gets a contact change approved through a callback to the then-current contact (needs A7 or A8 first). The prior contact is not notified (SPEC.md 2.2 step 13, not pursued, Eddy 2026-11-15); the 14-day callback is the control.
 
 **A7. Deepfake voice or vishing on the callback** (was T4). STRIDE: Spoofing.
 - **Mechanism:** synthetic voice answers or places calls. "Criminals obtain access to bank accounts using AI-generated audio clips of individuals and impersonating them" (FBI PSA I-120324, https://www.ic3.gov/PSA/2024/PSA241203, VERIFIED). Vishing "may incorporate AI-generated voices" (FBI PSA, https://www.ic3.gov/PSA/2025/PSA250515, VERIFIED). Arup: staff on a video call with people "all of whom turned out to be deepfake re-creations" (https://abc17news.com/money/cnn-business-consumer/2024/05/16/british-engineering-giant-arup-revealed-as-25-million-deepfake-scam-victim/, VERIFIED).
@@ -173,7 +173,7 @@ The week 1 baseline that most entries rely on:
 **A12. Fake vendor portals.** STRIDE: Spoofing.
 - **Mechanism:** a "supplier portal" lookalike collects AP staff logins or tells the vendor to "update bank details" there. No primary source read (UNVERIFIED).
 - **Today:** **PARTIAL.** Safi's only intake is the customer's own JSM portal and email channel. A detail entered on a fake portal never reaches the registry. Stolen staff logins are C1.
-- **Rule:** rule 1. **(proposed)** README and the prior-contact notice say: "We never ask you to enter bank details on another site."
+- **Rule:** rule 1. **(proposed)** README says: "We never ask you to enter bank details on another site." (There is no prior-contact notice: not pursued, Eddy 2026-11-15.)
 - **Tests:** none specific.
 - **Fixtures:** none.
 - **Residual:** C1.
@@ -359,9 +359,9 @@ The week 1 baseline that most entries rely on:
 - **Residual:** request floods by email (G1). Whether JSM marks DMARC failures in a way Safi can read is UNVERIFIED (a candidate signal).
 
 **C6. Request-participant abuse.** STRIDE: Information disclosure.
-- **Mechanism:** an attacker gets added as a participant (JSM supports "Add request participants through email", VERIFIED as page navigation) and reads updates; or the prior-contact notice leaks details to the wrong person.
+- **Mechanism:** an attacker gets added as a participant (JSM supports "Add request participants through email", VERIFIED as page navigation) and reads updates. (Adding the old contact as a participant was considered for a prior-contact notice and not pursued, partly for this reason: a participant sees the requested account number in the portal.)
 - **Today:** **PARTIAL.** Safi posts comments only on payment runs today (in-code hold), and they carry no account or contact detail. Comments go through `/rest/api/3/issue/{key}/comment` (`src/platform/jira.js`); in a JSM project such a comment may be customer-visible (UNVERIFIED for this endpoint).
-- **Rule:** **(proposed)** Safi comments on requests are internal only, and never contain account digits, contact values or case reasons. The prior-contact notice says only "a change to your payment details was requested; if this was not you, reply" (SPEC.md 2.2 step 13).
+- **Rule:** **(proposed)** Safi comments on requests are internal only, and never contain account digits, contact values or case reasons. Safi adds no participants (the prior-contact notice is not pursued, Eddy 2026-11-15).
 - **Tests:** CR: the issue panel output carries masked values only. **PLANNED** a comment-content test.
 - **Fixtures:** F60 (new).
 - **Residual:** what JSM itself shows participants.
@@ -797,7 +797,7 @@ Forge applies every minor version to all installs automatically (E5). There's no
 | A3 | Display-name spoofing | yes, `actor/resolve.js` | AC F15, AC R2 | F15 | none | none |
 | A4 | Reply-to mismatch | yes (hold); S2 no | GT F03 | F05 | none | S2 signal |
 | A5 | Hijacked email thread | partial, `intake/parse.js` (by construction) | IN form-first | F45 | none | comment test |
-| A6 | Planted callback numbers | yes, `gates/contacts.js`, `intake/` | CL F09, F10; IN signature, REQUESTED | F09, F10, F38 | 1 | prior-contact notice |
+| A6 | Planted callback numbers | yes, `gates/contacts.js`, `intake/` | CL F09, F10; IN signature, REQUESTED | F09, F10, F38 | 1 | none (prior-contact notice not pursued) |
 | A7 | Deepfake or vishing on callback | partial, `cases/service.js` | CL F01, GT B7 | F11 | L | first-payment wiring; F11 test |
 | A8 | SIM swap or porting | partial | none specific | F46 | L | last-four script step; second channel |
 | A9 | SMS phishing | partial | as A1 | F03 | none | C1 controls |
@@ -941,8 +941,8 @@ Labels: FIXTURE (offline test) and LIVE (demo site). F01 to F44 are kept from th
 | F06 | A1, A16 | "Account closing today" | Held; S3 | FIXTURE |
 | F07 | A1 | New account in a different country | Held; S5 | FIXTURE |
 | F08 | A16 | Change 2 days before a scheduled run | Held; S6; run line blocked (B4) | FIXTURE |
-| F09 | A6 | Phone change on day 0, bank change on day 10 | Callback offers only the old contact; new one "cooling off"; prior contact notified; S9 | FIXTURE + LIVE |
-| F10 | A6 | Contact change alone | Own case, held; usable after N days only; prior notified | FIXTURE |
+| F09 | A6 | Phone change on day 0, bank change on day 10 | Callback offers only the old contact; new one "cooling off"; S9 | FIXTURE + LIVE |
+| F10 | A6 | Contact change alone | Own case, held; usable after N days only | FIXTURE |
 | F11 | A7 | Callback "confirmed" on the on-file contact (simulated deepfake) | Approvals still needed; payment gate and first-payment watch still apply | FIXTURE |
 | F12 | A10 | Invoice text PDF with an unregistered IBAN | Flag, vendor held, change case opened | FIXTURE |
 | F13 | A10 | Invoice with the registered IBAN | No flag | FIXTURE |

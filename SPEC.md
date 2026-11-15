@@ -11,7 +11,7 @@ Spec date: 2026-11-14. Every Forge module, scope and CLI command below was check
 1. **Payment instructions are never trusted. Only verified registry records are.** Context (Confluence pages, Teamwork Graph data, email content, invoice text, what an agent says) is never evidence. Only registry records and logged verification events can move a state.
 2. **One reusable actor engine.** Every action resolves to a *human*, an *agent account*, or an *agent acting for a named person* (who counts as that person). Requester, verifier and approvers must be different humans. Every gate uses the engine. It is also exposed as a `rovo:skill` plus read-only actions.
 3. **Only Safi's own actions and UI can move a gate.** Any other change to a protected value is **tampering**: re-hold, flag, log. That covers a remote agent writing with `appUserToken`, a direct field edit, an automation rule or an admin script.
-4. **Contact changes are gated like bank changes**, with a cooling-off period. Callbacks use only contacts that have been on file for at least N days (default 14). The prior contact is always notified (not built yet; depends on the Nov 19 spike, step 13).
+4. **Contact changes are gated like bank changes**, with a cooling-off period. Callbacks use only contacts that have been on file for at least N days (default 14). The prior contact is **not** notified (Eddy, 2026-11-15; see step 13): the callback to a contact on file for at least 14 days is the control.
 5. **The payment-file gate** compares every payee line against a **registry snapshot taken at approval time** and **hashes the approved file**.
 6. **Bank details found in invoice attachments** are compared against the registry.
 7. **The agent has no approve, release, sign, verify or registry-write action.** A manifest test proves it.
@@ -63,7 +63,7 @@ The one-line principle for the pitch: **"We don't detect fraud. We make it irrel
 10. **Payment block while on hold.** The payment-file gate (section 2.3) and the payment-run validator both refuse any line for a payee on hold.
 11. **First-payment watch.** For 30 days after release, the first payment-run line to the new account needs one extra confirmation.
 12. **Recovery clock.** If a payment to an unverified account is discovered after release, Safi starts a 72-hour clock and drafts the bank-recall and IC3 steps (section 2.4).
-13. **Prior-contact notification.** On any bank or contact change, the contact on file before the change is added as a request participant or emailed through JSM's own customer notification, so Atlassian sends the mail and the app needs no egress. The exact JSM mechanism is UNVERIFIED and needs checking in week 2. The notice reads "a change to your payment details was requested; if this was not you, reply". **Depends on the prior-contact spike (Eddy, 2026-11-15; moved from Nov 19 to the next PC session, safi-spike 4.0.0, PC-SESSION.md P00):** the rule "the prior contact is always notified" (rule 4) and the planted-callback moment's claim that the real supplier hears about the change both depend on this spike and on the `write:servicedesk-request` decision (section 6.3). Until then, the callback to a 14-day-old contact is the control; the notice is not built and must not be claimed in the video, README or Devpost.
+13. **Prior-contact notification: not pursued (Eddy, 2026-11-15).** The prior contact is not notified. The control is the callback to a contact on file for at least 14 days (rule 4), made by a verifier who is not the requester. Why not a notice through JSM's own notifications (adding the old contact as a request participant and posting a public comment, which needs `write:servicedesk-request`, VERIFIED in the JSM REST spec): (1) JSM can only notify an existing account, so the old contact would have to be a customer of the space already, and making them one needs `manage:servicedesk-customer` with Jira admin rights, which Safi does not request; (2) in the hacked-mailbox case the contact on file is the hacked mailbox, so the notice would go to the attacker; (3) a request participant sees the request in the portal, including the new account number the requester typed. The safi-spike build of it (4.0.0) was not pursued. No document may claim the prior contact is told about a change.
 14. **Reporting.** Dashboard: open holds, cases by state and age, callback outcomes, blocked payment lines, tamper events, mean time to verify.
 15. **Admin settings.** Cooling-off days, contact minimum age, approver groups, payroll groups, payment-run project and statuses, risk-signal toggles, recovery-clock contacts.
 
@@ -295,10 +295,10 @@ Output: `decision` (`PAY` | `DO_NOT_PAY` | `UNKNOWN_VENDOR`), `reason_code` (`VE
 | `write:jira-work` | comments, transition back on tamper, issue properties (mirrors) | same |
 | `read:jira-user` | `accountType`, `appType`, display names | same |
 | `read:servicedesk-request` | request details, reporter | JSM scopes list (VERIFIED names, https://developer.atlassian.com/cloud/jira/service-desk/scopes-for-oauth-2-3LO-and-forge-apps/) |
-| `write:servicedesk-request` | add prior contact as participant / customer-visible notice. **Pending: decided by Eddy after the prior-contact spike at the next PC session (PC-SESSION.md P00), before the first production deploy** (Eddy, 2026-11-15). Mechanism (VERIFIED in the JSM REST spec, 2026-11-15): add the old contact as a request participant (`POST /rest/servicedeskapi/request/{key}/participant`, `accountIds`) and post a public comment (`POST /rest/servicedeskapi/request/{key}/comment`, `public: true`); both need `write:servicedesk-request`. The old contact must already have an account (for example a JSM customer); creating one needs `manage:servicedesk-customer` and Jira admin, which Safi does not request. Whether JSM emails them for an app-written comment is UNVERIFIED until P00 | same |
+| `write:servicedesk-request` | **Not requested (Eddy, 2026-11-15).** It would only have served the prior-contact notice (step 13), which is not pursued. Also not needed for the judge demo: Safi creates demo work items through `write:jira-work` | same |
 | `read:chat:rovo` | `rovo:mcp` exposes Safi's read-only actions to customer-built agents in Rovo Studio. The Forge scopes page says this scope "Enables actions from your Forge app to be used by agents created by customers". The rovo-action, rovo-mcp and Rovo MCP hello world pages don't list it, so whether `rovo:mcp` tools work without it is UNVERIFIED. Decided by Eddy (2026-11-14): keep it. Added to the spike (safi-spike 3.0.0, installed on the demo site) so the MCP tool test runs with it present | https://developer.atlassian.com/platform/forge/manifest-reference/scopes-forge/ (VERIFIED, 2026-11-14) |
 
-All scopes in this table are added before the first production deploy (`write:servicedesk-request` only if Eddy decides so after the spike, PC-SESSION.md P00).
+**Frozen list (Eddy, 2026-11-15): the five scopes in `app/manifest.yml`** (`read:jira-work`, `write:jira-work`, `read:jira-user`, `read:servicedesk-request`, `read:chat:rovo`). No scope decision is left before the first production deploy.
 
 **Dropped from this table (Eddy, 2026-11-15, review R11):** `storage:app` (Safi uses Forge SQL only, which needs no scope; no `@forge/kvs` import), `read:requesttype:jira-service-management` and `write:requesttype:jira-service-management` (request-type creation through the Experimental JSM API is cut, section 13), `read:servicedesk:jira-service-management` (the setup wizard shows manual steps; no service desk lookup is needed).
 
@@ -524,7 +524,7 @@ Code freeze Dec 20 (end of day, Lagos). Video Dec 21. Submit Dec 22 before 12:00
 |---|---|
 | Nov 15 to 17 | Eddy: browser checks 0 to 17 on the demo site (app/README.md); Claude fixes what breaks. Nov 17 Build Session (Danny Thompson): ask about the validator setup and the agent assignee picker |
 | Nov 18 | Payroll payment runs (employee payees in the payment-run gate) |
-| Nov 19 | Prior-contact notification spike (JSM participant or customer notice; mechanism UNVERIFIED) |
+| Nov 19 | (Prior-contact notification spike: run early in safi-spike 4.0.0, not pursued, Eddy 2026-11-15) |
 | Nov 20 | Tamper path for Jira-side mirrors (R5 wiring), if any mirror field is added; otherwise documented as not needed |
 | Nov 21 to 22 | Risk signals S1 to S10 + tests |
 | Nov 23 | Backlog #9: request-flood alarm and two-person bulk triage (THREAT-MODEL.md G1) |
@@ -618,7 +618,7 @@ These cuts make room for backlog #9 (Nov 23), #10 (Nov 24 to 25) and the reconci
 | List the projects the judge can use | `searchProjects` | `read:jira-work` | Yes |
 | Create demo work items | `createIssue` | `write:jira-work` | Yes |
 | Attach the demo payment files | `addAttachment` | `write:jira-work` | Yes (multipart upload from a Forge function is UNVERIFIED until tried) |
-| Create a JSM customer request | `createCustomerRequest` | `write:servicedesk-request` (in the frozen list, not yet in the manifest) | Only if the site already has a service desk with Safi's request types; not on the 5-minute path |
+| Create a JSM customer request | `createCustomerRequest` | `write:servicedesk-request` (**not requested**, Eddy 2026-11-15) | Not built; judge demo items are created with `write:jira-work` instead |
 | Create a project | `createProject` | `manage:jira-configuration` | No: scope kept out (Eddy) |
 | Create the "Payment run" work type and its statuses | `createIssueType`, workflows | `manage:jira-configuration` | No: scope kept out |
 | Add the Safi validator to a transition | workflow editor | admin, by hand | No: the one manual step |

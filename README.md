@@ -46,7 +46,8 @@ TODO: images are taken in the next PC session ([PC-SESSION.md](PC-SESSION.md), p
 ## What is not built or not yet shown
 
 - **Not seen live yet:** a JSM portal or email request being held (the demo site has no JSM project; the judge demo seeds cases); Jira's status button refused; the freeze path; break-glass; the recovery clock; two-admin settings changes; MCP from an external client.
-- **Not built:** the prior-contact notice; the setup wizard; settings beyond groups; invoice PDF scanning; a ledger export.
+- **Not built:** the setup wizard; settings beyond groups; invoice PDF scanning; a ledger export.
+- **Not pursued:** notifying the contact on file before a change; the callback to a contact on file for 14 days is the control.
 - **Not available yet:** the install link, the video and the Devpost page.
 
 ---

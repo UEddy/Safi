@@ -97,5 +97,5 @@ Result notes. Browser test by Eddy on 2026-11-14, on a phone browser in desktop 
 
 - Added to the spike only: a panel section "Prior-contact notice (P00)" and the resolver `notifyPriorContact`. It finds the old contact's account by email (`GET /rest/api/3/user/search`, `read:jira-user`), adds it as a request participant and posts a public comment (`/rest/servicedeskapi/request/{key}/participant` and `/comment`, `write:servicedesk-request`). It runs as the app or as the signed-in user.
 - Scopes added to the spike: `read:jira-user`, `write:servicedesk-request`. `forge lint`: one approval (major version, scope change). `forge deploy -e development --non-interactive --approve MAJOR_VERSION_RULE`: deployed **4.0.0**, eligible for Runs on Atlassian. `forge install --upgrade` on one-atlas-huex: "Upgrade complete!".
-- Browser test: PC-SESSION.md P00. Result: pending.
+- Result: **not pursued, Eddy 2026-11-15.** Never run in a browser. The real app does not request `write:servicedesk-request`, and the prior contact is not notified (SPEC.md 2.2 step 13). safi-spike 4.0.0 is left as deployed.
 

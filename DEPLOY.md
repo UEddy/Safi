@@ -13,10 +13,10 @@
 | `read:jira-user` | yes | user lookup, group membership, the group picker |
 | `read:servicedesk-request` | yes | JSM request form fields |
 | `read:chat:rovo` | yes | Rovo Studio agents can use Safi's read-only actions (`rovo:mcp`) |
-| `write:servicedesk-request` | **pending** | prior-contact notice; Eddy decides after the Nov 19 spike |
+| `write:servicedesk-request` | **not requested** (Eddy, 2026-11-15) | nothing: the prior-contact notice is not pursued |
 | `storage:app` | no (dropped 2026-11-15) | not needed: Safi uses Forge SQL only; no `@forge/kvs` import in `app/src` |
 
-**They match**, except for one open decision. **Decide `write:servicedesk-request` before step 2.** Adding a scope after the install link is shared breaks the CLAUDE.md rule, and it makes the next deploy a major version that every installing admin must approve (`forge deploy` asks for `--approve MAJOR_VERSION_RULE`, as seen on 2026-11-14).
+**They match.** The frozen list is the five scopes in the manifest (SPEC.md 6.3, Eddy 2026-11-15), so **no scope decision blocks the production deploy**. Never add a scope after the install link is shared (CLAUDE.md).
 
 ## 1. What differs between development and production
 
