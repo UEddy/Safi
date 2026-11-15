@@ -46,7 +46,7 @@ export function buildHealth(f) {
   const v = f.validatorLastSeen;
   add('validator', 'Workflow validator on Approved and Released', v ? 'OK' : 'MANUAL',
     v ? `Safi's validator last ran ${ago(now, v.at)} (${v.issueKey} to ${v.to}).` : "Safi can't read workflow settings without a scope it deliberately doesn't request. Check by hand: JUDGES.md, the 3-step validator guide.",
-    'Without the validator, the in-code hold still moves any payment run that reaches Approved or Released without Safi\'s record back, within about 3 minutes.');
+    'Without the validator, the in-code hold still moves any payment run that reaches Approved or Released without Safi\'s record, or with a file Safi didn\'t approve, back, within about 3 minutes.');
 
   // Rovo: Forge can't ask whether Rovo is on.
   const a = f.agentLastSeen;

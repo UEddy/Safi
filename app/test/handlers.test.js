@@ -12,6 +12,8 @@ import { readLedger } from '../src/ledger/read.js';
 import { appendLedger } from '../src/ledger/append.js';
 import { SAFI_ACTOR } from '../src/cases/hold.js';
 import { createVendor } from '../src/registry/service.js';
+import { registerRun } from '../src/payments/service.js';
+import { sha256Hex } from '../src/crypto/hash.js';
 
 const users = {
   'cust-acme': { accountType: 'customer', displayName: 'Acme AR' },
@@ -80,6 +82,7 @@ describe('issue created trigger (gate rows 1 and 2)', () => {
   });
 });
 
+const FILE_A = 'payment_id,vendor_id,payee_name,account_scheme,account,bank_code,amount,currency,value_date\nP-1,V-1001,Acme,IBAN,GB82WEST12345698765432,,10.00,GBP,2026-11-20';
 describe('issue updated trigger: in-code hold (F26)', () => {
   const run = (to, from = 'Approved') => ({
     issue: { key: 'PAY-1', fields: { issuetype: { name: 'Payment run' } } }, atlassianId: 'app-auto',
@@ -87,7 +90,7 @@ describe('issue updated trigger: in-code hold (F26)', () => {
   });
   const fakeJira = () => {
     const calls = { transitions: [], comments: [] };
-    return { calls, deps: { lookupUser, getIssue: async () => ({ fields: {} }), now: NOW,
+    return { calls, deps: { lookupUser, getIssue: async () => ({ fields: {} }), getRunFile: async () => ({ file: { text: FILE_A } }), now: NOW,
       transitionTo: async (k, s) => { calls.transitions.push([k, s]); return { ok: true }; },
       addComment: async (k, t) => { calls.comments.push([k, t]); return true; } } };
   };
@@ -105,17 +108,21 @@ describe('issue updated trigger: in-code hold (F26)', () => {
     assert.equal(row.action, 'INCODE_HOLD_REVERTED');
     assert.match(row.evidence_ref, /"changedByKind":"SYSTEM"/);
   });
+  // Review R4: the hold reads Safi's run record and the file attached now, not ledger history.
+  const setRun = async (db, state, fileText = FILE_A) => {
+    await registerRun(db, 'PAY-1', { now: NOW });
+    await db.exec('UPDATE payment_runs SET state = ?, approved_file_hash = ? WHERE issue_key = ?', [state, sha256Hex(fileText), 'PAY-1']);
+  };
   test('with a Safi approval but no release record: moved back to Approved', async () => {
     const db = makeDb();
-    await appendLedger(db, 'run:PAY-1', { actor: SAFI_ACTOR, action: 'RUN_APPROVED' }, { now: NOW });
+    await setRun(db, 'APPROVED');
     const { calls, deps } = fakeJira();
     await handleIssueUpdated(db, run('Released'), deps);
     assert.deepEqual(calls.transitions, [['PAY-1', 'Approved']]);
   });
   test('with a Safi release record: left alone', async () => {
     const db = makeDb();
-    await appendLedger(db, 'run:PAY-1', { actor: SAFI_ACTOR, action: 'RUN_APPROVED' }, { now: NOW });
-    await appendLedger(db, 'run:PAY-1', { actor: SAFI_ACTOR, action: 'RUN_RELEASED' }, { now: NOW });
+    await setRun(db, 'RELEASED');
     const { calls, deps } = fakeJira();
     assert.equal((await handleIssueUpdated(db, run('Released'), deps)).action, 'NONE');
     assert.equal(calls.transitions.length, 0);

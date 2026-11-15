@@ -15,7 +15,8 @@ export const ALARM_TEXT = Object.freeze({
   BREAK_GLASS_USED: 'Break-glass was used to release a payment run.',
   INCODE_HOLD_REVERT_FAILED: 'Safi could not move a payment run back. Do not send it to the bank.',
   PAYMENT_SENT_TO_WRONG_ACCOUNT: 'A payment was reported as sent to a wrong account. The 72-hour recovery clock is running.',
-  RECOVERY_CLOCK_OVERDUE: 'A recovery deadline passed with steps still open.'
+  RECOVERY_CLOCK_OVERDUE: 'A recovery deadline passed with steps still open.',
+  RUN_MOVED_BACK: 'A released payment run was moved back in Jira. Check it is not sent again with a different file.'
 });
 
 /** Raise an alarm, unless the same kind and detail is already open. */

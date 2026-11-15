@@ -22,7 +22,8 @@ export function statusChange(changelog) {
 
 /**
  * Returns { action: 'NONE' } or { action: 'REVERT', to, reason }.
- * ledger: { hasApproved: boolean, hasReleased: boolean } for this run.
+ * ledger: { hasApproved, hasReleased, fileMismatch } for this run, from Safi's run record and the file attached
+ * now (review R4), not from ledger history: an old approval never covers a different file.
  */
 export function decideInCodeHold({ isRun, issueTypeName, change, ledger, statuses = CONFIG.paymentRun.statuses, runIssueType = CONFIG.paymentRun.issueTypeName }) {
   // isRun = Safi holds a payment-run record for this work item (issueTypeName is kept for the pure tests).
@@ -32,11 +33,11 @@ export function decideInCodeHold({ isRun, issueTypeName, change, ledger, statuse
     return {
       action: 'REVERT',
       to: ledger.hasApproved ? statuses.approved : statuses.draft,
-      reason: 'Payment run reached Released without a Safi release record.'
+      reason: ledger.fileMismatch ? 'Payment run reached Released, but the attached file is not the file Safi approved (or could not be read).' : 'Payment run reached Released without a Safi release record.'
     };
   }
   if (change.to === statuses.approved && !ledger.hasApproved) {
-    return { action: 'REVERT', to: statuses.draft, reason: 'Payment run reached Approved without a Safi approval record.' };
+    return { action: 'REVERT', to: statuses.draft, reason: ledger.fileMismatch ? 'Payment run reached Approved, but the attached file is not the file Safi approved (or could not be read).' : 'Payment run reached Approved without a Safi approval record.' };
   }
   return { action: 'NONE' };
 }

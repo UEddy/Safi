@@ -48,7 +48,7 @@ export const onIssueCreated = async (event) => {
 
 export const onIssueUpdated = async (event) => {
   await ensureSchema();
-  const r = await handleIssueUpdated(forgeDb, event, deps);
+  const r = await handleIssueUpdated(forgeDb, event, { ...deps, getRunFile });
   if (r.action !== 'NONE') console.log('Safi in-code hold', JSON.stringify({ key: event?.issue?.key, ...r }));
   return r;
 };
