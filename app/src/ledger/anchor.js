@@ -55,7 +55,9 @@ export async function verifyAnchor(db) {
       if (!v.ok) add('CASE_CHAIN_BROKEN', caseId, v.brokenSeq, v.reason);
     }
     const head = heads.get(caseId);
-    const lastAnchored = anchored.at(-1);
+    // Review R6: two writers on one case can be anchored out of seq order, so the head is compared with the
+    // anchored row of the highest seq, not the highest counter. Deletions still show as LEDGER_ROW_DELETED.
+    const lastAnchored = anchored.reduce((m, r) => (!m || r.seq > m.seq ? r : m), null);
     if (!head && anchored.length > 0) add('CASE_HEAD_DELETED', caseId, null, 'case has anchored rows but no head');
     if (head && !lastAnchored) add('HEAD_WITHOUT_ANCHOR', caseId, Number(head.head_seq), 'head exists but nothing is anchored');
     if (head && lastAnchored && (Number(head.head_seq) !== lastAnchored.seq || head.head_hash !== lastAnchored.row_hash)) {
