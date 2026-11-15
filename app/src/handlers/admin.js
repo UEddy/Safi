@@ -1,7 +1,7 @@
 // Admin page resolver (jira:adminPage safi-admin). Jira shows admin pages only to admins; the resolver
 // checks again (ADMINISTER permission of the calling user) before doing anything.
 // Sections: self-test, freeze (kill switch), alarms, break-glass, payee import, demo mode.
-// deps: { lookupUser, isJiraAdmin(), runMigrations, listMigrations, expectedMigrations, getRunFile, now }
+// deps: { lookupUser, isJiraAdmin(), runMigrations, listMigrations, expectedMigrationNames, getRunFile, now }
 import { randomUUID } from 'node:crypto';
 import { assertUiContext } from '../gates/policy.js';
 import { resolveActor, SOURCES, KINDS } from '../actor/resolve.js';
@@ -21,6 +21,7 @@ import { buildHealth } from '../health/report.js';
 import { getControl } from '../controls/store.js';
 import { getSalt, currentKeyVersion } from '../crypto/hash.js';
 import { isFrozen } from '../controls/freeze.js';
+import { compareMigrations } from '../db/migrationCheck.js';
 import { currentGroups, proposeGroupChange, approveGroupChange, cancelGroupChange, listGroupChanges, seedDemoGroups, LIST_LABEL, GROUP_LISTS, SETTINGS_DELAY_HOURS } from '../settings/groups.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
@@ -89,10 +90,10 @@ export function adminHandlers(db, deps) {
       const json = async (k) => { const c = await getControl(db, k); try { return c?.value ? JSON.parse(c.value) : null; } catch { return null; } };
       let hashKey;
       try { getSalt(); hashKey = { ok: true, version: currentKeyVersion() }; } catch { hashKey = { ok: false }; }
-      let applied = 0;
-      try { applied = (await deps.listMigrations()).length; } catch { applied = 0; }
+      let migrations;
+      try { migrations = compareMigrations(await deps.listMigrations(), deps.expectedMigrationNames ?? []); } catch { migrations = compareMigrations([], deps.expectedMigrationNames ?? []); }
       return buildHealth({
-        now: t, hashKey, migrations: { applied, expected: deps.expectedMigrations ?? 0 },
+        now: t, hashKey, migrations,
         ledgerCheck: await json('ledger_check'), frozen: await isFrozen(db), openAlarms: (await openAlarms(db)).length,
         overdueRecoveries: (await listRecoveries(db, t)).filter((r) => r.overdue).length,
         scopeProbes: deps.probeScopes ? await deps.probeScopes().catch(() => []) : [],

@@ -2,6 +2,7 @@
 // so tests can run the same SQL against SQLite.
 import { sql, migrationRunner } from '@forge/sql';
 import { MIGRATIONS } from '../db/schema.js';
+import { migrationName, expectedMigrationNames } from '../db/migrationCheck.js';
 
 export const forgeDb = Object.freeze({
   async query(statement, params = []) {
@@ -19,7 +20,7 @@ let migrated = null;
 
 export function migrations() {
   if (!runner) {
-    runner = MIGRATIONS.reduce((r, m) => r.enqueue(`v${String(MIGRATIONS.indexOf(m) + 1).padStart(3, '0')}_${m.name}`, m.sql), migrationRunner);
+    runner = MIGRATIONS.reduce((r, m, i) => r.enqueue(migrationName(m, i), m.sql), migrationRunner);
   }
   return runner;
 }
@@ -27,6 +28,7 @@ export function migrations() {
 export const runMigrations = () => migrations().run();
 export const listMigrations = () => migrations().list();
 export const expectedMigrations = MIGRATIONS.length;
+export { expectedMigrationNames };
 
 // Run pending migrations once per warm invocation.
 export async function ensureSchema() {

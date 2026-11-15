@@ -1,7 +1,7 @@
 // Forge entry points. Thin: each one wires Forge SQL and Jira into the handlers.
 import Resolver from '@forge/resolver';
 import { resolverResponse } from './platform/respond.js';
-import { forgeDb, ensureSchema, runMigrations, listMigrations, expectedMigrations } from './platform/db.js';
+import { forgeDb, ensureSchema, runMigrations, listMigrations, expectedMigrationNames } from './platform/db.js';
 import { lookupUser, getIssue, getRequestFields, getChannel, transitionTo, addComment, isJiraAdmin, getStatusName, getRunFile, listProjects, getProjectIssueTypes, createWorkItem, addAttachment, probeScopes, getUserGroups, canBrowseAsUser, groupExists } from './platform/jira.js';
 import { validateTransition } from './payments/service.js';
 import { CONFIG } from './config.js';
@@ -30,7 +30,7 @@ const resolverFor = (handlers) => {
 // Three resolvers, one per UI module. Only callbackResolver can reveal contact values.
 export const panelResolver = resolverFor(panelHandlers(forgeDb, { ...deps, isJiraAdmin, getRunFile, getUserGroups }));
 export const callbackResolver = resolverFor(callbackHandlers(forgeDb, { ...deps, canBrowse: canBrowseAsUser, isJiraAdmin, getUserGroups }));
-export const adminResolver = resolverFor(adminHandlers(forgeDb, { ...deps, isJiraAdmin, runMigrations, listMigrations, expectedMigrations, getRunFile, listProjects, getProjectIssueTypes, createWorkItem, addAttachment, probeScopes, getUserGroups, groupExists }));
+export const adminResolver = resolverFor(adminHandlers(forgeDb, { ...deps, isJiraAdmin, runMigrations, listMigrations, expectedMigrationNames, getRunFile, listProjects, getProjectIssueTypes, createWorkItem, addAttachment, probeScopes, getUserGroups, groupExists }));
 
 export const onIssueCreated = async (event) => {
   await ensureSchema();

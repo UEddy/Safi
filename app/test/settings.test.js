@@ -165,7 +165,7 @@ describe('demo mode seeds the groups so the judge path works', () => {
 });
 
 test('health: missing approver or AP groups is a FAIL that says nothing can be released', () => {
-  const base = { now: NOW, hashKey: { ok: true, version: 1 }, migrations: { applied: 1, expected: 1 }, ledgerCheck: { ok: true, at: NOW, message: 'ok' }, frozen: false, openAlarms: 0, overdueRecoveries: 0, scopeProbes: [], validatorLastSeen: null, agentLastSeen: null, demo: { on: false, available: false } };
+  const base = { now: NOW, hashKey: { ok: true, version: 1 }, migrations: { ok: true, expected: 1, present: 1, missing: [], extra: [], note: '' }, ledgerCheck: { ok: true, at: NOW, message: 'ok' }, frozen: false, openAlarms: 0, overdueRecoveries: 0, scopeProbes: [], validatorLastSeen: null, agentLastSeen: null, demo: { on: false, available: false } };
   const r = buildHealth({ ...base, groups: { approver: [], ap: ['ap'], payroll: [], team: [] }, pendingSettings: 0 });
   const g = r.checks.find((c) => c.key === 'groups');
   assert.equal(g.status, 'FAIL');

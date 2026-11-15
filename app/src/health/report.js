@@ -17,8 +17,9 @@ export function buildHealth(f) {
     'Safi refuses to open cases or check payment files, so nothing can be released or paid through Safi.');
 
   // Migrations.
-  const migOk = f.migrations.applied >= f.migrations.expected;
-  add('migrations', 'Database schema', migOk ? 'OK' : 'FAIL', `${f.migrations.applied} of ${f.migrations.expected} migrations applied.`,
+  // f.migrations: compareMigrations() (names, not counts).
+  const m = f.migrations;
+  add('migrations', 'Database schema', m.ok && m.expected > 0 ? 'OK' : 'FAIL', m.ok ? `All ${m.expected} migrations applied.${m.note}` : `${m.present} of ${m.expected} migrations applied; missing: ${m.missing.join(', ')}.${m.note}`,
     'Safi answers "Nothing was changed or released" to every action until the schema is complete.');
 
   // Ledger check (hourly).

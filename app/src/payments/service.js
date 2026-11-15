@@ -3,7 +3,7 @@
 // The workflow validator and the in-code hold then only let Jira's status follow what Safi recorded.
 // A run's ledger case id is run:<issueKey>, shared with the in-code hold.
 import { sha256Hex, hashAccount } from '../crypto/hash.js';
-import { appendLedger, appendIntent } from '../ledger/append.js';
+import { appendLedger, appendIntent, isDuplicate } from '../ledger/append.js';
 import { readLedger } from '../ledger/read.js';
 import { authorize } from '../gates/policy.js';
 import { checkApprove, checkRelease, BLOCKS, formatBlocks } from '../gates/paymentRun.js';
@@ -59,7 +59,7 @@ export async function registerRun(db, issueKey, { now = Date.now(), source = 'wo
     await db.exec('INSERT INTO payment_runs (run_id, issue_key, approved_file_hash, registry_version_at_approval, state, created_by, approved_by, released_by) VALUES (?, ?, NULL, NULL, ?, NULL, NULL, NULL)',
       [runCaseId(issueKey), issueKey, RUN_STATES.DRAFT]);
   } catch (e) {
-    if (/duplicate|unique/i.test(String(e?.message))) return { registered: false };
+    if (isDuplicate(e)) return { registered: false };
     throw e;
   }
   await appendLedger(db, runCaseId(issueKey), { actor: SAFI_ACTOR, action: 'RUN_REGISTERED', reason: `Safi now holds a payment-run record for ${issueKey} (seen by ${source})`, evidenceRef: { source } }, { now });

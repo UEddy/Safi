@@ -1,8 +1,9 @@
 // Admin self-test: runs the migrations and the query shapes Safi depends on against the real
 // database, so TiDB (Forge SQL) compatibility can be checked on a live site. The same function
 // runs against SQLite in the tests.
-// deps: { runMigrations(), listMigrations(), expectedMigrations, now, runId }
-import { appendLedger, isDuplicate } from '../ledger/append.js';
+// deps: { runMigrations(), listMigrations(), expectedMigrationNames, now, runId }
+import { appendLedger, isDuplicate, describeDbError } from '../ledger/append.js';
+import { compareMigrations } from '../db/migrationCheck.js';
 import { verifyCaseChain } from '../ledger/read.js';
 import { verifyAnchor } from '../ledger/anchor.js';
 import { canonicalJson } from '../crypto/hash.js';
@@ -32,8 +33,8 @@ export async function runSelfTest(db, deps, actor) {
     return { detail: `applied this run: ${applied.length}` };
   });
   await check('migrations recorded', async () => {
-    const list = await deps.listMigrations();
-    return { ok: list.length === deps.expectedMigrations, detail: `${list.length} recorded, ${deps.expectedMigrations} expected` };
+    const c = compareMigrations(await deps.listMigrations(), deps.expectedMigrationNames ?? []);
+    return { ok: c.ok && c.expected > 0, detail: c.ok ? `All ${c.expected} expected migrations recorded.${c.note}` : `${c.present} of ${c.expected} recorded; missing: ${c.missing.join(', ')}.${c.note}` };
   });
   await check('all tables queryable', async () => {
     const counts = {};
@@ -62,7 +63,7 @@ export async function runSelfTest(db, deps, actor) {
       await db.exec('INSERT INTO selftest_scratch (run_id, k, big, txt) VALUES (?, ?, ?, ?)', [runId, 'a', 1, 'dup']);
       return { ok: false, detail: 'second insert with the same key succeeded' };
     } catch (e) {
-      return { ok: isDuplicate(e), detail: String(e?.message ?? e).slice(0, 200) };
+      return { ok: isDuplicate(e), detail: `${String(e?.message ?? e).slice(0, 120)} (${describeDbError(e)})` };
     }
   });
   await check('IN list, ORDER BY and LIMIT', async () => {

@@ -24,7 +24,29 @@ export function assertLedgerId(caseId) {
   }
 }
 
-export const isDuplicate = (e) => /duplicate|unique/i.test(String(e?.message ?? e));
+// A duplicate-key error, on Forge SQL (TiDB) or SQLite (tests). Browser session 2026-11-15: on Forge SQL the
+// message is "Unknown SQL execution error", so the message alone never matched and the ledger retry never ran.
+// @forge/sql 4.0.10 throws ForgeSQLAPIError { code, message, suggestion, context }, where context holds the rest of
+// the response body (out/errors.js). The Forge SQL error handling page (VERIFIED 2026-11-15) says SQL_EXECUTION_ERROR
+// carries details in `debug`, shaped { code, errno, sqlMessage, sqlState } (shown there for a parse error). So a
+// duplicate is MySQL/TiDB errno 1062 (ER_DUP_ENTRY, SQLSTATE 23000 with "Duplicate entry"), read from
+// context.debug, debug, or the error itself. Whether duplicate keys carry `debug` live is UNVERIFIED until the
+// self-test passes on the demo site.
+const DUP_ERRNO = 1062;
+export function isDuplicate(e) {
+  for (const d of [e?.context?.debug, e?.debug, e?.context, e]) {
+    if (!d || typeof d !== 'object') continue;
+    if (Number(d.errno) === DUP_ERRNO || d.code === 'ER_DUP_ENTRY') return true;
+    if (typeof d.sqlMessage === 'string' && /duplicate entry/i.test(d.sqlMessage)) return true;
+  }
+  return /duplicate|unique/i.test(String(e?.message ?? e)); // SQLite in tests: "UNIQUE constraint failed"
+}
+
+/** What a database error says about itself, for the self-test: never values, only codes. */
+export function describeDbError(e) {
+  const d = e?.context?.debug ?? e?.debug ?? {};
+  return [`code ${e?.code ?? 'none'}`, `errno ${d.errno ?? e?.errno ?? 'none'}`, `sqlState ${d.sqlState ?? 'none'}`, `debug ${e?.context?.debug ? 'in context' : e?.debug ? 'on error' : 'absent'}`, `context keys ${Object.keys(e?.context ?? {}).join('/') || 'none'}`].join(', ');
+}
 
 export const anchorHash = ({ counter, caseId, seq, rowHash, prevAnchorHash }) =>
   sha256Hex(canonicalJson({ counter: Number(counter), case_id: caseId, seq: Number(seq), row_hash: rowHash, prev_anchor_hash: prevAnchorHash }));

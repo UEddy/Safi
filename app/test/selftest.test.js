@@ -5,11 +5,12 @@ import { makeDb, NOW, PEOPLE } from './helpers/db.js';
 import { adminHandlers } from '../src/handlers/admin.js';
 import { MIGRATIONS } from '../src/db/schema.js';
 import { readLedger } from '../src/ledger/read.js';
+import { expectedMigrationNames } from '../src/db/migrationCheck.js';
 
 const users = { 'u-admin': { accountType: 'atlassian', displayName: 'Site Admin' }, 'cust-x': { accountType: 'customer', displayName: 'C' } };
 const deps = (over = {}) => ({
   lookupUser: async (id) => users[id] ?? null, isJiraAdmin: async () => true, now: NOW,
-  runMigrations: async () => [], listMigrations: async () => MIGRATIONS.map((m, i) => ({ id: i + 1, name: m.name })), expectedMigrations: MIGRATIONS.length, ...over
+  runMigrations: async () => [], listMigrations: async () => expectedMigrationNames.map((name, i) => ({ id: i + 1, name })), expectedMigrationNames, ...over
 });
 const adminCtx = (accountId = 'u-admin', type = 'jira:adminPage') => ({ context: { accountId, moduleKey: 'safi-admin', extension: { type } } });
 
