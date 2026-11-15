@@ -84,8 +84,10 @@ async function setRole(db, caseId, role, humanAccountId, now) {
 export async function openCase(db, request, { now = Date.now() } = {}) {
   const auth = authorize('OPEN_CASE', SAFI_ACTOR);
   if (!auth.ok) throw fail(auth.code, auth.message);
+  if (!request.issueKey || String(request.issueKey).length > 64) throw fail('BAD_ISSUE_KEY', 'Work item key missing or too long.');
   const existing = await getCaseByIssue(db, request.issueKey);
-  if (existing) return existing; // trigger redelivery is idempotent
+  // Trigger redelivery is idempotent, and repairs a case a crash left half-open (review R7).
+  if (existing) return repairOpenCase(db, existing, { now });
 
   const caseId = randomUUID();
   const payee = request.ownerType && request.ownerId ? await getPayee(db, request.ownerType, request.ownerId) : null;
@@ -100,9 +102,14 @@ export async function openCase(db, request, { now = Date.now() } = {}) {
   }
   const filerId = accountableHuman(request.filer ?? request.requester);
   const state = payee ? STATES.HELD : STATES.NEEDS_TRIAGE;
-  const ra = request.requestedAccount ?? null;
-  const rc = request.requestedContact ?? null;
-  const masked = { account: request.requestedAccount?.accountMasked ?? null, contact: request.requestedContact ? maskTail(request.requestedContact.value) : null };
+  // Review R7: a value too long for its column (TiDB refuses it; SQLite doesn't) is dropped, not written. The
+  // case still opens and holds the payee; without a readable value it can never be released.
+  const unreadable = [];
+  let ra = request.requestedAccount ?? null;
+  if (ra && (String(ra.bankCode ?? '').length > 32 || String(ra.scheme ?? '').length > 16 || (ra.bankCountry != null && String(ra.bankCountry).length !== 2))) { unreadable.push('account'); ra = null; }
+  let rc = request.requestedContact ?? null;
+  if (rc && (String(rc.kind ?? '').length > 8 || normalizeContact(rc.kind, rc.value).length > 255)) { unreadable.push('contact'); rc = null; }
+  const masked = { account: ra?.accountMasked ?? null, contact: rc ? maskTail(rc.value) : null };
 
   await appendIntent(db, caseId, SAFI_ACTOR, 'OPEN_CASE', { issueKey: request.issueKey }, { now });
   await db.exec(
@@ -116,6 +123,14 @@ export async function openCase(db, request, { now = Date.now() } = {}) {
       rc ? saltedHash(`${rc.kind}|${normalizeContact(rc.kind, rc.value)}`) : null, now, request.intakeSource ?? null, ra ? (ra.hashKeyVersion ?? currentKeyVersion()) : null]
   );
   if (requesterId) await setRole(db, caseId, ROLES.REQUESTER, requesterId, now);
+  await appendLedger(db, caseId, {
+    actor: SAFI_ACTOR, action: 'CASE_OPENED', newValue: state,
+    reason: `Opened from ${request.issueKey}, requested by ${describeActor(request.requester)}`,
+    evidenceRef: { issueKey: request.issueKey, type: request.type, requesterKind }
+  }, { now });
+  // The hold goes on before anything else can fail (review R7).
+  if (payee) await placeHold(db, { ownerType: request.ownerType, ownerId: request.ownerId, caseId, now, reason: `Change requested on ${request.issueKey}` });
+  if (unreadable.length) await appendLedger(db, caseId, { actor: SAFI_ACTOR, action: 'REQUEST_VALUE_UNREADABLE', reason: `The requested ${unreadable.join(' and ')} is too long to store, so it was not kept. This case can't be released; ask the requester to raise a new request.`, evidenceRef: { fields: unreadable } }, { now });
   if (rc && payee) {
     const display = normalizeContact(rc.kind, rc.value);
     await insertContact(db, {
@@ -125,18 +140,28 @@ export async function openCase(db, request, { now = Date.now() } = {}) {
     });
   }
 
-  await appendLedger(db, caseId, {
-    actor: SAFI_ACTOR, action: 'CASE_OPENED', newValue: state,
-    reason: `Opened from ${request.issueKey}, requested by ${describeActor(request.requester)}`,
-    evidenceRef: { issueKey: request.issueKey, type: request.type, requesterKind }
-  }, { now });
-
-  if (payee) {
-    await placeHold(db, { ownerType: request.ownerType, ownerId: request.ownerId, caseId, now, reason: `Change requested on ${request.issueKey}` });
-  } else {
+  if (!payee) {
     await appendLedger(db, caseId, { actor: SAFI_ACTOR, action: 'NEEDS_TRIAGE', reason: 'Request does not name a registry payee; nothing can be released from this case.' }, { now });
   }
   return getCase(db, caseId);
+}
+
+/** Review R7: an open case whose payee isn't on hold, or whose requester role is missing, is repaired. */
+async function repairOpenCase(db, c, { now }) {
+  if (!isOpen(c.state)) return c;
+  if (c.requester_account_id) {
+    // getRoles falls back to requester_account_id, so separation of duties already holds; this restores the row.
+    const [row] = await db.query('SELECT human_account_id FROM case_roles WHERE case_id = ? AND role = ?', [c.case_id, ROLES.REQUESTER]);
+    if (!row) {
+      await setRole(db, c.case_id, ROLES.REQUESTER, c.requester_account_id, now);
+      await appendLedger(db, c.case_id, { actor: SAFI_ACTOR, action: 'CASE_REPAIRED', reason: 'Requester role restored after an interrupted open', evidenceRef: { repaired: 'REQUESTER' } }, { now });
+    }
+  }
+  if (c.owner_type && c.owner_id) {
+    const payee = await getPayee(db, c.owner_type, c.owner_id);
+    if (payee && payee.status !== PAYEE_STATUS.HOLD) await placeHold(db, { ownerType: c.owner_type, ownerId: c.owner_id, caseId: c.case_id, now, reason: `Hold restored for open case ${c.issue_key} after an interrupted open` });
+  }
+  return getCase(db, c.case_id);
 }
 
 async function loadOpenCase(db, caseId) {

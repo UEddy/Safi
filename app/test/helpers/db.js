@@ -5,7 +5,11 @@ import { MIGRATIONS } from '../../src/db/schema.js';
 
 process.env.SAFI_HASH_SALT ??= 'test-salt-0123456789abcdef0123456789abcdef';
 
-export const toSqlite = (sql) => sql.replace(/BIGINT NOT NULL PRIMARY KEY AUTO_INCREMENT/g, 'INTEGER PRIMARY KEY AUTOINCREMENT');
+// TiDB (strict mode) refuses a string longer than its VARCHAR or CHAR column; SQLite ignores lengths. A CHECK on
+// every sized column makes the test database refuse the same writes (review R7, R8).
+export const toSqlite = (sql) => sql
+  .replace(/BIGINT NOT NULL PRIMARY KEY AUTO_INCREMENT/g, 'INTEGER PRIMARY KEY AUTOINCREMENT')
+  .replace(/\b(\w+) (VARCHAR|CHAR)\((\d+)\)/g, (m, col, type, n) => `${col} ${type}(${n}) CHECK (${col} IS NULL OR length(${col}) <= ${n})`);
 
 export function makeDb() {
   const raw = new DatabaseSync(':memory:');
