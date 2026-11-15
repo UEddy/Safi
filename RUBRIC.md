@@ -18,24 +18,28 @@ Stage Two judges score "the following equally weighted criteria" (Codegeist 2026
 
 ## Scoreboard
 
-| Criterion | Target | Now | Last update | Evidence for "now" |
-|---|---|---|---|---|
-| Technological Implementation | 9.5 | 7.4 (was 7.2) | 2026-11-15, recheck and 4.9.0 | Self-test 11 of 11 on the live site (TiDB duplicate keys recognised by errno 1062); migrations by name. The hourly ledger check once verified 0 entries on an 82-entry ledger: it now fails, visibly, whenever it verifies fewer entries than an independent count (the next live run read 83). Every agent action is ledgered as the agent for the person. 330 tests; plants P119 to P128 caught. Studio's duplicate tool listing is still open |
-| Design | 9.5 | 6.3 (was 6.1) | 2026-11-15 | Screens seen in a real browser. Fixed: cut-off lozenges (short label, full text beside), two Activity headings, mixed demo tags, contradictory Health copy, duplicate demo masks. Still: the panel must be opened by hand (no Forge option), no screenshot review against DESIGN.md yet |
-| Potential Impact | 9.5 | 8.1 (was 8.0) | 2026-11-15 | The judge path's attack moments (planted number, agent for the requester, change and revert, ask before paying) were shown stopping on a live site |
-| Innovation | 9.5 | 8.1 (was 7.9) | 2026-11-14 | is-safe-to-pay over MCP for other AI agents, ledgered; health that admits what it can't see. Not yet shown from an external client |
-| Presentation | 9.5 | 4.7 (was 4.5) | 2026-11-15 | JUDGES.md now covers the real first-run obstacles (panel opening, the work-type screen, the slow Rovo pane); judge checklist and item descriptions say how to open the panel. Still no video, screenshots, install link or live Devpost page |
-| **Total** | **95%** | **69%** (was 67%) | | average of the five (34.6 of 50) |
+| Criterion | Target | Ours | Independent | Used (lower) | Last update | Evidence for ours | Independent reviewer's main reasons |
+|---|---|---|---|---|---|---|---|
+| Technological Implementation | 9.5 | 7.4 (was 7.2) | 4.5 | 4.5 | 2026-11-15, recheck and 4.9.0 | Self-test 11 of 11 on the live site (TiDB duplicate keys recognised by errno 1062); migrations by name. The hourly ledger check once verified 0 entries on an 82-entry ledger: it now fails, visibly, whenever it verifies fewer entries than an independent count (the next live run read 83). Every agent action is ledgered as the agent for the person. 330 tests; plants P119 to P128 caught. Studio's duplicate tool listing is still open | No install link, so nothing can be tested; freeze, intake, MCP and two-admin paths not seen live; B09 duplicate tools |
+| Design | 9.5 | 6.3 (was 6.1) | 3.0 | 3.0 | 2026-11-15 | Screens seen in a real browser. Fixed: cut-off lozenges (short label, full text beside), two Activity headings, mixed demo tags, contradictory Health copy, duplicate demo masks. Still: the panel must be opened by hand (no Forge option), no screenshot review against DESIGN.md yet | No screenshots, video or install: no UI a judge can see; panel opened by hand |
+| Potential Impact | 9.5 | 8.1 (was 8.0) | 6.0 | 6.0 | 2026-11-15 | The judge path's attack moments (planted number, agent for the requester, change and revert, ask before paying) were shown stopping on a live site | Sourced problem and audience, but JSM intake never shown; no practitioner validation |
+| Innovation | 9.5 | 8.1 (was 7.9) | 6.0 | 6.0 | 2026-11-14 | is-safe-to-pay over MCP for other AI agents, ledgered; health that admits what it can't see. Not yet shown from an external client | Callback and dual control are established practice; the novel parts (agent counts as its person, AI-to-AI check, self-freezing ledger) barely shown; no comparison to existing tools |
+| Presentation | 9.5 | 4.7 (was 4.5) | 2.0 | 2.0 | 2026-11-15 | JUDGES.md now covers the real first-run obstacles (panel opening, the work-type screen, the slow Rovo pane); judge checklist and item descriptions say how to open the panel. Still no video, screenshots, install link or live Devpost page | No video, Devpost page or install link; README clear and honest; documents disagreed (now fixed) |
+| **Total** | **95%** | **69%** (34.6 of 50) | **43%** (21.5 of 50) | **43%** (21.5 of 50) | 2026-11-15 | | Total uses the lower score per criterion |
 
-**Top gaps now, by points per hour** (one criterion point = 2 percentage points of the total):
+**Independent re-score (2026-11-15).** A fresh reviewer with no access to this file or our scores read only the rubric questions, README.md, JUDGES.md, DEVPOST.md, VIDEO.md and the browser results, knowing that no video, install link or Devpost page exists, and scored as a strict judge with 5 minutes. From now on the total uses the lower of the two scores per criterion.
 
-| Rank | Gap | Raises | Points | Hours | Points per hour |
-|---|---|---|---|---|---|
-| 1 | Root README for judges: pitch, three screenshots, install link, five demo moments | Presentation +2.0, Impact +0.7, Design +0.2 | 5.8 | 3 | 1.93 |
-| 2 | Run the 22 browser checks (0 to 21) on the demo site and fix what breaks | Tech +1.0, Design +0.5 | 3.0 | 3 | 1.00 |
-| 3 | The 3-minute video (now unblocked: core path, payment gate and agent exist) | Presentation +5.0, Impact +0.5 | 11.0 | 10 | 1.10 |
-| 4 | Screenshot design review against DESIGN.md section 9, one polish pass | Design +1.0 | 2.0 | 3 | 0.67 |
-| 5 | JUDGES.md plus a production install link tested on a clean site | Tech +0.5, Presentation +0.5 | 2.0 | 3 | 0.67 |
+**Top gaps now, by points per hour, on the lower scores** (one criterion point = 2 percentage points of the total):
+
+| Rank | Gap | Raises (lower score) | Points | Hours | Points per hour | Who |
+|---|---|---|---|---|---|---|
+| 1 | The nine screenshots in PC-SESSION.md part 2, into the README | Design +1.5, Presentation +0.5, Tech +0.3 | 2.3 | 1 | 2.3 | Eddy on the PC (Claude in Chrome) |
+| 2 | Production deploy and an install link tested on a clean site | Tech +2.0, Presentation +1.0, Design +0.5 | 3.5 | 3 | 1.17 | Eddy approves; Claude deploys |
+| 3 | Live Devpost page from DEVPOST.md, with real links | Presentation +1.0 | 1.0 | 1 | 1.0 | Eddy |
+| 4 | The 3-minute video (VIDEO.md, with the script fixes in the 2026-11-15 report) | Presentation +4.0, Design +1.0, Impact +0.5 | 5.5 | 8 | 0.69 | Eddy records |
+| 5 | Run the rest of the browser checks with a second admin and a JSM project (intake held live, freeze path, Part D) | Tech +1.0, Impact +1.0 | 2.0 | 3 | 0.67 | Eddy, with a second account |
+
+Biggest single loss: Presentation without a video (the reviewer put it at about 5 points). Rank 4 is the largest total gain; ranks 1 to 3 come first because they are faster and the video needs the install link and screenshots' setup anyway.
 
 The rest of this file keeps the baseline gap tables from before week 2 for reference.
 
@@ -134,3 +138,4 @@ One point on one criterion is worth 2 percentage points of the total (each crite
 | 2026-11-15 | Review fixes R3 to R8, R10, R12; group settings | Design 6.0 to 6.1, Impact 7.9 to 8.0; Tech held at 6.9 until browser checks. Total 67% (33.6 of 50) |
 | 2026-11-15 | First browser session and its fixes (4.7.0) | Tech 6.9 to 7.2, Design 6.1 to 6.3, Impact 8.0 to 8.1, Presentation 4.5 to 4.7; Innovation unchanged. Total 69% |
 | 2026-11-15 | Recheck, hourly-check guard, Eddy's decisions (4.9.0) | Tech 7.2 to 7.4; others unchanged. Total 69% (34.6 of 50) |
+| 2026-11-15 | README for judges, PC-SESSION.md, independent re-score | Ours unchanged at 69%. Independent: Tech 4.5, Design 3.0, Impact 6.0, Innovation 6.0, Presentation 2.0 (43%). Total now uses the lower score: 43% |

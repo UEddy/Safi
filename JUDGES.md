@@ -1,8 +1,8 @@
 # Safi: Payment Verification
 
-**For judges and site admins.** Draft, 2026-11-14. The full judge walkthrough (install link, setup, five demo moments) is written at the Dec 17 milestone; the incident runbook below is final for what is built.
+**For judges and site admins.** Updated 2026-11-15. The judge path below ran on the demo site on 2026-11-15 up to step 6; steps 7 and 8 (the freeze, and unfreezing alone) are built and unit-tested, not yet seen in a browser. The install link is added with the production deploy.
 
-## Start here (draft)
+## Start here
 
 1. Use a **desktop browser**. Forge panels need a desktop browser; they don't render in the Jira mobile app.
 2. **Open the Safi panel: the apps icon under the title, then Safi.** The panel isn't open on a work item until you add it there. (Jira admins: in the Safi panel's ••• menu, **Show for all work items** keeps it open on every work item.)
@@ -71,7 +71,7 @@ Safi shows alarms as a red banner on every Safi panel and on the Safi admin page
 4. **Check the ledger.** Admin page, tab **Self-test**, press **Verify whole ledger**. Write down the result. (A ledger CSV export for an outside copy is a later milestone.)
 5. **Find the scope.** List the cases, payees and payment runs changed since the last time the ledger verified clean (the alarm time is the latest bound).
 6. **Check with payees out of band.** For each affected payee, call the contact that was on file **before** the alarm window, using Safi's callback screen.
-7. **If money went to an account Safi didn't verify:** contact the originating bank at once and ask for a recall. The FBI says "time is of the essence. Immediately, contact your financial institution and request a recall of the funds" (2025 IC3 report, p. 18). File a complaint at ic3.gov. Safi's 72-hour recovery clock is a later milestone.
+7. **If money went to an account Safi didn't verify:** contact the originating bank at once and ask for a recall. The FBI says "time is of the essence. Immediately, contact your financial institution and request a recall of the funds" (2025 IC3 report, p. 18). File a complaint at ic3.gov. Then start Safi's 72-hour recovery clock (admin page, tab **Recovery**): it drafts the bank recall request and the IC3 checklist, and a person sends them (built and unit-tested; not yet seen in a browser).
 8. **Look for the entry point.** In Jira's admin audit log, check changes to groups, workflows, apps and Automation rules in the window. If you develop Safi, check the developer console's deployment history (who deployed and when).
 9. **Rotate credentials** if code or tokens may be compromised: the Forge deploy token, affected users' API tokens, and the hash key (see "Rotating the hash key" below) if a copy of the database may have left.
 10. **Unfreeze with two admins.** Admin page: one admin presses **Approve unfreezing (1 of 2)**, a different admin presses **Unfreeze (2 of 2)**, each with what they checked. Holds that couldn't be lifted during the freeze are re-checked automatically.

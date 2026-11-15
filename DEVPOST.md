@@ -55,7 +55,7 @@ Around that core:
 - **An actor engine** that classifies every caller as a human, an agent acting for a human, an external customer, Safi itself or unknown, and enforces separation of duties on the accountable human, not the account that made the call.
 - **Account numbers** are stored only as a mask and an HMAC-SHA-256 hash with versioned keys.
 - **Five scopes**, frozen before the first production deploy: `read:jira-work`, `write:jira-work`, `read:jira-user`, `read:servicedesk-request`, `read:chat:rovo`. No Confluence or Teamwork Graph scopes, because context is never evidence. We deliberately left out `manage:jira-configuration`, even though it would let Safi read its own validator setup.
-- **Testing:** 253 automated tests in 72 suites, including property tests that drive random sequences of actions by people, agents, customers and unknown accounts and check that a released case always has four distinct people. For every gate rule we planted a bug and confirmed a test fails, then restored the code. A threat model ([THREAT-MODEL.md](THREAT-MODEL.md)) maps 72 attack surfaces to the tests that cover them.
+- **Testing:** 337 automated tests in 87 suites, including property tests that drive random sequences of actions by people, agents, customers and unknown accounts and check that a released case always has four distinct people. For every gate rule we planted a bug and confirmed a test fails, then restored the code. A threat model ([THREAT-MODEL.md](THREAT-MODEL.md)) maps 72 attack surfaces to the tests that cover them.
 - **Dependencies:** only Atlassian's Forge packages and React at runtime; `yaml` for tests.
 
 ## Challenges we ran into
@@ -92,7 +92,7 @@ Around that core:
 
 ## Known limitations (state these on the page)
 
-- **Not yet tested in a browser.** All behaviour above is covered by automated tests and the app is deployed to a development site, but the screens have not yet been checked in a browser. [Remove this line only after browser checks 0 to 21 in app/README.md pass.]
+- **Only part of it has been seen in a browser.** On 2026-11-15 the judge path steps 1 to 6, the self-test (11 of 11) and the Health tab were seen working on the demo site. The freeze path, the recovery clock, break-glass, a request arriving through the JSM portal or email, and MCP from an external client have not been seen in a browser yet. [Update this line after each browser session.]
 - A deepfake voice or a hijacked phone line answering the number on file can pass the callback. Two other people still approve, and the payment file is still bound to the registry.
 - Four colluding people, or an admin who makes a collaborator eligible, can get a change through.
 - Payments made outside a Safi-gated payment run, QR codes or links on invoices, and files edited after release on the way to the bank are outside what Safi can see.
