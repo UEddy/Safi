@@ -15,11 +15,8 @@ test('6e: demo account masks are unique (Kestrel no longer shares ****6819 with 
   const kestrel = masks[DEMO_VENDORS.findIndex((v) => v.vendorId === 'V-1005')];
   const dormant = masks[DEMO_VENDORS.findIndex((v) => v.vendorId === 'V-1004')];
   assert.notEqual(kestrel, dormant);
-  // Lagos (NUBAN) and Northwind (US_ABA) both end 6789; they show with their scheme. Open for Eddy (report).
-  const shown = DEMO_VENDORS.map((v, i) => `${v.scheme} ${masks[i]}`);
-  assert.equal(new Set(shown).size, shown.length, 'scheme plus mask is unique');
-  const last4 = masks.filter((m, i) => !['V-1002', 'V-1003'].includes(DEMO_VENDORS[i].vendorId));
-  assert.equal(new Set(last4).size, last4.length, 'every other demo mask is unique');
+  // Eddy, 2026-11-15: Lagos Freight's NUBAN changed too (it shared ****6789 with Northwind). Every mask is unique.
+  assert.equal(new Set(masks).size, masks.length, `masks: ${masks.join(', ')}`);
 });
 test('3: every judge demo item description and the judge card tell people how to open the panel', () => {
   assert.equal(PANEL_HINT, 'Open the Safi panel: the apps icon under the title, then Safi.');
@@ -44,4 +41,16 @@ test('6b, 6c, 6d: short lozenges with the full text beside; one Activity heading
   assert.match(panel, /isDemoPerson\) return[^\n]*Demo person/);
   assert.match(src('cases/view.js'), /badge: 'Demo person'/);
   assert.doesNotMatch(src('frontend/admin.jsx'), /<Lozenge[^>]*>\{ledger\.message\}<\/Lozenge>/);
+});
+test('8: the agent prompt starts every is-safe-to-pay answer with the decision and code', () => {
+  const p = readFileSync(new URL('../resources/agent/safi-analyst-prompt.txt', import.meta.url), 'utf8');
+  assert.match(p, /^- Start every is-safe-to-pay answer with the decision and code in this form: DO_NOT_PAY \(ACCOUNT_MISMATCH\)\.$/m);
+});
+test('Health says "1 hour ago", not "1 hours ago"', async () => {
+  const { ago } = await import('../src/health/report.js');
+  const H = 3600 * 1000;
+  assert.equal(ago(10 * H, 9 * H), '1 hour ago');
+  assert.equal(ago(10 * H, 7 * H), '3 hours ago');
+  assert.equal(ago(10 * H, 10 * H - 60000), 'less than an hour ago');
+  assert.equal(ago(10 * H, null), 'never');
 });

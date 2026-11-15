@@ -106,7 +106,7 @@ const ACTION_TEXT = {
   CASE_RELEASED: 'Released the case', RELEASE_BLOCKED: 'Blocked the release', REJECTED: 'Rejected', REJECT_REFUSED: 'Refused a reject', CASE_REJECTED: 'Closed the case as rejected',
   FRAUD_REVIEW_APPROVED: 'Approved clearing the fraud hold', FRAUD_REVIEW_REFUSED: 'Refused a fraud review', FRAUD_HOLD_CLEARED: 'Cleared the fraud hold',
   INCODE_HOLD_REVERTED: 'Moved the payment run back', INCODE_HOLD_REVERT_FAILED: 'Could not move the payment run back', TAMPER_DETECTED: 'Detected a change made outside Safi',
-  RUN_CHECKED: 'Checked the payment run', CASE_STATUS_READ: 'Read the case status', SAFE_TO_PAY_CHECKED: 'Checked whether it is safe to pay', RUN_REGISTERED: 'Recorded this work item as a payment run',
+  RUN_CHECKED: 'Checked the payment run', CASE_STATUS_READ: 'Read the case status', ROLE_CHECKED: 'Checked who may take a role', VENDOR_STATUS_READ: 'Read the vendor status', SAFE_TO_PAY_CHECKED: 'Checked whether it is safe to pay', RUN_REGISTERED: 'Recorded this work item as a payment run',
   RECOVERY_STARTED: 'Started the 72-hour recovery clock', RECOVERY_STEP_DONE: 'Marked a recovery step done', RECOVERY_CLOSED: 'Closed the recovery', RUN_APPROVED: 'Approved the payment run', RUN_RELEASED: 'Released the payment run', RUN_BLOCKED: 'Blocked the payment run'
 };
 export const actionText = (action) => ACTION_TEXT[action] ?? action.replaceAll('_', ' ').toLowerCase().replace(/^./, (m) => m.toUpperCase());

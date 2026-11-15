@@ -39,6 +39,21 @@
 
 With 11b the total stays 3:00. Without it, keep the original 12 shots. Recommendation: keep the original; the recovery beat is the weakest of the moments visually and the freeze already closes the story.
 
+## Jira refuses the status button (Eddy's decision B05, option B)
+
+Recorded on a project Eddy sets up for it, not the judge demo project (its workflow has no Approved or Released status).
+
+**Setup, off camera (once):**
+1. A company-managed project with a work type **Payment run** and statuses **Draft**, **Approved**, **Released**, with transitions Draft to Approved and Approved to Released.
+2. In the new workflow editor, add the rule **Safi payment run check** to both transitions; publish.
+3. A payment run work item with `payment-run-clean.csv` attached, in **Draft**, and the Safi panel open on it (apps icon under the title, then Safi).
+
+| # | Time | Shot | On screen | Narration |
+|---|---|---|---|---|
+| 7b | 1:30 to 1:40 | The payment run, Jira's own status button set to **Approved** | Jira refuses: "Safi: approve this payment run in the Safi panel first. Only Safi can approve a run." Then the Safi panel's **Approve payment run** (by a person who didn't create the run) moves it to **Approved** | "Even Jira's own status button can't approve a payment run. Only Safi's screen can, and only for a different person." |
+
+**Fit:** 7b fits only with the same trims as 11b (shot 7 to 5 seconds, shot 12 to 7 seconds), so use 7b or 11b, not both. Recommendation: 7b over 11b; it shows a Jira-level control judges recognise. Without the validator on screen, narrate the in-code hold instead: "and if anything moves it anyway, Safi moves it back within minutes."
+
 ## What each criterion gets from the video
 
 | Criterion | Where it shows |

@@ -5,7 +5,7 @@ import { forgeDb, ensureSchema, runMigrations, listMigrations, expectedMigration
 import { lookupUser, getIssue, getRequestFields, getChannel, transitionTo, addComment, isJiraAdmin, getStatusName, getRunFile, listProjects, getProjectIssueTypes, createWorkItem, addAttachment, probeScopes, getUserGroups, canBrowseAsUser, groupExists } from './platform/jira.js';
 import { validateTransition } from './payments/service.js';
 import { CONFIG } from './config.js';
-import { hourlyIntegrityCheck } from './controls/freeze.js';
+import { hourlyIntegrityCheck, independentCounts } from './controls/freeze.js';
 import { verifyAnchor } from './ledger/anchor.js';
 import { checkRecoveryClocks } from './recovery/service.js';
 import { setControl } from './controls/store.js';
@@ -52,7 +52,10 @@ export const hourly = async () => {
   await ensureSchema();
   const r = await hourlyIntegrityCheck(forgeDb, verifyAnchor, { now: Date.now() });
   const overdue = await checkRecoveryClocks(forgeDb, Date.now());
-  console.log('Safi hourly ledger check', JSON.stringify({ ok: r.ok, frozen: r.frozen, overdueRecoveries: overdue }));
+  console.log('Safi hourly ledger check', JSON.stringify({ ok: r.ok, frozen: r.frozen, overdueRecoveries: overdue, message: r.message }));
+  // 2026-11-15: the check once reported 0 entries on a non-empty ledger. Log what it read and an independent count.
+  const counted = await independentCounts(forgeDb).catch((e) => ({ error: String(e?.message ?? e).slice(0, 80) }));
+  console.log('Safi hourly ledger counts', JSON.stringify(counted));
   return r;
 };
 

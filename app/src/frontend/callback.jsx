@@ -144,7 +144,7 @@ const Registry = () => {
         head={{ cells: [{ key: 'v', content: 'Vendor', isSortable: true }, { key: 's', content: 'Status', isSortable: true }, { key: 'a', content: 'Verified account' }, { key: 'c', content: 'Contacts on file' }, { key: 'p', content: 'Last paid' }] }}
         rows={r.vendors.map((v) => ({ key: v.vendorId, cells: [
           { key: 'v', content: <Stack space="space.0"><Inline space="space.050" alignBlock="center"><Text weight="medium">{v.name}</Text>{v.isDemo && <Lozenge appearance="new">Demo data</Lozenge>}</Inline><Text size="small" color="color.text.subtlest">{v.vendorId} · {v.country}</Text></Stack> },
-          { key: 's', content: <Lozenge appearance={(STATUS[v.status] ?? ['default'])[0]}>{(STATUS[v.status] ?? [null, v.status])[1]}</Lozenge> },
+          { key: 's', content: <Stack space="space.050"><Lozenge appearance={(STATUS[v.status] ?? ['default'])[0]}>{(STATUS[v.status] ?? [null, v.status])[1]}</Lozenge>{v.beforeHold === 'DORMANT' && <Text size="small" color="color.text.subtle">Dormant before this change</Text>}</Stack> },
           { key: 'a', content: v.account ? <Text>{v.account.scheme} {v.account.masked}, {v.account.verifiedDays} days</Text> : <Text color="color.text.subtlest">None</Text> },
           { key: 'c', content: <Stack space="space.050">{v.contacts.map((c, i) => <Text key={i} size="small">{c.kind === 'PHONE' ? 'Phone' : 'Email'} {c.ageDays} days{c.selectable ? '' : ', cooling off'}</Text>)}</Stack> },
           { key: 'p', content: <Text size="small">{v.lastPaid ?? 'Never'}</Text> }

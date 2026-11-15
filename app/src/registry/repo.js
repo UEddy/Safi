@@ -43,7 +43,7 @@ export async function getPayee(db, ownerType, ownerId) {
 }
 
 export const listVendors = (db) =>
-  db.query('SELECT vendor_id, legal_name, country, status, last_paid_at, created_at, is_demo FROM vendors ORDER BY vendor_id');
+  db.query('SELECT vendor_id, legal_name, country, status, status_before_hold, last_paid_at, created_at, is_demo FROM vendors ORDER BY vendor_id');
 
 const payeeTable = (ownerType) => {
   if (ownerType === OWNER.VENDOR) return { table: 'vendors', key: 'vendor_id' };

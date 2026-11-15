@@ -150,13 +150,13 @@ modules:
         - is-safe-to-pay
         - get-case-status
 
+  # Eddy, 2026-11-15 (B09): Studio listed "Check role eligibility" twice. Test: the skill no longer declares the
+  # action as a tool dependency (the agent still has the action, and SKILL.md still tells it to call it). If the
+  # duplicate goes, it came from the skill's dependency; if not, restore this.
   rovo:skill:
     - key: sod-actor-check
       source:
         dir: skills/sod-actor-check
-      dependencies:
-        tools:
-          - check-role-eligibility
 
   scheduledTrigger:
     - key: safi-hourly

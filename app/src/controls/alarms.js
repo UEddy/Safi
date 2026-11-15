@@ -16,6 +16,7 @@ export const ALARM_TEXT = Object.freeze({
   INCODE_HOLD_REVERT_FAILED: 'Safi could not move a payment run back. Do not send it to the bank.',
   PAYMENT_SENT_TO_WRONG_ACCOUNT: 'A payment was reported as sent to a wrong account. The 72-hour recovery clock is running.',
   RECOVERY_CLOCK_OVERDUE: 'A recovery deadline passed with steps still open.',
+  LEDGER_CHECK_BLIND: 'The hourly ledger check could not see the ledger, so tampering would go unnoticed. Run Verify whole ledger now and tell your Safi developer.',
   RUN_MOVED_BACK: 'A released payment run was moved back in Jira. Check it is not sent again with a different file.'
 });
 

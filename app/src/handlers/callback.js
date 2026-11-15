@@ -122,6 +122,8 @@ export function callbackHandlers(db, deps) {
         const contacts = callbackOptions(await listContacts(db, OWNER.VENDOR, v.vendor_id), t);
         vendors.push({
           vendorId: v.vendor_id, name: v.legal_name, country: v.country, status: v.status, isDemo: Number(v.is_demo) === 1,
+          // Eddy, 2026-11-15 (fix 7): a held payee still shows what it was before the hold.
+          beforeHold: v.status === 'HOLD' && v.status_before_hold && v.status_before_hold !== 'HOLD' ? v.status_before_hold : null,
           account: accounts[0] ? { masked: accounts[0].account_masked, scheme: accounts[0].scheme, verifiedDays: Math.floor((t - Number(accounts[0].verified_at)) / DAY_MS) } : null,
           contacts: contacts.map((c) => ({ kind: c.kind, ageDays: c.ageDays, selectable: c.selectable, reason: c.reason })),
           lastPaid: v.last_paid_at ? formatWhen(v.last_paid_at).split(',')[0] : null

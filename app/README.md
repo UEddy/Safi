@@ -103,7 +103,7 @@ If you only have three users: steps 1 to 3 still show the separation of duties; 
 
 ### Check 7: registry tab
 1. Open **Apps > Safi**, tab **Registry**.
-2. Expect "4 payees, N on hold", and a table: Acme Supplies Ltd `V-1001 · GB`, status lozenge, "IBAN ****5432, N days", "Phone 400 days", "Phone 10 days, cooling off", and Dormant Paper Co shown as **Dormant**.
+2. Expect "4 payees, N on hold", and a table: Acme Supplies Ltd `V-1001 · GB`, status lozenge, "IBAN ****5432, N days", "Phone 400 days", "Phone 10 days, cooling off", and Dormant Paper Co shown as **Dormant**, or, while a case holds it, **On hold** with the note "Dormant before this change" (Eddy, 2026-11-15).
 3. No phone number appears anywhere on this tab.
 
 ### Setup for checks 8 to 11 (one time, Eddy, company-managed project)
@@ -113,7 +113,7 @@ If you only have three users: steps 1 to 3 still show the separation of duties; 
 
 ### Check 8: payment run, clean file (gate rows 10 and 11)
 1. As user A, create a **Payment run** work item and attach `payment-run-clean.csv`.
-2. Open the **Safi** panel. Expect a **Draft** lozenge, heading "Payment run check", a green banner "All 2 lines match a verified account. Ready to approve.", control totals "NGN 480,000.00 + USD 2,310.50", and a table with two lines marked **Matches** (`NUBAN ****6789`, `US_ABA ****6789`).
+2. Open the **Safi** panel. Expect a **Draft** lozenge, heading "Payment run check", a green banner "All 2 lines match a verified account. Ready to approve.", control totals "NGN 480,000.00 + USD 2,310.50", and a table with two lines marked **Matches** (`NUBAN ****4321`, `US_ABA ****6789`).
 3. As user A (the creator): no Approve button; the text says "You created this payment run, so someone else must approve it."
 4. As user B: press **Approve payment run**, tick the box, press **Approve**. Expect the status to move to **Approved** and the lozenge to show **Approved**, with "Approved the payment run" in the activity.
 5. Press **Release payment run**, tick the box, press **Release**. Expect **Released** and the banner "Released. Upload exactly this file to the bank and match the control totals."

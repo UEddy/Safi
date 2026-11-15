@@ -4,7 +4,11 @@
 import { HOUR_MS } from '../config.js';
 
 export const DECLARED_SCOPES = Object.freeze(['read:jira-work', 'write:jira-work', 'read:jira-user', 'read:servicedesk-request', 'read:chat:rovo']);
-const ago = (now, at) => (at ? `${Math.max(0, Math.round((now - at) / HOUR_MS))} hours ago` : 'never');
+export const ago = (now, at) => {
+  if (!at) return 'never';
+  const h = Math.max(0, Math.round((now - at) / HOUR_MS));
+  return h === 0 ? 'less than an hour ago' : h === 1 ? '1 hour ago' : `${h} hours ago`;
+};
 
 export function buildHealth(f) {
   const now = f.now;
@@ -25,6 +29,7 @@ export function buildHealth(f) {
   // Ledger check (hourly).
   const lc = f.ledgerCheck;
   if (!lc) add('ledger_check', 'Hourly ledger check', 'WARN', 'Has not run yet. It runs every hour.', 'Tampering would not be noticed until the first check runs.');
+  else if (!lc.ok && lc.blind) add('ledger_check', 'Hourly ledger check', 'FAIL', `Blind ${ago(now, lc.at)}: ${lc.message}`, 'Tampering would go unnoticed until the check can read the ledger again. Use Verify whole ledger on the Self-test tab meanwhile.');
   else if (!lc.ok) add('ledger_check', 'Hourly ledger check', 'FAIL', `Failed ${ago(now, lc.at)}: ${lc.message}`, 'Releases were frozen automatically. Follow the runbook in JUDGES.md.');
   else if (now - lc.at > 2 * HOUR_MS) add('ledger_check', 'Hourly ledger check', 'WARN', `Last passed ${ago(now, lc.at)}; it should run every hour.`, 'Tampering may go unnoticed until the next check.');
   else add('ledger_check', 'Hourly ledger check', 'OK', `Passed ${ago(now, lc.at)}: ${lc.message}`);

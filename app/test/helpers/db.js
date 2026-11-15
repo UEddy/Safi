@@ -3,7 +3,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { MIGRATIONS } from '../../src/db/schema.js';
 
-process.env.SAFI_HASH_SALT ??= 'test-salt-0123456789abcdef0123456789abcdef';
+process.env.SAFI_HASH_SALT ??= 'test-salt-0123454321abcdef0123454321abcdef';
 
 // TiDB (strict mode) refuses a string longer than its VARCHAR or CHAR column; SQLite ignores lengths. A CHECK on
 // every sized column makes the test database refuse the same writes (review R7, R8).

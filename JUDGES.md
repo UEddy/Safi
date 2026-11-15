@@ -30,6 +30,10 @@ You act as yourself. Sample "demo people" did the steps before yours, so every S
 
 Optional, 15 seconds: open item 3 (Harbor Office Supplies, released) and press **Verify ledger**.
 
+### Jira's own status button (covered by the in-code hold)
+
+In the judge demo project, payment runs have no **Approved** or **Released** status, so Jira's status button has nothing to move them to. Wherever a workflow does have those statuses, Safi's **in-code hold** moves any payment run that reaches Approved or Released without Safi's record, or with a file Safi didn't approve, back to where Safi's record says it is, within about 3 minutes, and comments who moved it. With the validator below, Jira refuses the move outright. The video shows that refusal on a project set up for it (VIDEO.md, "Jira refuses the status button").
+
 ### Optional: see Jira itself refuse a transition (the workflow validator, 3 steps)
 
 1. In the demo project, open **Project settings > Workflows** and edit the workflow in the **new workflow editor**. Add the statuses **Approved** and **Released** with a transition into each, if the workflow doesn't have them.

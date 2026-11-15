@@ -67,12 +67,33 @@ export async function approveFreezeLift(db, actor, { reason, now = Date.now(), i
 }
 
 /** The hourly ledger check (backlog #7): a failure raises an alarm and freezes releases automatically. */
+/** Row counts read independently of verifyAnchor. A read that returns no rows at all throws (fail closed). */
+export async function independentCounts(db) {
+  const [l] = await db.query('SELECT COUNT(*) AS n FROM ledger');
+  const [m] = await db.query('SELECT counter FROM anchor_meta WHERE id = 1');
+  if (!l || l.n === undefined) throw new Error('COUNT returned no row');
+  return { ledgerRows: Number(l.n), anchorCounter: Number(m?.counter ?? 0) };
+}
+
 export async function hourlyIntegrityCheck(db, verifyAnchor, { now = Date.now() } = {}) {
   let result;
   try {
     result = await verifyAnchor(db);
   } catch (e) {
     result = { ok: false, problems: [{ code: 'CHECK_ERROR' }], message: `The ledger check could not run: ${e?.message ?? 'error'}` };
+  }
+  // Browser session 2026-11-15: the scheduled check reported "0 entries across 0 ledgers" on a ledger the admin
+  // page verified at 82. A check that sees nothing proves nothing, so it is compared with an independent count.
+  // A mismatch is a blind check, not tampering (deletions show as ANCHOR_TAIL_DELETED and freeze): it fails the
+  // check and raises an alarm, without the automatic freeze.
+  if (result.ok) {
+    const counted = await independentCounts(db).catch((e) => ({ error: String(e?.message ?? e).slice(0, 80) }));
+    if (counted.error || counted.ledgerRows > 0 && Number(result.counter ?? 0) === 0 || counted.anchorCounter > Number(result.counter ?? 0)) {
+      const message = counted.error ? `The ledger check could not confirm what it read: ${counted.error}` : `The ledger check read ${Number(result.counter ?? 0)} entries, but the ledger holds ${counted.ledgerRows} rows (anchor counter ${counted.anchorCounter}). Nothing was verified.`;
+      await setControl(db, 'ledger_check', JSON.stringify({ ok: false, blind: true, at: now, message }), now);
+      await raiseAlarm(db, 'LEDGER_CHECK_BLIND', message, { now });
+      return { ok: false, blind: true, message, frozen: await isFrozen(db) };
+    }
   }
   // The health check shows the last result (admin page, Health tab).
   await setControl(db, 'ledger_check', JSON.stringify({ ok: Boolean(result.ok), at: now, message: result.message }), now);

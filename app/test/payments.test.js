@@ -153,7 +153,7 @@ describe('approve and release (gate rows 10 and 11)', () => {
   test('demo data: a run paying the demo vendors is clean (no first-payment block); the dormant demo vendor is blocked (B8)', async () => {
     const db = makeDb();
     await loadDemoData(db, PEOPLE.ngozi, { now: NOW, isAdmin: true });
-    const clean = file('P1,V-1002,Lagos Freight Services,NUBAN,0123456789,058,480000.00,NGN,2026-11-20', 'P2,V-1003,Northwind Packaging,US_ABA,000123456789,021000021,2310.50,USD,2026-11-20');
+    const clean = file('P1,V-1002,Lagos Freight Services,NUBAN,0123454321,058,480000.00,NGN,2026-11-20', 'P2,V-1003,Northwind Packaging,US_ABA,000123456789,021000021,2310.50,USD,2026-11-20');
     assert.equal((await previewRun(db, 'PAY-D', clean, { now: NOW, creatorAccountId: creator })).ok, true);
     const dormant = file('P3,V-1004,Dormant Paper Co,UK_SORT,31926819,601613,90.00,GBP,2026-11-20');
     assert.deepEqual((await previewRun(db, 'PAY-E', dormant, { now: NOW, creatorAccountId: creator })).lines[0].blocks.map((b) => b.code), ['B8_PAYEE_NOT_ACTIVE']);

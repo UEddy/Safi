@@ -72,7 +72,9 @@ export function agentHandlers(db, deps) {
     /** check-role-eligibility: may a person, or the agent for you, take a role on this case? (actor engine, R1 to R3) */
     async checkRoleEligibility(payload, context) {
       const { actor, key, c } = await loadCase(payload, context);
-      if (!c) return { issueKey: key, answer: `${key} has no Safi case, so no roles apply.` };
+      // Every call is ledgered as the agent for the person asking (Eddy, 2026-11-15), like the MCP tools.
+      const ledgerRead = (evidence, reason) => appendLedger(db, c ? c.case_id : `issue:${key}`, { actor, action: 'ROLE_CHECKED', reason, evidenceRef: { tool: 'check-role-eligibility', issueKey: key, ...evidence } }, { now: now() });
+      if (!c) { await ledgerRead({ role: String(payload?.role ?? '').slice(0, 16) }, `Role check for ${key}: no Safi case`); return { issueKey: key, answer: `${key} has no Safi case, so no roles apply.` }; }
       const role = ROLE_BY_NAME[String(payload?.role ?? '').toLowerCase().replace(/\s+/g, '')];
       if (!role) throw fail('BAD_ROLE', 'Role must be requester, verifier, approver1 or approver2.');
       const roles = await R.rolesOf(db, c);
@@ -88,6 +90,7 @@ export function agentHandlers(db, deps) {
         out.you = { eligible: you.ok, reason: you.explanation };
       }
       out.rule = 'An agent always counts as the person it acts for, and can never hold a deciding role. Requester, verifier and two approvers must be four different people.';
+      await ledgerRead({ role: role.toLowerCase(), checked: payload?.personAccountId ? 'other person' : 'the person asking', personAccountId: payload?.personAccountId ?? null, eligible: out.person ? out.person.eligible : out.you.eligible }, `Role check for ${key}: ${role.toLowerCase()}`);
       return out;
     },
 
@@ -97,6 +100,8 @@ export function agentHandlers(db, deps) {
       if (actor.kind !== KINDS.AGENT_FOR) throw fail('NO_PERSON', 'Safi Analyst only answers for a named person signed in to Jira.');
       const id = String(payload?.vendorId ?? '').trim();
       const v = id ? await R.vendor(db, id) : null;
+      // Every call is ledgered on the vendor's ledger as the agent for the person asking (Eddy, 2026-11-15).
+      await appendLedger(db, isValidPayeeId(id) ? `vendor:${id}` : 'vendor:unknown', { actor, action: 'VENDOR_STATUS_READ', reason: `Vendor status read for ${id.slice(0, 55) || '(none given)'}`, evidenceRef: { tool: 'get-vendor-status', vendorId: id.slice(0, 64), found: Boolean(v) } }, { now: now() });
       if (!v) return { vendorId: id, found: false, answer: `No vendor ${id || '(none given)'} in Safi.` };
       const t = now();
       const accts = await R.verifiedAccountsOf(db, 'VENDOR', id);

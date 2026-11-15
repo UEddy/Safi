@@ -38,7 +38,7 @@ describe('source selection', () => {
   test('field value shapes: text, select, multi-select, ADF; summary and description ignored', () => {
     assert.equal(fieldValueText({ value: 'NUBAN' }), 'NUBAN');
     assert.equal(fieldValueText([{ value: 'A' }, { value: 'B' }]), 'A, B');
-    assert.equal(fieldValueText(adf('0123456789')), '0123456789');
+    assert.equal(fieldValueText(adf('0123454321')), '0123454321');
     assert.equal(fieldValueText('  '), null);
     assert.deepEqual(parseFormFields([{ fieldId: 'description', label: 'Vendor ID', value: 'V-9' }]), {});
     assert.deepEqual(parseFormFields([{ fieldId: 'x', label: 'Vendor ID:', value: 'V-2' }]), { vendor_id: 'V-2' });
