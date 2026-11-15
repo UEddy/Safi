@@ -20,9 +20,9 @@ Stage Two judges score "the following equally weighted criteria" (Codegeist 2026
 
 | Criterion | Target | Now | Last update | Evidence for "now" |
 |---|---|---|---|---|
-| Technological Implementation | 9.5 | 6.9 (unchanged, capped) | 2026-11-14, independent review | An independent fresh-context review found no CRITICAL and two HIGH findings (a release race, client-supplied case ids); both fixed in 4.3.0 with tests and planted bugs P55 to P60 caught; 22 MEDIUM and LOW findings listed in REVIEW.md. Recovery clock now open to the approver and AP groups, fail closed. 264 tests. Still not seen in a browser, so held below 7 |
-| Design | 9.5 | 6.0 (was 5.8) | 2026-11-14 | Health tab: fail-closed sentence under every check that isn't OK, "Check by hand" where Forge can't see; Recovery tab with drafted texts. Both built from existing components; no screenshot review yet |
-| Potential Impact | 9.5 | 7.9 (was 7.8) | 2026-11-14 | Recovery clock covers the "money already left" case with IC3's own guidance quoted; DEVPOST.md states limitations plainly |
+| Technological Implementation | 9.5 | 6.9 (unchanged, capped) | 2026-11-15, review fixes | Review findings R3 to R8, R10 and R12 fixed: group roles with dual-control settings, release race, client case ids, in-code hold on file hash, CSV parser differential, atomic openCase, ledger id bounds and import apply order, break-glass creator, false tamper alarm, refusal ledger. The test database now enforces TiDB column lengths. 310 tests; planted bugs P61 to P107 all caught (three masked checks shown with double plants). Deployed 4.6.0. Still not seen in a browser, so held below 7 |
+| Design | 9.5 | 6.1 (was 6.0) | 2026-11-15 | Settings tab: groups in force, proposals with state lozenges, approve and cancel with reasons, demo-groups note; every refusal names the person, the role and what to do. No screenshot review yet |
+| Potential Impact | 9.5 | 8.0 (was 7.9) | 2026-11-15 | Closes two real-world gaps a buyer would ask about: anyone could approve (now approver and AP groups), and a payment file a bank could read differently from Safi (now refused) |
 | Innovation | 9.5 | 8.1 (was 7.9) | 2026-11-14 | is-safe-to-pay over MCP for other AI agents, ledgered; health that admits what it can't see. Not yet shown from an external client |
 | Presentation | 9.5 | 4.5 (was 4.0) | 2026-11-14 | DEVPOST.md: every field drafted, claims limited to built and tested work. Still no recording, screenshots, install link or live Devpost page |
 | **Total** | **95%** | **67%** (was 65%) | | average of the five |
@@ -131,3 +131,4 @@ One point on one criterion is worth 2 percentage points of the total (each crite
 | 2026-11-14 | Judge mode (seeding, setup, banner), VIDEO.md | Design 5.4 to 5.8, Impact 7.7 to 7.8, Presentation 2.8 to 4.0; Tech and Innovation unchanged. Total 65% |
 | 2026-11-14 | MCP tools, recovery clock, health check, DEVPOST.md | Design 5.8 to 6.0, Impact 7.8 to 7.9, Innovation 7.9 to 8.1, Presentation 4.0 to 4.5; Tech held at 6.9 until browser checks. Total 67% |
 | 2026-11-14 | Recovery-clock roles, independent review, R1 and R2 fixed | No score change: Tech held at 6.9 until browser checks; the fixes remove two reachable flaws a judge or reviewer could find. Total 67% |
+| 2026-11-15 | Review fixes R3 to R8, R10, R12; group settings | Design 6.0 to 6.1, Impact 7.9 to 8.0; Tech held at 6.9 until browser checks. Total 67% (33.6 of 50) |

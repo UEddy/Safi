@@ -50,6 +50,7 @@ Site: `https://one-atlas-huex.atlassian.net`. Use a desktop browser: Forge panel
 1. Jira settings (cog, top right) > **Apps** > left sidebar **Safi self-test**.
 2. Press **Run self-test**. Expect "11 of 11 passed", each row with its evidence.
 3. Press **Verify whole ledger**. Expect "Ledger intact".
+4. **Review R9 (UNVERIFIED): migrations on Forge SQL.** Tab **Health**: **Database schema** must read "N of N migrations applied" (N is the count in `src/db/schema.js`: 46 as of 4.5.0). The seed migrations (`seed_registry_meta`, `seed_anchor_meta`, `mark_existing_demo_vendors`) are INSERT and UPDATE statements sent through the Forge SQL DDL endpoint; it is unproven that this endpoint runs them. If the count is short, or the self-test fails on registry or anchor rows, note which migration is pending or failed (the developer console logs show the migration runner's list) and stop: every resolver refuses until the schema is complete (fail closed). Also check the newest table, `create_settings_changes` (version 4.5.0), applied.
 
 ### Check 1: case panel, empty state and demo data (B10)
 1. Open any work item that isn't a Safi request.

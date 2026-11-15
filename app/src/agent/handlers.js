@@ -13,6 +13,7 @@ import { CONFIG, DAY_MS } from '../config.js';
 import * as R from './reads.js';
 import { isFrozen } from '../controls/freeze.js';
 import { isValidPayeeId } from '../registry/ids.js';
+import { logRefusal } from '../platform/respond.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 
@@ -133,10 +134,12 @@ export function agentHandlers(db, deps) {
 }
 
 // Forge function errors become a plain sentence for the agent to relay (no stack traces).
-export const asAction = (fn) => async (payload, context) => {
+// Agent and MCP refusals are ledgered too (review R12), with the person the agent acts for.
+export const asAction = (fn, { db, name } = {}) => async (payload, context) => {
   try {
     return await fn(payload, context);
   } catch (e) {
+    if (e?.code && db) await logRefusal(db, { surface: 'rovo-action', fn: name ?? 'action', code: e.code, accountId: context?.principal?.accountId ?? null, message: e.message });
     return { error: e?.code ?? 'ERROR', message: e?.code ? e.message : 'Safi could not answer that right now. Nothing was changed.' };
   }
 };

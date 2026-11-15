@@ -17,7 +17,8 @@ A separate reviewer with fresh context read app/src and app/manifest.yml against
 | R3 | MEDIUM | **Fixed** (version 4.5.0): group settings with dual control, per-user lookups, demo seeding. Plants P85 to P103 |
 | R9 | MEDIUM (UNVERIFIED) | **Browser session:** self-test item, see app/README.md check 0 note |
 | R11 | MEDIUM | **Eddy to decide:** scope table in the report; no scope changed |
-| R12 to R24 | LOW | **Open, for later** |
+| R12 | LOW-MEDIUM | **Fixed for UI resolvers and agent actions** (version 4.6.0): every coded refusal is written to a daily `refusals:<date>` ledger (who, surface, function, code; never the payload). Plants P104 to P107. Not covered: refusals inside the workflow validator and triggers that the services don't already ledger |
+| R13 to R24 | LOW | **Open, for later** |
 
 Found while fixing, not by the reviewer: `src/index.js` used `canBrowseAsUser` without importing it (introduced in the R2 fix, before deploy). Fixed, with a static test that every platform function index.js and agent.js use is imported; planted bug P60 caught.
 

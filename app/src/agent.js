@@ -22,7 +22,7 @@ const h = agentHandlers(db, { lookupUser, canBrowse: canBrowseAsUser });
 // Evidence for the health check that Rovo reaches Safi: the last time any agent action ran.
 const seen = (fn) => async (payload, context) => { await setControl(db, 'agent_last_seen', JSON.stringify({ at: Date.now() }), Date.now()).catch(() => null); return fn(payload, context); };
 
-export const getCaseStatus = seen(asAction(h.getCaseStatus));
-export const checkRoleEligibility = seen(asAction(h.checkRoleEligibility));
-export const getVendorStatus = seen(asAction(h.getVendorStatus));
-export const isSafeToPay = seen(asAction(h.isSafeToPay));
+export const getCaseStatus = seen(asAction(h.getCaseStatus, { db, name: 'getCaseStatus' }));
+export const checkRoleEligibility = seen(asAction(h.checkRoleEligibility, { db, name: 'checkRoleEligibility' }));
+export const getVendorStatus = seen(asAction(h.getVendorStatus, { db, name: 'getVendorStatus' }));
+export const isSafeToPay = seen(asAction(h.isSafeToPay, { db, name: 'isSafeToPay' }));

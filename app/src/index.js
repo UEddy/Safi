@@ -1,5 +1,6 @@
 // Forge entry points. Thin: each one wires Forge SQL and Jira into the handlers.
 import Resolver from '@forge/resolver';
+import { resolverResponse } from './platform/respond.js';
 import { forgeDb, ensureSchema, runMigrations, listMigrations, expectedMigrations } from './platform/db.js';
 import { lookupUser, getIssue, getRequestFields, getChannel, transitionTo, addComment, isJiraAdmin, getStatusName, getRunFile, listProjects, getProjectIssueTypes, createWorkItem, addAttachment, probeScopes, getUserGroups, canBrowseAsUser, groupExists } from './platform/jira.js';
 import { validateTransition } from './payments/service.js';
@@ -17,20 +18,12 @@ import { handleIssueUpdated } from './handlers/issueUpdated.js';
 const deps = { lookupUser, getIssue, getRequestFields, getChannel, transitionTo, addComment };
 
 // Expected refusals (SoD, UI-only, cooling-off) go back to the UI as data, not as crashes.
-const safe = (fn) => async (req) => {
-  try {
-    await ensureSchema();
-    return { ok: true, data: await fn(req) };
-  } catch (e) {
-    if (e?.code) return { ok: false, error: { code: e.code, message: e.message } };
-    console.error('Safi resolver error', e?.message);
-    return { ok: false, error: { code: 'INTERNAL', message: 'Something went wrong. Nothing was changed or released.' } };
-  }
-};
+// Every refusal is ledgered on the daily refusals ledger first (review R12).
+const safe = (name, fn) => resolverResponse(forgeDb, name, fn, { ensureSchema, onError: (e) => console.error('Safi resolver error', e?.message) });
 
 const resolverFor = (handlers) => {
   const r = new Resolver();
-  for (const [name, fn] of Object.entries(handlers)) r.define(name, safe(fn));
+  for (const [name, fn] of Object.entries(handlers)) r.define(name, safe(name, fn));
   return r.getDefinitions();
 };
 
