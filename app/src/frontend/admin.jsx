@@ -30,6 +30,7 @@ const JudgeDemo = ({ c, act }) => {
         {c.judgeDemo ? (
           <Stack space="space.100">
             <Text color="color.text.subtle">Seven sample items in {c.judgeDemo.projectKey}. Do each step yourself, in this order. Sample people did the steps before yours.</Text>
+            <SectionMessage appearance="information"><Text>{c.panelHint}</Text><Text size="small">Jira admins: in the Safi panel's ••• menu, Show for all work items keeps it open on every work item.</Text></SectionMessage>
             {c.judgeDemo.items.map((i) => (
               <Stack key={i.key} space="space.0">
                 <Inline space="space.100" alignBlock="center"><Text weight="semibold">{i.n}.</Text><Link href={`/browse/${i.key}`}>{`${i.key} ${i.title}`}</Link></Inline>
@@ -227,7 +228,7 @@ const SelfTest = () => {
       <Text color="color.text.subtle">Runs the migrations and the query shapes Safi relies on against this site's Forge SQL. Writes only self-test rows.</Text>
       {error && <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>}
       <Inline space="space.100"><Button appearance="primary" onClick={run} isDisabled={busy}>{busy ? 'Running...' : 'Run self-test'}</Button><Button onClick={() => call('verifyLedger').then(setLedger).catch((e) => setError(e.message))}>Verify whole ledger</Button></Inline>
-      {ledger && <Lozenge appearance={ledger.ok ? 'success' : 'removed'}>{ledger.message}</Lozenge>}
+      {ledger && <Inline space="space.100" alignBlock="center" shouldWrap><Lozenge appearance={ledger.ok ? 'success' : 'removed'} isBold>{ledger.ok ? 'Intact' : 'Problems found'}</Lozenge><Text>{ledger.message}</Text></Inline>}
       {result && (
         <Stack space="space.050">
           <Lozenge appearance={result.ok ? 'success' : 'removed'} isBold>{`${result.passed} of ${result.total} passed`}</Lozenge>

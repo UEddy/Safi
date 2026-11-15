@@ -36,7 +36,7 @@ const Row = ({ name, children }) => (
 const Person = ({ p }) => {
   if (!p.accountId) return <Text color="color.text.subtlest">Not yet</Text>;
   if (p.isCustomer) return <Text>{p.displayName ?? 'Customer'} (customer)</Text>;
-  if (p.isDemoPerson) return <Inline space="space.050" alignBlock="center"><Text>{p.displayName}</Text><Lozenge appearance="new">Demo data</Lozenge></Inline>;
+  if (p.isDemoPerson) return <Inline space="space.050" alignBlock="center"><Text>{p.displayName}</Text><Lozenge appearance="new">Demo person</Lozenge></Inline>;
   return <User accountId={p.accountId} />;
 };
 
@@ -54,7 +54,6 @@ const Contacts = ({ contacts }) => (
 
 const Timeline = ({ rows }) => (
   <DynamicTable
-    caption="Activity"
     head={{ cells: [{ key: 'when', content: 'When' }, { key: 'who', content: 'Who' }, { key: 'what', content: 'What happened' }] }}
     rows={rows.map((r) => ({
       key: String(r.seq),
@@ -150,6 +149,11 @@ const BLOCK_TEXT = {
   B4_PAYEE_ON_HOLD: 'Payee on hold', B5_UNKNOWN_VENDOR: 'Unknown vendor', B6_SPLIT_VENDOR_ACCOUNT: 'Account used by another vendor', B7_FIRST_PAYMENT_UNCONFIRMED: 'First payment needs a confirmation',
   B8_PAYEE_NOT_ACTIVE: 'Payee not active', DUPLICATE_PAYMENT_ID: 'Duplicate payment id', APPROVER_IS_CREATOR: 'Creator cannot approve', APPROVER_NOT_HUMAN: 'Needs a named person'
 };
+// Short lozenge labels (browser session 2026-11-15: long labels were cut off); the full reason sits beside them.
+const BLOCK_SHORT = {
+  B1_FILE_CHANGED: 'File changed', B2_SNAPSHOT_MISMATCH: 'Differs', B3_REGISTRY_MISMATCH: 'Not verified', B4_PAYEE_ON_HOLD: 'On hold', B5_UNKNOWN_VENDOR: 'Unknown',
+  B6_SPLIT_VENDOR_ACCOUNT: 'Shared account', B7_FIRST_PAYMENT_UNCONFIRMED: 'Confirm first', B8_PAYEE_NOT_ACTIVE: 'Not active', DUPLICATE_PAYMENT_ID: 'Duplicate', APPROVER_IS_CREATOR: 'Creator', APPROVER_NOT_HUMAN: 'Needs a person'
+};
 const RUN_STAGE = { DRAFT: ['default', 'Draft'], APPROVED: ['inprogress', 'Approved'], RELEASED: ['success', 'Released'] };
 const money = (amount, currency) => `${currency} ${Number(amount).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -227,7 +231,7 @@ const RunPanel = ({ run, reload, setError }) => {
           { key: 'payee', content: <Stack space="space.0"><Text>{l.payee_name}</Text><Text size="small" color="color.text.subtlest">{l.vendor_id}</Text></Stack> },
           { key: 'acct', content: <Text>{l.scheme} {l.account_masked}</Text> },
           { key: 'amt', content: <Text>{money(l.amount, l.currency)}</Text> },
-          { key: 'res', content: l.ok ? <Lozenge appearance="success">Matches</Lozenge> : <Stack space="space.050">{l.blocks.map((b) => <Lozenge key={b.code} appearance={b.code.startsWith('B7') ? 'inprogress' : 'removed'}>{BLOCK_TEXT[b.code] ?? b.code}</Lozenge>)}</Stack> }
+          { key: 'res', content: l.ok ? <Lozenge appearance="success">Matches</Lozenge> : <Stack space="space.050">{l.blocks.map((b) => <Inline key={b.code} space="space.050" alignBlock="center" shouldWrap><Lozenge appearance={b.code.startsWith('B7') ? 'inprogress' : 'removed'}>{BLOCK_SHORT[b.code] ?? 'Blocked'}</Lozenge><Text size="small">{BLOCK_TEXT[b.code] ?? b.code}</Text></Inline>)}</Stack> }
         ] }))}
         rowsPerPage={10}
       />
@@ -328,7 +332,7 @@ const App = () => {
         <Inline space="space.100" alignBlock="center" spread="space-between">
           <Heading size="xsmall">Activity</Heading>
           <Inline space="space.100" alignBlock="center">
-            {chain && <Lozenge appearance={chain.ok ? 'success' : 'removed'}>{chain.ok ? chain.message : `Broken at entry ${chain.brokenSeq}`}</Lozenge>}
+            {chain && <Inline space="space.050" alignBlock="center" shouldWrap><Lozenge appearance={chain.ok ? 'success' : 'removed'}>{chain.ok ? 'Intact' : 'Broken'}</Lozenge><Text size="small">{chain.ok ? chain.message : `Broken at entry ${chain.brokenSeq}`}</Text></Inline>}
             <Button appearance="subtle" onClick={verify}>Verify ledger</Button>
           </Inline>
         </Inline>

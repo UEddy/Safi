@@ -20,12 +20,12 @@ Stage Two judges score "the following equally weighted criteria" (Codegeist 2026
 
 | Criterion | Target | Now | Last update | Evidence for "now" |
 |---|---|---|---|---|
-| Technological Implementation | 9.5 | 6.9 (unchanged, capped) | 2026-11-15, review fixes | Review findings R3 to R8, R10 and R12 fixed: group roles with dual-control settings, release race, client case ids, in-code hold on file hash, CSV parser differential, atomic openCase, ledger id bounds and import apply order, break-glass creator, false tamper alarm, refusal ledger. The test database now enforces TiDB column lengths. 310 tests; planted bugs P61 to P107 all caught (three masked checks shown with double plants). Deployed 4.6.0. Still not seen in a browser, so held below 7 |
-| Design | 9.5 | 6.1 (was 6.0) | 2026-11-15 | Settings tab: groups in force, proposals with state lozenges, approve and cancel with reasons, demo-groups note; every refusal names the person, the role and what to do. No screenshot review yet |
-| Potential Impact | 9.5 | 8.0 (was 7.9) | 2026-11-15 | Closes two real-world gaps a buyer would ask about: anyone could approve (now approver and AP groups), and a payment file a bank could read differently from Safi (now refused) |
+| Technological Implementation | 9.5 | 7.2 (was 6.9) | 2026-11-15, first browser session | Seen live on one-atlas-huex (4.6.0): judge path steps 1 to 6 work, admin page, settings with seeded groups, health, Safi page. Self-test was 9 of 11: a real TiDB issue (duplicate-key errors weren't recognised, so the ledger retry never ran) and a migration count off by one, both fixed in 4.7.0 with tests and plants P108 to P112, not yet rerun live. B09 lists more Studio tools than documented. 322 tests |
+| Design | 9.5 | 6.3 (was 6.1) | 2026-11-15 | Screens seen in a real browser. Fixed: cut-off lozenges (short label, full text beside), two Activity headings, mixed demo tags, contradictory Health copy, duplicate demo masks. Still: the panel must be opened by hand (no Forge option), no screenshot review against DESIGN.md yet |
+| Potential Impact | 9.5 | 8.1 (was 8.0) | 2026-11-15 | The judge path's attack moments (planted number, agent for the requester, change and revert, ask before paying) were shown stopping on a live site |
 | Innovation | 9.5 | 8.1 (was 7.9) | 2026-11-14 | is-safe-to-pay over MCP for other AI agents, ledgered; health that admits what it can't see. Not yet shown from an external client |
-| Presentation | 9.5 | 4.5 (was 4.0) | 2026-11-14 | DEVPOST.md: every field drafted, claims limited to built and tested work. Still no recording, screenshots, install link or live Devpost page |
-| **Total** | **95%** | **67%** (was 65%) | | average of the five |
+| Presentation | 9.5 | 4.7 (was 4.5) | 2026-11-15 | JUDGES.md now covers the real first-run obstacles (panel opening, the work-type screen, the slow Rovo pane); judge checklist and item descriptions say how to open the panel. Still no video, screenshots, install link or live Devpost page |
+| **Total** | **95%** | **69%** (was 67%) | | average of the five (34.4 of 50) |
 
 **Top gaps now, by points per hour** (one criterion point = 2 percentage points of the total):
 
@@ -132,3 +132,4 @@ One point on one criterion is worth 2 percentage points of the total (each crite
 | 2026-11-14 | MCP tools, recovery clock, health check, DEVPOST.md | Design 5.8 to 6.0, Impact 7.8 to 7.9, Innovation 7.9 to 8.1, Presentation 4.0 to 4.5; Tech held at 6.9 until browser checks. Total 67% |
 | 2026-11-14 | Recovery-clock roles, independent review, R1 and R2 fixed | No score change: Tech held at 6.9 until browser checks; the fixes remove two reachable flaws a judge or reviewer could find. Total 67% |
 | 2026-11-15 | Review fixes R3 to R8, R10, R12; group settings | Design 6.0 to 6.1, Impact 7.9 to 8.0; Tech held at 6.9 until browser checks. Total 67% (33.6 of 50) |
+| 2026-11-15 | First browser session and its fixes (4.7.0) | Tech 6.9 to 7.2, Design 6.1 to 6.3, Impact 8.0 to 8.1, Presentation 4.5 to 4.7; Innovation unchanged. Total 69% |

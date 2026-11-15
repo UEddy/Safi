@@ -61,7 +61,7 @@ export function buildHealth(f) {
     const missing = ['approver', 'ap'].filter((k) => !(g[k] ?? []).length);
     add('groups', 'Approver and AP groups', missing.length ? 'FAIL' : g.seededForDemo ? 'WARN' : 'OK',
       missing.length ? `Not set: ${missing.map((k) => (k === 'ap' ? 'accounts payable' : 'approver')).join(' and ')} groups.` : g.seededForDemo ? `Seeded for the judge demo (${g.approver.join(', ')}). Cleared when demo mode ends.` : `Approver: ${g.approver.join(', ')}. AP: ${g.ap.join(', ')}.${(g.payroll ?? []).length ? '' : ' No payroll groups: payroll changes cannot be verified.'}`,
-      'Nobody can be a verifier or an approver, so no change can be released. Two Jira admins set the groups on the Settings tab.');
+      missing.length ? 'Nobody can be a verifier or an approver, so no change can be released. Two Jira admins set the groups on the Settings tab.' : null);
     if (f.pendingSettings > 0) add('settings_pending', 'Pending settings changes', 'WARN', `${f.pendingSettings} change${f.pendingSettings === 1 ? '' : 's'} proposed or waiting for the delay.`);
   }
 

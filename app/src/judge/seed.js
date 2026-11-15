@@ -49,6 +49,11 @@ async function demoCase(db, issueKey, ownerId, requester, account, now) {
 }
 
 /** Already set up? Returns the stored checklist, or null. */
+// Browser session 2026-11-15: the Safi panel isn't open on a work item until someone adds it; Forge has no manifest
+// option to open it by default (jira:issuePanel page, VERIFIED 2026-11-15). A Jira admin can pick "Show for all
+// work items" in the panel's ••• menu.
+export const PANEL_HINT = 'Open the Safi panel: the apps icon under the title, then Safi.';
+
 export async function judgeDemoChecklist(db) {
   const ctl = await getControl(db, 'judge_demo');
   return ctl?.value ? JSON.parse(ctl.value) : null;
@@ -72,7 +77,7 @@ export async function setUpJudgeDemo(db, admin, { projectKey }, deps) {
   const items = [];
   const create = async (item, extraLabels = []) => {
     const w = await deps.createWorkItem({ projectKey, issueTypeId: type.id, summary: `[Safi demo] ${item.title}`, labels: [DEMO_LABEL, ...extraLabels],
-      description: `Safi judge demo, item ${item.n}. ${item.does}` });
+      description: `Safi judge demo, item ${item.n}. ${PANEL_HINT} ${item.does}` });
     items.push({ ...item, key: w.key });
     return w;
   };

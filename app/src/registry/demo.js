@@ -18,7 +18,7 @@ export const DEMO_VENDORS = Object.freeze([
   { vendorId: 'V-1004', legalName: 'Dormant Paper Co', country: 'GB', scheme: 'UK_SORT', account: '31926819', bankCode: '601613', phone: '+44 161 496 0000', phoneAgeDays: 5,
     dormantMonths: 14 },
   // Judge mode (SPEC.md 16): a payee for the released case and one for the blocked fraud attempt.
-  { vendorId: 'V-1005', legalName: 'Kestrel Logistics', country: 'GB', scheme: 'IBAN', account: 'GB29NWBK60161331926819', phone: '+44 113 496 0000', phoneAgeDays: 300 },
+  { vendorId: 'V-1005', legalName: 'Kestrel Logistics', country: 'GB', scheme: 'IBAN', account: 'GB70NWBK60161331927342', phone: '+44 113 496 0000', phoneAgeDays: 300 },
   { vendorId: 'V-1006', legalName: 'Harbor Office Supplies', country: 'US', scheme: 'US_ABA', account: '000555666777', bankCode: '011000015', phone: '+1 617 555 0142', phoneAgeDays: 250 }
 ]);
 

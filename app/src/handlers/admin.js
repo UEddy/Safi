@@ -14,7 +14,7 @@ import { requestBreakGlass, approveBreakGlass, listBreakGlass } from '../control
 import { proposeImport, approveImport, rejectImport, listImports, IMPORT_COLUMNS } from '../registry/import.js';
 import { demoModeState } from '../registry/demo.js';
 import { formatWhen } from '../cases/view.js';
-import { setUpJudgeDemo, judgeDemoChecklist } from '../judge/seed.js';
+import { setUpJudgeDemo, judgeDemoChecklist, PANEL_HINT } from '../judge/seed.js';
 import { CONFIG } from '../config.js';
 import { startRecovery, markRecoveryStep, listRecoveries } from '../recovery/service.js';
 import { buildHealth } from '../health/report.js';
@@ -66,6 +66,7 @@ export function adminHandlers(db, deps) {
         demo: await demoModeState(db),
         demoBanner: CONFIG.demoBanner,
         judgeDemo: await judgeDemoChecklist(db),
+        panelHint: PANEL_HINT,
         recoveries: await listRecoveries(db, now())
       };
     },

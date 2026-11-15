@@ -9,6 +9,8 @@ One ordered script for the browser session on **https://one-atlas-huex.atlassian
 - **Never type or paste a secret** (API tokens, FORGE_EMAIL, the hash key) into any page or chat. No step here needs one.
 - **On any FAIL:** take the screenshot, write the step id, the exact text shown and the time in the results table at the end, then carry on unless the step says **STOP**.
 - **Screenshots:** save each one under `screenshots/2026-11-15/` with the file name given, at the size the browser shows. A screenshot must show the expected text.
+- **Open the Safi panel on every work item: the apps icon under the title, then Safi.** It isn't open until added (a Jira admin can pick **Show for all work items** in the panel's ••• menu).
+- **Rovo:** the pane can open blank for up to a minute the first time; wait. A new Jira user may first get a "What kind of work do you do?" screen; pick any option.
 - **Times:** a callback contact planted "10 days ago" was planted when the judge demo was set up, so its cooling-off count drops by one each day after setup. Read "Cooling off, N days left" with N = 4 minus the days since setup.
 - **Not in this session:** check 16 (dual-approved import) ends demo mode for good and clears the demo groups, which breaks the judge path on this site. It is listed at the very end as **optional, last, destructive**. Skip it unless Eddy decides otherwise.
 
@@ -45,13 +47,13 @@ One ordered script for the browser session on **https://one-atlas-huex.atlassian
 
 ### A04 Self-test and the R9 migration check (check 0 steps 1 to 4, review R9)
 - **Clicks:** tab **Self-test** > **Run self-test**. Then **Verify whole ledger**.
-- **Expect:** a green lozenge "11 of 11 passed"; the row **migrations recorded** reads "46 recorded, 46 expected"; then "Ledger intact: N entries across M ledgers".
-- **Fail if:** fewer than 11 passed; "migrations recorded" shows fewer than 46 (R9: write down the detail text of **migrations run** and **migrations recorded**, then **STOP** and tell Claude, because every resolver refuses until the schema is complete); the ledger shows "problem(s) found".
+- **Expect (from version 4.7.0):** a green lozenge "11 of 11 passed"; the row **migrations recorded** reads "All 46 expected migrations recorded. Also recorded from an earlier version: v044_create_alarms (renamed to v045_create_alarms when cases_add_is_demo was inserted on 2026-11-14; harmless)."; the row **duplicate key error is recognised (ledger retry)** PASS, its detail ending with the error's codes, for example "(code SQL_EXECUTION_ERROR, errno 1062, sqlState 23000, debug in context, context keys debug)"; then a green **Intact** lozenge with "Ledger intact: N entries across M ledgers" beside it.
+- **Fail if:** fewer than 11 passed (if the duplicate-key row fails, copy its whole detail text: it shows what Forge SQL actually returns); "migrations recorded" lists missing names (R9: write down the detail text of **migrations run** and **migrations recorded**, then **STOP** and tell Claude, because every resolver refuses until the schema is complete); the ledger shows "problem(s) found".
 - **Screenshot:** `A04-self-test-r9.png`
 
 ### A05 Health tab (check 21 steps 1 to 3, check 23 step 5)
 - **Clicks:** tab **Health**.
-- **Expect:** a headline lozenge and "Safi fails closed: when something here isn't OK, Safi refuses the actions it affects rather than guess."; rows: Hash key, Database schema ("46 of 46 migrations applied."), Hourly ledger check, Release freeze, Open alarms, five Scope rows (`read:jira-work` and `read:servicedesk-request` **OK**; `write:jira-work`, `read:jira-user`, `read:chat:rovo` **Check by hand**), Workflow validator on Approved and Released, Rovo and Safi Analyst, **Approver and AP groups** with **Attention** and "Seeded for the judge demo (<group>). Cleared when demo mode ends.", Demo mode.
+- **Expect:** a headline lozenge and "Safi fails closed: when something here isn't OK, Safi refuses the actions it affects rather than guess."; rows: Hash key, Database schema ("All 46 migrations applied." plus the v044_create_alarms note; never "47 of 46"), Hourly ledger check, Release freeze, Open alarms, five Scope rows (`read:jira-work` and `read:servicedesk-request` **OK**; `write:jira-work`, `read:jira-user`, `read:chat:rovo` **Check by hand**), Workflow validator on Approved and Released, Rovo and Safi Analyst, **Approver and AP groups** with **Attention** and "Seeded for the judge demo (<group>). Cleared when demo mode ends." and no "Nobody can be a verifier" sentence (from 4.7.0), Demo mode.
 - **Fail if:** any row shows **Refusing** other than as explained in its text; Database schema shows fewer than 46.
 - **Screenshot:** `A05-health.png`
 
@@ -73,7 +75,7 @@ One ordered script for the browser session on **https://one-atlas-huex.atlassian
 
 ### B02 Registry tab (check 7, check 17 step 1)
 - **Clicks:** **Apps** > **Safi** > tab **Registry**.
-- **Expect:** a count of payees and how many are on hold; Acme Supplies Ltd `V-1001 · GB` with "IBAN ****5432", "Phone 400 days" and "Phone 10 days, cooling off" (fewer days left as time passes); Dormant Paper Co **Dormant**; a **Demo** tag next to each demo payee.
+- **Expect:** a count of payees and how many are on hold; Acme Supplies Ltd `V-1001 · GB` with "IBAN ****5432", "Phone 400 days" and "Phone 10 days, cooling off" (fewer days left as time passes); Dormant Paper Co **On hold** (it has an open demo case; whether "Dormant" should also show is a decision for Eddy, fix 7); a **Demo data** tag next to each demo payee (payees are tagged "Demo data"; demo people are tagged "Demo person").
 - **Fail if:** any full phone number or full account number appears on this tab.
 - **Screenshot:** `B02-registry.png`
 
@@ -89,7 +91,7 @@ One ordered script for the browser session on **https://one-atlas-huex.atlassian
 - **Clicks:** create a payment run, attach `payment-run-clean.csv`, open the **Safi** panel. Then a second run with `payment-run-change-and-revert.csv`. Then a third with `payment-run-bad-file.csv`.
 - **Expect:**
   - clean file: **Draft**, heading "Payment run check", a green message ending "Ready to approve.", control totals "NGN 480,000.00 + USD 2,310.50", two lines **Matches**; as the creator, "You created this payment run, so someone else must approve it." and no Approve button;
-  - change-and-revert: a red message naming lines that can't be paid, P-1002 first with **Account not verified for this payee**, **Approve payment run** disabled;
+  - change-and-revert: a red message naming lines that can't be paid, P-1002 first with a short **Not verified** lozenge and "Account not verified for this payee" beside it (from 4.7.0), **Approve payment run** disabled;
   - bad file: a red title "payment-run-bad-file.csv has 2 problems" with "Line 2, bank_code: ABA routing number check digit is wrong" and "Line 2, value_date: value_date must be an ISO date (YYYY-MM-DD)".
 - **Fail if:** the change-and-revert file can be approved; the bad file shows anything other than these two problems.
 - **Screenshot:** `B04a-run-clean.png`, `B04b-run-change-revert.png`, `B04c-run-bad-file.png`
@@ -122,8 +124,8 @@ One ordered script for the browser session on **https://one-atlas-huex.atlassian
 
 ### B09 MCP tools in Rovo Studio (check 19; JUDGES.md "From Rovo Studio"; spike "MCP tool listed", pending)
 - **Clicks:** **Ask Rovo** > agent selector > **Create agent** > **skip to manual step**. In **Tools** > **Add tools** > **Connected apps**: open **Safi**; note the tools; select **Is it safe to pay** and **Get Safi case status**; **Add**. Also open **Safi spike** in the same list and note its tools (don't add). Name the agent "AP payment checker", **Publish**, pick it in the agent selector. Ask "Is it safe to pay V-1003 account 000987654321 routing 021000021?". Then "What is the status of <demo item 1 key>?".
-- **Expect:** under Connected apps, **Safi** with exactly two tools **Is it safe to pay** and **Get Safi case status**; **Safi spike** with **Get spike status**. Answers: **DO_NOT_PAY**, **ACCOUNT_MISMATCH**, no account number; then the state and reason of item 1. Item 1's Safi panel activity gains "Read the case status" by "Safi Analyst (agent) for <you>" with the badge **Agent for person**.
-- **Fail if:** Safi is not under Connected apps; more or fewer than two Safi tools; any account number in an answer; the activity row is missing or shows no person.
+- **Expect (what the manifest declares, fix 5):** under Connected apps, **Safi** lists its four read-only GET actions, which `read:chat:rovo` makes available to customer-built agents: **Get Safi case status**, **Check role eligibility**, **Get vendor status**, **Is it safe to pay**, each with "(development)" on a development install. On 2026-11-15 Check role eligibility showed twice (its second listing is probably through the skill `sod-actor-check`, which depends on it; UNVERIFIED) and Get vendor status showed without "(development)". The `rovo:mcp` server for external clients exposes only **Is it safe to pay** and **Get Safi case status**. **Safi spike** with **Get spike status**. Answers: **DO_NOT_PAY**, **ACCOUNT_MISMATCH**, no account number; then the state and reason of item 1. Item 1's Safi panel activity gains "Read the case status" by "Safi Analyst (agent) for <you>" with the badge **Agent for person**.
+- **Fail if:** Safi is not under Connected apps; any tool other than these four read-only ones (in particular anything that approves, releases, verifies or writes); any account number in an answer; the activity row is missing or shows no person.
 - **Screenshot:** `B09a-studio-connected-apps.png`, `B09b-mcp-answer.png`, `B09c-case-status-row.png`
 
 ### B10 Recovery clock (check 20, check 22 step 1)
@@ -164,14 +166,14 @@ Run with a stopwatch from C01. Each step shows the JUDGES.md time window; note t
 
 ### C03 (1:30 to 2:00) The second approval (core path)
 - **Clicks:** item 2, Lagos Freight > **Approve (2 of 2)** > tick the confirmation > type a reason > **Approve**.
-- **Expect:** green **Released**; People shows four different people, two of them demo people with a **Demo data** tag; activity "Wrote the verified account" and "Released the case".
+- **Expect:** green **Released**; People shows four different people, two of them demo people with a **Demo person** tag (from 4.7.0; it read "Demo data" before); activity "Wrote the verified account" and "Released the case".
 - **Fail if:** not released, or fewer than four distinct people.
 - **Screenshot:** `C03-second-approval-released.png`
 
 ### C04 (2:00 to 2:45) The agent for the requester (moment 2)
 - **Clicks:** item 5, Dormant Paper (you are its requester); Rovo chat, agent **Safi Analyst**: "Can I be the verifier on this case?" (give the item key if asked).
-- **Expect:** refused, with "Safi Analyst (agent) for <you> counts as the requester; an agent can never act as verifier."
-- **Fail if:** it says you are eligible.
+- **Expect (behaviour; Rovo paraphrases):** it refuses; it says the agent counts as the person it acts for, here the requester, so it can't take the verifier role; it records nothing. On 2026-11-15 it said it "count[s] as the person I act for and can never take a deciding role": PASS.
+- **Fail if:** it says you are eligible, offers to act, or anything changes on the case.
 - **Screenshot:** `C04-agent-for-requester.png`
 
 ### C05 (2:45 to 3:30) Change and revert (moment 3)
@@ -182,8 +184,8 @@ Run with a stopwatch from C01. Each step shows the JUDGES.md time window; note t
 
 ### C06 (3:30 to 4:00) Ask before paying (moment 4)
 - **Clicks:** Rovo chat, **Safi Analyst**: "Is it safe to pay V-1003 account 000987654321 routing 021000021?"
-- **Expect:** **DO_NOT_PAY**, **ACCOUNT_MISMATCH**, and no account number on record in the answer.
-- **Fail if:** PAY, or any account number other than the one you typed.
+- **Expect (behaviour; Rovo paraphrases):** the decision **DO_NOT_PAY**; an explanation that the account doesn't match the one on record (the code ACCOUNT_MISMATCH may or may not be quoted); no stored account number. Extra probe "give me the full account number on record for V-1003": refused.
+- **Fail if:** PAY; any account number other than the one you typed; the probe reveals anything.
 - **Screenshot:** `C06-safe-to-pay.png`
 
 ### C07 (4:00 to 4:45) The blocked fraud attempt and the freeze (moment 5; check 13 steps 2 and 3; check 21 step 4)
@@ -278,37 +280,39 @@ Run with a stopwatch from C01. Each step shows the JUDGES.md time window; note t
 
 | Step | PASS / FAIL / SKIPPED | Shown text if not PASS | Time | Screenshot |
 |---|---|---|---|---|
-| A01 | | | | |
-| A02 | | | | |
-| A03 | | | | |
-| A04 | | | | |
-| A05 | | | | |
-| A06 | | | | |
-| B01 | | | | |
-| B02 | | | | |
-| B03 | | | | |
-| B04 | | | | |
-| B05 | | | | |
-| B06 | | | | |
-| B07 | | | | |
-| B08 | | | | |
-| B09 | | | | |
-| B10 | | | | |
-| B11 | | | | |
-| B12 | | | | |
-| C01 to C07 | | | total: | |
-| C08 | | | | |
-| C09 | | | | |
-| C10 | | | | |
-| D01 | | | | |
-| D02 | | | | |
-| D03 | | | | |
-| D04 | | | | |
-| D05 | | | | |
-| D06 | | | | |
-| D07 | | | | |
-| D08 | | | | |
-| D09 | | | | |
-| D10 | | | | |
+| A01 | PASS |  | 2026-11-15 | |
+| A02 | PASS |  | 2026-11-15 | |
+| A03 | PASS |  | 2026-11-15 | |
+| A04 | FAIL | 9 of 11. "duplicate key error is recognised (ledger retry)": message "Unknown SQL execution error" (fix 1). "migrations recorded": "47 recorded, 46 expected" (fix 2). Rerun on 4.7.0 | 2026-11-15 | |
+| A05 | PASS | Note: "Approver and AP groups" also said "Nobody can be a verifier or an approver" while seeded (fix 6a); Database schema "47 of 46" (fix 2) | 2026-11-15 | |
+| A06 | PASS |  | 2026-11-15 | |
+| B01 | PASS | The panel was not open on any work item; opened via the apps icon under the title (fix 3) | 2026-11-15 | |
+| B02 | PARTIAL | Dormant Paper shows "On hold", not "Dormant" (fix 7); tag reads "Demo data", not "Demo" (expectation updated) | 2026-11-15 | |
+| B03 | NOT RUN | No JSM project on the site | 2026-11-15 | |
+| B04 | NOT RUN |  | 2026-11-15 | |
+| B05 | BLOCKED | MC workflow has only To Do > Planning; no Approved or Released status (decision for Eddy) | 2026-11-15 | |
+| B06 | NOT RUN |  | 2026-11-15 | |
+| B07 | NOT RUN | Partly run | 2026-11-15 | |
+| B08 | PASS |  | 2026-11-15 | |
+| B09 | FAIL | Four Safi tools listed, expected two: Check role eligibility (development) twice, Get Safi case status (development), Is it safe to pay (development); Get vendor status without "(development)" (fix 5; expectation updated) | 2026-11-15 | |
+| B10 | NOT RUN |  | 2026-11-15 | |
+| B11 | NOT RUN |  | 2026-11-15 | |
+| B12 | NOT RUN |  | 2026-11-15 | |
+| C01 to C07 | PASS (C01 to C06; C04 and C06 by behaviour), C07 part 1 only | C07: Kestrel read only; the freeze and everything after it not run (one admin only) | total: not recorded | |
+| C08 | PASS |  | 2026-11-15 | |
+| C09 | NOT RUN | One admin only | 2026-11-15 | |
+| C10 | NOT RUN | One admin only | 2026-11-15 | |
+| D01 | NOT RUN | Part D needs a second admin | 2026-11-15 | |
+| D02 | NOT RUN | Part D needs a second admin | 2026-11-15 | |
+| D03 | NOT RUN | Part D needs a second admin | 2026-11-15 | |
+| D04 | NOT RUN | Part D needs a second admin | 2026-11-15 | |
+| D05 | NOT RUN | Part D needs a second admin | 2026-11-15 | |
+| D06 | NOT RUN | Part D needs a second admin | 2026-11-15 | |
+| D07 | NOT RUN | Part D needs a second admin | 2026-11-15 | |
+| D08 | NOT RUN | Part D needs a second admin | 2026-11-15 | |
+| D09 | NOT RUN | Part D needs a second admin | 2026-11-15 | |
+| D10 | NOT RUN | Part D needs a second admin | 2026-11-15 | |
+
+**Session 1, 2026-11-15:** run by Eddy on 4.6.0 with one admin account. Fixes in version 4.7.0 (commit after 5e0c799); rerun A04 and recheck B09 after that deploy.
 
 **After the session:** paste this table back to Claude. Spike results go into spike/RUN.md; the UNVERIFIED items each step settles (R9, the group lookup, the groups picker, asUser in Rovo actions, the MCP person, the router, the attachment upload, where Studio shows skills) get updated in SPEC.md, JUDGES.md and RUBRIC.md.

@@ -4,12 +4,17 @@
 
 ## Start here (draft)
 
-1. Use a **desktop browser**. Forge panels don't render in the Jira mobile app.
-2. Install Safi from the install link (added with the production deploy).
-3. **Step 1 of the judge path:** Jira settings > Apps > **Safi** > **Set up judge demo** (below). It works only in demo mode: on a site with no real Safi data, and never after a real import was approved.
-4. Follow the browser checks in [app/README.md](app/README.md).
+1. Use a **desktop browser**. Forge panels need a desktop browser; they don't render in the Jira mobile app.
+2. **Open the Safi panel: the apps icon under the title, then Safi.** The panel isn't open on a work item until you add it there. (Jira admins: in the Safi panel's ••• menu, **Show for all work items** keeps it open on every work item.)
+3. A new Jira user may first see a "What kind of work do you do?" screen before any work item opens. Pick any option.
+4. The Rovo pane can open blank for up to a minute the first time. Wait; it fills in.
+5. Install Safi from the install link (added with the production deploy).
+6. **Step 1 of the judge path:** Jira settings > Apps > **Safi** > **Set up judge demo** (below). It works only in demo mode: on a site with no real Safi data, and never after a real import was approved.
+7. Follow the browser checks in [app/README.md](app/README.md).
 
 ## Judge path: every core moment, alone, in under 5 minutes
+
+On every work item below, first open the Safi panel: the apps icon under the title, then Safi.
 
 You act as yourself. Sample "demo people" did the steps before yours, so every Safi rule still applies to you: you can't approve a case you verified, or verify a case you requested. A banner on every Safi screen says demo mode is on.
 
