@@ -7,6 +7,7 @@ import ForgeReconciler, {
   ModalTransition, ProgressTracker, SectionMessage, Spinner, Stack, Text, TextArea, User, UserPicker, xcss
 } from '@forge/react';
 import { invoke, router } from '@forge/bridge';
+import { withReadRetry, readWithRetry } from './readRetry.js';
 import { CASE_STATE, RUN_STAGE, PAYEE_STATUS, label as statusLabel, demoTags, money } from './labels.js';
 
 const STATE = CASE_STATE;
@@ -15,11 +16,13 @@ const TYPE = { VENDOR_BANK_CHANGE: 'Supplier bank change', VENDOR_CONTACT_CHANGE
 const card = xcss({ padding: 'space.200', borderRadius: 'border.radius.200', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border' });
 const label = xcss({ minWidth: '120px' });
 
-const call = async (name, payload) => {
+const callOnce = async (name, payload) => {
   const r = await invoke(name, payload);
   if (!r?.ok) throw Object.assign(new Error(r?.error?.message ?? 'Something went wrong. Nothing was changed.'), { code: r?.error?.code });
   return r.data;
 };
+// Reads time out after 8 s and are tried once more (cold first load, 2026-11-16); actions are never retried.
+const call = withReadRetry(callOnce);
 
 const Row = ({ name, children }) => (
   <Inline space="space.200" alignBlock="center">
@@ -250,12 +253,13 @@ const App = () => {
   const [chain, setChain] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const load = () => call('getPanel').then((d) => { setData(d); setError(null); }).catch((e) => setError(e.message));
+  const [slow, setSlow] = useState(false);
+  const load = () => readWithRetry(() => callOnce('getPanel'), { onSlow: () => setSlow(true) }).then((d) => { setData(d); setError(null); setSlow(false); }).catch((e) => { setError(e.message); setSlow(false); });
   useEffect(() => { load(); }, []);
   const verify = () => call('verifyChain').then(setChain).catch((e) => setError(e.message));
   const demo = () => { setBusy(true); call('loadDemoData').then(load).catch((e) => setError(e.message)).finally(() => setBusy(false)); };
 
-  if (!data && !error) return <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Loading the Safi case...</Text></Inline>;
+  if (!data && !error) return <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>{slow ? 'Still loading. Safi can take a few more seconds after a quiet period; trying again.' : 'Loading the Safi case...'}</Text></Inline>;
   if (!data) return <SectionMessage appearance="error" title="Safi could not load this case"><Text>{error} Nothing was changed. Reload the page to try again.</Text></SectionMessage>;
   const c = data.case;
   // Kill switch and open alarms (SPEC.md 6.7): shown on every Safi panel.

@@ -9,13 +9,16 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke, router } from '@forge/bridge';
 import { Recovery } from './recovery.jsx';
+import { withReadRetry } from './readRetry.js';
 import { PAYEE_STATUS, label as statusLabel } from './labels.js';
 
-const call = async (name, payload) => {
+const callOnce = async (name, payload) => {
   const r = await invoke(name, payload);
   if (!r?.ok) throw Object.assign(new Error(r?.error?.message ?? 'Something went wrong. Nothing was changed.'), { code: r?.error?.code });
   return r.data;
 };
+// Reads time out after 8 s and are tried once more (cold first load, 2026-11-16); actions are never retried.
+const call = withReadRetry(callOnce);
 
 const card = xcss({ padding: 'space.200', borderRadius: 'border.radius.200', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border' });
 const pad = xcss({ paddingBlock: 'space.200' });

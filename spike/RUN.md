@@ -103,5 +103,5 @@ Result notes. Browser test by Eddy on 2026-11-14, on a phone browser in desktop 
 
 - Added a minimal `jira:issueContext` module (`spike-issue-context`, `render: native`, title "Safi spike context panel", label "Safi spike", resource `src/frontend/context.jsx`, no resolver). Properties checked against the jira:issueContext manifest reference (`key`, `resource`, `render`, `title`, `label` required; `resolver` optional; no scope listed).
 - `forge lint`: no issues, no approval (no new scope). `forge deploy -e development`: **4.1.0**, eligible for Runs on Atlassian. The site was already at the latest version.
-- Browser test: PC-SESSION.md P10. Result: pending.
+- Browser test: PC-SESSION.md P10. Result (2026-11-16, Eddy): starts collapsed on AP-1 (JSM agent view) and on MC-5; once opened, it stays open after a reload, per work item. So it is no better than the issue panel for a first view. Eddy's recommendation: don't add it to Safi. The spike module stays in safi-spike only.
 

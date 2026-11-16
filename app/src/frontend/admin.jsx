@@ -7,13 +7,16 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ReasonAction, Recovery } from './recovery.jsx';
+import { withReadRetry, readWithRetry } from './readRetry.js';
 import { ALARM_LABEL, BREAK_GLASS_STATE, IMPORT_STATE, label as statusLabel } from './labels.js';
 
-const call = async (name, payload) => {
+const callOnce = async (name, payload) => {
   const r = await invoke(name, payload);
   if (!r?.ok) throw new Error(r?.error?.message ?? 'Something went wrong. Nothing was changed.');
   return r.data;
 };
+// Reads time out after 8 s and are tried once more (cold first load, 2026-11-16); actions are never retried.
+const call = withReadRetry(callOnce);
 const card = xcss({ padding: 'space.200', borderRadius: 'border.radius.200', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border' });
 const pad = xcss({ paddingBlock: 'space.200' });
 
@@ -34,7 +37,7 @@ const JudgeDemo = ({ c, act }) => {
             <SectionMessage appearance="information"><Text>{c.panelHint}</Text><Text size="small">Jira admins: in the Safi panel's ••• menu, Show for all work items keeps it open on every work item.</Text></SectionMessage>
             {c.judgeDemo.items.map((i) => (
               <Stack key={i.key ?? `step-${i.n}`} space="space.0">
-                <Inline space="space.100" alignBlock="center"><Text weight="semibold">{i.n}.</Text>{i.key ? <Link href={`/browse/${i.key}`}>{`${i.key} ${i.title}`}</Link> : <Text>{`${i.title}: the Release freeze card on this page`}</Text>}</Inline>
+                <Inline space="space.100" alignBlock="baseline"><Text weight="semibold">{i.n}.</Text>{i.key ? <Link href={`/browse/${i.key}`}>{`${i.key} ${i.title}`}</Link> : <Text>{`${i.title}: the Release freeze card on this page`}</Text>}</Inline>
                 <Text size="small" color="color.text.subtle">{i.does}</Text>
               </Stack>
             ))}
@@ -246,12 +249,13 @@ const App = () => {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [visited, setVisited] = useState({ 0: true });
-  const load = () => call('getControls').then((d) => { setC(d); setError(null); }).catch((e) => setError(e.message));
+  const [slow, setSlow] = useState(false);
+  const load = () => readWithRetry(() => callOnce('getControls'), { onSlow: () => setSlow(true) }).then((d) => { setC(d); setError(null); setSlow(false); }).catch((e) => { setError(e.message); setSlow(false); });
   useEffect(() => { load(); }, []);
   const act = (fn, payload) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); load(); }).catch((e) => { setError(e.message); });
   // 2026-11-15: the page used to wait for every section before showing anything. Now the header, the tabs and
   // the Health tab render at once; the controls fill in when they arrive; Settings loads only when opened.
-  const loading = <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Loading Safi controls...</Text></Inline>;
+  const loading = <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>{slow ? 'Still loading. Safi can take a few more seconds after a quiet period; trying again.' : 'Loading Safi controls...'}</Text></Inline>;
   const failed = <SectionMessage appearance="error" title="Safi controls could not load"><Text>{error} Nothing was changed. Reload the page to try again.</Text></SectionMessage>;
   const ready = Boolean(c);
   return (

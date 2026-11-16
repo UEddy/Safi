@@ -70,16 +70,38 @@ Run these from [BROWSER-SESSION.md](BROWSER-SESSION.md) with its expected texts.
 ### Later: needs a second Jira admin or more users
 BROWSER-SESSION.md Part D (D01 to D10). D10, the import, ends demo mode for good; don't run it on this site.
 
-### P09 Rechecks for 4.11.0 (the browser-review fixes)
-1. **Admin page load:** open Jira cog > Apps > Safi four times, about a minute apart. **Expect:** the heading, the tabs and the Health tab appear at once; the Judge demo and Release freeze cards show "Loading Safi controls..." and fill in. Note how many seconds until the freeze card fills. Then tell Claude: `forge logs -e development` now prints "Safi resolver timing" lines (`schemaMs`, `handlerMs`) for each call.
-2. **Progress bar:** demo item 3 (Harbor Office Supplies, released). **Expect:** the steps fit the panel width; a dot on every step; Released is the current step; no line past the right edge. Also narrow the panel, if Jira allows it.
-3. **Casing:** item 2's Payee status reads **Active** (capital A) after release; the registry and panel use the same words.
-4. **Registry:** Safi page > **Registry**. **Expect:** status lozenges as wide as their text, not the whole column; sample payees tagged **Sample payee**.
-5. **Alarms:** freeze and unfreeze (P06). **Expect:** the alarm lozenges read **Releases frozen** and **Releases unfrozen**, not "freeze engaged" or "freeze lifted".
-6. **Judge demo card:** line 8 reads "Release freeze: the Release freeze card on this page" in the same text style as lines 1 to 7.
-7. **AP-1:** the panel header has no demo tag; Payee status shows **On hold** plus **Sample payee**. A seeded item, for example item 1, shows **Demo case** in its header.
-8. **Amounts:** demo item 6. **Expect:** "USD 2,310.50" on one line in the control totals and the line table.
-- **Screenshot:** `pc-09-rechecks.png` (item 3's panel)
+### P09 Rechecks (4.11.0 fixes, cold load fix in 4.13.0): expect exactly X at Y
+1. **Cold first load (the blocker).** Leave the site idle overnight (or at least 2 hours). Then open Jira cog > **Apps** > **Safi** once and time it.
+   - **Expect** within 10 s: the heading "Safi" and the tabs, with "Loading Safi controls..." in the two cards.
+   - **Expect** after 8 s without an answer: the cards change to "Still loading. Safi can take a few more seconds after a quiet period; trying again."
+   - **Expect** after about 16 s at the latest: either the cards filled in, or the red message "Safi controls could not load" with "Safi didn't answer within 16 seconds. Nothing was changed. Reload the page to try again." Never a skeleton that waits forever.
+   - Write down the seconds to filled cards and the WAT time, so Claude can match the logs.
+2. **Progress bar** (demo item 3, Harbor Office Supplies, Safi panel; not the judge card, which has no progress bar):
+   - exactly five steps: "Requested", "Held", "Called back", "Approved x2", "Released";
+   - a dot on each;
+   - "Released" as the current step;
+   - no line past the right edge.
+3. **Payee casing** (demo item 2, Lagos Freight, Safi panel, row "Payee status"): exactly **Active**, capital A.
+4. **Registry lozenges** (Apps > Safi > tab **Registry**, column "Status"):
+   - each lozenge exactly as wide as its word;
+   - Acme Supplies Ltd: **On hold**;
+   - Northwind Packaging: **Active**;
+   - Dormant Paper Co: **On hold**, with "Dormant before this change" under it;
+   - every demo payee's name followed by the tag **Sample payee**.
+5. **Alarm labels** (admin page, tab **Alarms**, after Freeze all releases):
+   - the lozenge on the freeze alarm reads exactly **Releases frozen**;
+   - after unfreezing, the new alarm's lozenge reads exactly **Releases unfrozen**;
+   - never "freeze engaged" or "freeze lifted".
+6. **Judge card line 8** (admin page, card **Judge demo**): "8." on the same text line as "Release freeze: the Release freeze card on this page", like "1." to "7." with their links. (Line 8 isn't a link: the card is on this page.)
+7. **AP-1 tags** (AP-1, Safi panel):
+   - header: **Held** and "Supplier bank change", no **Demo case** tag;
+   - row "Payee status": **On hold** then **Sample payee**.
+
+   Demo item 1's header: **Held** and **Demo case**.
+8. **Amounts** (demo item 6, the clean payment run, Safi panel):
+   - row "Control totals" reads exactly **USD 3,190.50** on one line;
+   - the line table's "Amount" cells read exactly "USD 2,310.50" (P-2001) and "USD 880.00" (P-2002), each on one line.
+- **Screenshots:** `pc-09a-cold-load.png` (as soon as anything shows), `pc-09b-item3-progress.png`, `pc-09c-registry.png`
 
 ### P10 JSM panel test: does a context panel start open? (safi-spike 4.1.0)
 Tests whether the `jira:issueContext` module (a collapsible panel under the fields on the right) would show Safi to JSM agents without a click, where the issue panel didn't (P02). Spike only; Safi itself is unchanged.
@@ -94,7 +116,9 @@ Each place should show the Safi app icon: a Teal rounded square with the white a
 1. **AP-1 panel button:** open AP-1 in the JSM agent view. **Expect:** the Safi button (the one that opens the panel) shows the icon.
 2. **Apps menu:** top bar **Apps**. **Expect:** the entry **Safi** (the Safi page) shows the icon.
 3. **Admin page:** Jira cog > **Apps**, left sidebar. **Expect:** the **Safi** entry shows the icon (if the sidebar shows icons there).
-4. **Rovo:** open Rovo chat, agent selector. **Expect:** **Safi Analyst**'s avatar is the icon. If it still shows the old avatar, reload once: Rovo may cache it (the agent name was cached after a rename before).
+4. **Rovo:** open Rovo chat, agent selector. Result 2026-11-16 (4.12.0): still the generic purple hexagon after a reload. Fix proposed, not deployed (see Claude's report).
+   - **Before any change (no deploy needed):** open Rovo chat in an incognito window, or sign in as another user, and check the picker. If the Clasp shows there, it is Rovo's cache and nothing needs changing.
+   - **If it is still generic (proposal, awaiting Eddy):** the docs say a generic avatar shows "if there's an issue preventing the icon from loading", and give no file type or size rules. The same SVG works on the other three modules, so step 1 is to give the SVG explicit `width="256" height="256"`. Step 2, only if that fails, is a square 256 px PNG of the same mark for `safi-analyst` only.
 - **Fail if:** any of these shows the generic icon after one reload. Note which.
 - **Screenshot:** `pc-11-icons.png` (the Apps menu and the panel button)
 
@@ -110,6 +134,18 @@ Each place should show the Safi app icon: a Teal rounded square with the white a
 | P06 | PASS | Freeze; the demo admin Bisi Lawal's 1 of 2 at once (no reload needed); panels "All releases are frozen"; Unfreeze 2 of 2; both alarms (freeze engaged, freeze lifted) acknowledged by the demo admin and closed by Eddy; "No open alarms" |
 | B03 | PASS | First live intake: AP-1 from the portal, held in the same minute (16:03 UTC); see BROWSER-SESSION.md |
 | P07, P08 | not run | |
+
+## Results, session 3 (2026-11-16 07:00 WAT, app 4.12.0, safi-spike 4.1.0)
+
+| Step | Result | What was shown |
+|---|---|---|
+| P09 cold load | FAIL (blocker) | First admin page load after an overnight idle stayed on the loading skeleton for over 40 s; reload needed. Loads 2 to 4 under 5 s. Logs: four getControls calls 06:07:41 to 06:08:33 UTC, each answered in 0.6 to 1.1 s server side, none between 05:58 and 06:00 UTC. Fix in 4.13.0: reads time out after 8 s and retry once, with a still loading message, then a clear error. Recheck in P09 step 1 (UNVERIFIED until then) |
+| P09 line 8 | FAIL | "8." sat higher than its text. Fixed in 4.13.0 (baseline alignment); recheck P09 step 6 |
+| P09 progress bar | not checked | Looked for on the judge card; it is on demo item 3's panel (P09 step 2) |
+| P09 lozenges, alarms, AP-1 tags, USD | not checked | Exact expected text now in P09 steps 4, 5, 7, 8 |
+| P10 | Collapsed by default | AP-1 (JSM agent view) and MC-5 both start collapsed; once opened it stays open after reload, per work item. Eddy's recommendation: don't add it to Safi |
+| P11 | PASS 3 of 4 | The Clasp shows on the AP-1 panel button, the Apps menu entry and the admin sidebar entry. Rovo agent picker: still the generic purple hexagon after reload |
+| Console | note | Developer console Overview shows "API scopes: None" (believed to reflect production, which has never been deployed; UNVERIFIED) |
 
 ## Part 2: screenshot list for the README and Devpost
 
