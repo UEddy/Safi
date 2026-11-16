@@ -43,14 +43,59 @@ In the judge demo project, payment runs have no **Approved** or **Released** sta
 2. Select the transition into **Approved**, add the rule **Safi payment run check**; do the same for the transition into **Released**.
 3. **Publish** the workflow. Moving a payment run to Approved with Jira's own status button now fails with "Safi: approve this payment run in the Safi panel first."
 
+## A payment agent asks Safi first (Rovo Studio, "Payment runner")
+
+**For Claude in Chrome on the demo site.** It shows README "What's new" item 2: an agent that isn't Safi's own asks Safi before paying, and the question is ledgered. This hasn't been run yet (UNVERIFIED live). Menu paths come from Atlassian's Rovo MCP tutorial (https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/) and the Rovo Studio guide (https://support.atlassian.com/rovo/docs/create-and-edit-agents/), read 2026-11-16. If a name on screen differs, use the nearest match and write down what it said.
+
+**Before you start**
+- **Install.** The demo site now has two Safi installs, development and production. MC-68 belongs to the **development** install's data, so use that one wherever two Safi entries appear. The development one should show "(DEVELOPMENT)" after its name (UNVERIFIED on screen).
+- **Freeze.** Admin page (Jira settings > Apps > Safi), card **Release freeze**: it must read **Releases allowed**. While frozen, every answer is DO_NOT_PAY, FROZEN.
+- **Ledger count.** Open MC-68, open the Safi panel (apps icon under the title, then Safi) and press **Verify ledger**. Write down the line "Ledger intact: N entries across M ledgers".
+
+**Create the agent (once)**
+1. In Jira, select **Ask Rovo** on the top menu. In the Rovo side panel, open the agent selector, choose **Create agent**, then **skip to manual step**.
+2. **Name:** `Payment runner`. **Description:** `Checks each payment line with Safi before anyone pays it.`
+3. **Behavior** (or Instructions):
+   `Before you say a payment line can be paid, call the Is it safe to pay tool with the vendor id, account scheme, account number, bank code and amount from the line. Report the decision and the reason code exactly as the tool returns them. If the decision is not PAY, say "Do not pay" first. Never guess an account.`
+4. **Tools** > **Add tools** > scroll to **Connected apps** > **safi** (the development one) > **Is it safe to pay** > **Add**. Add nothing else.
+5. Select **Publish**. The Studio guide calls this button **Create** or **Activate**; press whichever shows.
+
+**Ask it**
+1. Start a new chat with **Payment runner** and send exactly:
+   `MC-68 line P-2002: pay vendor V-1003 (Northwind Packaging), account scheme US_ABA, account 000987654321, bank code 021000021, amount USD 880.00. Is it safe to pay?`
+2. If Rovo asks to allow the tool, allow it, and write down the wording it showed.
+
+**Expect**
+- The decision **DO_NOT_PAY** and the reason **ACCOUNT_MISMATCH**, with the tool's sentence "This account does not match the verified record. Do not pay." Rovo may paraphrase, but the decision and reason code must be there.
+- The account given back only as **\*\*\*\*4321**. Neither the account on record (000123456789) nor its last four digits (6789) appears anywhere.
+- If the agent shows who asked, it reads "Safi Analyst (agent) for <your name>". That label is a known mislabel for agents other than Safi Analyst; see "Known gaps" below.
+
+**Check the ledger entry**
+1. Back on MC-68, press **Verify ledger** again.
+2. **Expect** "Ledger intact: N+1 entries across M ledgers", one more entry than before, if nothing else happened in between.
+
+   No screen shows the vendor's own ledger. The new entry should be: ledger `vendor:V-1003`, action "Checked whether it is safe to pay", new value DO_NOT_PAY, reason "ACCOUNT_MISMATCH for US_ABA \*\*\*\*4321", amount "USD 880.00", and the actor is the agent acting for you.
+3. Write down the time of the question, so Claude can match the call in `forge logs -e development`. UNVERIFIED: whether the call leaves a log line.
+
+**Fail if**
+- the account on record or 6789 appears anywhere;
+- the agent offers any action besides **Is it safe to pay**;
+- the answer is PAY;
+- the entry count doesn't go up.
+
+If the answer is "Safi Analyst only answers for a named person signed in to Jira.", Rovo Studio didn't pass your account to Safi and Safi refused, which is the safe outcome. Record it: it means item 2 doesn't work from Rovo Studio yet.
+
+**Screenshots:** `pc-12a-payment-runner-tools.png` (the Tools list), `pc-12b-payment-runner-answer.png`, `pc-12c-verify-ledger.png`
+
+**Known gaps (UNVERIFIED, for Eddy)**
+- The ledger names every agent "Safi Analyst". Safi can't yet tell its own agent from a Rovo Studio agent.
+- The tutorial says a tool call's context carries a `moduleKey`, which would let Safi label these calls "an AI agent for <person>". That isn't built.
+
 ## Connecting Safi's MCP tools (UNVERIFIED until tested on the demo site)
 
 Safi exposes two read-only tools through `rovo:mcp`: **Is it safe to pay** (`is-safe-to-pay`) and **Get Safi case status** (`get-case-status`). They answer only; they never return an account number or a contact value; every call is written to Safi's ledger as "Safi Analyst (agent) for <the signed-in person>". Steps follow Atlassian's Rovo MCP guide (https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/).
 
-**From Rovo Studio (a custom agent):**
-1. In Jira, select **Ask Rovo** on the top menu. In the Rovo side panel, open the agent selector and choose **Create agent**, then **skip to manual step**.
-2. In the agent configuration, find **Tools**, select **Add tools**, scroll to **Connected apps**, select **Safi**, then select **Is it safe to pay** and **Get Safi case status**, and **Add**.
-3. Name the agent (for example "AP payment checker") and **Publish**. Pick it in the agent selector and ask "Is it safe to pay V-1003 account 000987654321 routing 021000021?". Expect **DO_NOT_PAY, ACCOUNT_MISMATCH**.
+**From Rovo Studio (a custom agent):** see "A payment agent asks Safi first" above.
 
 **From Claude Code (an external MCP client):**
 1. A site admin turns external exposure on (it is off by default): https://admin.atlassian.com > **Apps > Sites > your site > Connected apps** > **Safi** > app details > **Tools**, turn on both tools.

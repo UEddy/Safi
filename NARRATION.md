@@ -62,7 +62,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 15 words spoken, 90 words a minute.
 
-## Shot 7: Moment 2: the agent counts as its person (1:12 to 1:26, target 14 seconds) JSM
+## Shot 7: Moment 2, new idea 1 of 3: the agent counts as its person (1:12 to 1:26, target 14 seconds) JSM
 
 **Caption:** Can my AI teammate approve it for me? It counts as the person it works for. I'm the verifier, so it refuses, and changes nothing.
 
@@ -82,7 +82,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 13 words spoken, 87 words a minute.
 
-## Shot 9: Moment 3: change and revert (1:35 to 1:57, target 22 seconds)
+## Shot 9: Moment 3: change and revert (1:35 to 1:54, target 19 seconds)
 
 **Caption:** Then the insider. They change the account in the ERP, export the payment file, and change it back. Safi checks every line against verified accounts. This one pays an account Safi never verified. Blocked.
 
@@ -90,27 +90,39 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 > Then the insider. They change the account in the E R P, export the payment file, and change it back. Sah-fee checks every line against verified accounts. This one pays an account Sah-fee never verified. Blocked.
 
-36 words spoken, 98 words a minute.
+36 words spoken, 114 words a minute (was 22 seconds; cut to 19 to make room for the three new ideas).
 
-## Shot 10: Moment 4: ask before paying (1:57 to 2:10, target 13 seconds)
+## Shot 10: Moment 4, new idea 2 of 3: another agent asks first (1:54 to 2:08, target 14 seconds)
 
-**Caption:** Any AI that pays bills can ask Safi first. Do not pay, account mismatch. The account on record is never shown, and every question is logged.
+**Caption:** Other AI agents can ask Safi first. This payment agent from Rovo Studio calls Safi's MCP tool. Do not pay: account mismatch. The account on record is never shown, and the question is logged as acting for me.
 
-**Spoken** (save as `vo-10.mp3`):
+**Spoken** (save as `vo-10.mp3`, new text):
 
-> Any A I that pays bills can ask Sah-fee first. Do not pay. Account mismatch. The account on record is never shown, and every question is logged.
+> Other A I agents can ask Sah-fee first. This payment agent from Rovo Studio calls Sah-fee's M C P tool. Do not pay: account mismatch. Logged as acting for me.
 
-27 words spoken, 125 words a minute.
+30 words spoken, 129 words a minute.
 
-## Shot 11: Moment 5: the freeze, and unfreezing alone (2:10 to 2:26, target 16 seconds)
+## Shot 11: Moment 5, new idea 3 of 3: the ledger freezes releases itself (2:08 to 2:26, target 18 seconds)
 
-**Caption:** If anyone tampers with the ledger, every release freezes. One admin can freeze; two must unfreeze. In this demo, a demo admin gives the first approval, so I give the second.
+Needs the tamper drill (designed, not built; Eddy decides). Without it, use the fallback block below instead.
 
-**Spoken** (save as `vo-11.mp3`):
+**Caption:** Now a drill: someone edits one ledger entry. Safi's check catches it and freezes every release by itself. Unfreezing takes two admins; in this demo, a demo admin gives the first, so I give the second.
 
-> If anyone tampers with the ledger, every release freezes. One admin can freeze. Two must unfreeze. In this demo, a demo admin gives the first approval, so I give the second.
+**Spoken** (save as `vo-11.mp3`, new text):
 
-31 words spoken, 116 words a minute.
+> Now a drill. Someone edits one ledger entry. Sah-fee's check catches it, and freezes every release by itself. Unfreezing takes two admins. Here a demo admin gives the first, and I give the second.
+
+34 words spoken, 113 words a minute.
+
+### Shot 11 fallback, without the drill (same 18 seconds)
+
+**Caption:** If Safi's hourly check finds an edited ledger entry, it freezes every release by itself. Here an admin freezes by hand. Unfreezing takes two admins; a demo admin gives the first, so I give the second.
+
+**Spoken** (save as `vo-11.mp3` instead):
+
+> If Sah-fee's hourly check finds an edited ledger entry, it freezes every release by itself. Here an admin freezes by hand. Unfreezing takes two admins. A demo admin gives the first; I give the second.
+
+35 words spoken, 117 words a minute.
 
 ## Shot 12: Limits card (2:26 to 2:37, target 11 seconds)
 
@@ -132,7 +144,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 10 words spoken, 100 words a minute.
 
-**Total:** 163 seconds (2:43), 303 words spoken, 112 words a minute on average.
+**Total:** 163 seconds (2:43), 309 words spoken with the drill (310 with the shot 11 fallback), 114 words a minute on average. Every block stays under 130 words a minute.
 
 ## Optional: shot 9b, Jira refuses the status button (target 10 seconds)
 

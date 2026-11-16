@@ -19,12 +19,14 @@ How Eddy makes the narration audio for [VIDEO.md](VIDEO.md) with ElevenLabs text
 | 6 | `vo-06.mp3` | 1:02 | 1860 | 10 s | 300 |
 | 7 | `vo-07.mp3` | 1:12 | 2160 | 14 s | 420 |
 | 8 | `vo-08.mp3` | 1:26 | 2580 | 9 s | 270 |
-| 9 | `vo-09.mp3` | 1:35 | 2850 | 22 s | 660 |
-| 10 | `vo-10.mp3` | 1:57 | 3510 | 13 s | 390 |
-| 11 | `vo-11.mp3` | 2:10 | 3900 | 16 s | 480 |
+| 9 | `vo-09.mp3` | 1:35 | 2850 | 19 s (was 22) | 570 |
+| 10 | `vo-10.mp3` (new text) | 1:54 | 3420 | 14 s (was 13) | 420 |
+| 11 | `vo-11.mp3` (new text: drill, or the fallback) | 2:08 | 3840 | 18 s (was 16) | 540 |
 | 12 | `vo-12.mp3` | 2:26 | 4380 | 11 s | 330 |
 | 13 | `vo-13.mp3` | 2:37 | 4710 | 6 s | 180 |
 | 9b (optional) | `vo-09b.mp3` | after shot 9 | shift every later block by 300 frames | 10 s | 300 |
+
+**Clip changes (2026-11-16, the three new-idea beats):** `vo-09` keeps its words; regenerate it only if it runs over 19 s. `vo-10` and `vo-11` have new text: regenerate both, `vo-11` from the drill block or the fallback block, whichever shot 11 uses. Blocks 12 and 13 keep their start frames (4380 and 4710); the total stays 4,890 frames.
 
 Settings used: voice ____ , model ____ , stability ____ , similarity ____ , speed ____ (fill in when generating).
 

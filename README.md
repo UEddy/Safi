@@ -8,6 +8,14 @@
 
 **Safi holds every change to a payee's bank details until people other than the requester verify it, then checks every payment file against what they verified.**
 
+## What's new
+
+Callbacks and dual approval are long-standing practice. These three are not:
+
+1. **An agent counts as the person it acts for.** Safi Analyst never takes a deciding role, and when it acts for you, Safi treats it as you: if you requested a change, your agent can't verify it. Seen live (2026-11-15). **Where:** JUDGES.md judge path, step 4 (item 5, Dormant Paper, then Rovo chat).
+2. **Other AI agents ask Safi before paying.** Any agent built in Rovo Studio can add Safi's read-only **Is it safe to pay** tool (`is-safe-to-pay`, from Safi's `rovo:mcp` module) and get PAY or DO_NOT_PAY with a reason, never the account on record. Every question is written to Safi's ledger as an agent acting for the signed-in person. UNVERIFIED live: no agent other than Safi Analyst has called it yet. **Where:** JUDGES.md, "A payment agent asks Safi first (Rovo Studio)".
+3. **The ledger freezes releases by itself.** Safi checks its hash-chained ledger every hour. If an entry was edited, deleted or forged, Safi raises the alarm "Ledger check failed" and freezes every release, and two admins must unfreeze. UNVERIFIED live: unit-tested only; it has not been seen on the demo site. **Where:** admin page, tabs **Health** (the hourly check) and **Alarms**.
+
 ## The problem
 
 A "supplier" emails accounts payable new bank details, often from its real, hacked mailbox, and the next payment goes to the attacker. Business email compromise cost US victims **$3,046,598,558 across 24,768 complaints in 2025** (FBI IC3 2025 report, cited in [RESEARCH.md](RESEARCH.md)). Spotting fakes fails when the mailbox is genuine, so Safi doesn't try: no email, invoice, page or AI answer can lift a hold.
