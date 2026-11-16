@@ -28,7 +28,7 @@ Accounts payable and payroll teams running requests in Jira Service Management, 
 
 ## Try it in 5 minutes
 
-[JUDGES.md](JUDGES.md): **Jira settings > Apps > Safi** > **Set up judge demo**, then eight steps as yourself, in a desktop browser. Open the Safi panel on a work item with the apps icon under the title, then Safi. Install link: **TODO**.
+[JUDGES.md](JUDGES.md): **Jira settings > Apps > Safi** > **Set up judge demo**, then eight steps as yourself, in a desktop browser. Open the Safi panel on a work item with the apps icon under the title, then Safi. Install link: **TODO**. If a Safi page shows only grey placeholder bars for more than 30 seconds, reload it. This can happen the first time a Safi page opens after a quiet period.
 
 ## Screenshots
 

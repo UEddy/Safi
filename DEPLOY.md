@@ -1,6 +1,17 @@
-# Production deploy and install link (prepared, not done)
+# Production deploy and install link
 
-**Nothing here has been run.** Eddy approves the production deploy at the PC (CLAUDE.md: production deploys and changing distribution are irreversible-class actions). Every command was checked against the Forge CLI 15.1.0 `--help` in this workspace; every console step against developer.atlassian.com (sources at the end), read on 2026-11-15. UNVERIFIED marks what the docs don't state.
+**Status (2026-11-16):** sections 2 and the demo site install are done; section 3 (sharing) is **not** done and waits for Eddy's separate approval after the production recheck. Eddy approves each irreversible-class step (CLAUDE.md: production deploys and changing distribution).
+
+## Run log, 2026-11-16 (Eddy's approval of the production deploy)
+
+- From `app/` on `main`: `npm ci`; `npm test` 353 of 353 pass; `forge lint` "No issues found."
+- `forge variables list -e production`: `SAFI_HASH_SALT` listed, encrypted; the CLI notes "the values of encrypted variables are shown as ****" (resolves the UNVERIFIED in section 2).
+- `forge deploy -e production --non-interactive`: "Deployed safi to the production environment." Production version **2.0.0**, eligible for Runs on Atlassian. The CLI also said "We've detected new scopes or egress URLs in your app", as expected for the first production deploy; the manifest still holds exactly the five scopes below and no egress.
+- `forge eligibility -e production`: eligible for Runs on Atlassian.
+- `forge install -e production -s one-atlas-huex.atlassian.net -p jira --non-interactive` (no `--confirm-scopes`): listed exactly `read:jira-work`, `write:jira-work`, `read:jira-user`, `read:servicedesk-request`, `read:chat:rovo`, then "Install in Jira complete!"
+- `forge install list`: production installation `152e5205-970c-43ed-af49-c7c7bb366a41` (version 2) and the development installation `1d2aefe9-09bf-4a49-91e7-dfe71839842e` (version 4), both on one-atlas-huex, both "Up-to-date". A site can hold both environments at once (seen here; not stated in the docs).
+- The production install has its own Forge SQL database, so it starts empty: no demo data until **Set up judge demo** is pressed there.
+- Distribution sharing: **not** turned on. Every command was checked against the Forge CLI 15.1.0 `--help` in this workspace; every console step against developer.atlassian.com (sources at the end), read on 2026-11-15. UNVERIFIED marks what the docs don't state.
 
 ## 0. Before anything: the frozen scopes
 
@@ -22,14 +33,14 @@
 
 | Thing | Development (today) | Production | How to set it in production |
 |---|---|---|---|
-| `SAFI_HASH_SALT` (HMAC key version 1) | set, encrypted | **not set**; Safi refuses to hash anything without it (fail closed) | Eddy only, on his own machine: JUDGES.md "Setting the production hash key" (generate with `openssl rand`, keep the offline copy, `forge variables set --encrypt -e production SAFI_HASH_SALT "$SAFI_KEY"`, `unset SAFI_KEY`). Never pasted into chat or a file in the repository |
+| `SAFI_HASH_SALT` (HMAC key version 1) | set, encrypted | set, encrypted (by Eddy before the first production deploy; Safi refuses to hash anything without it) | Eddy only, on his own machine: JUDGES.md "Setting the production hash key" (generate with `openssl rand`, keep the offline copy, `forge variables set --encrypt -e production SAFI_HASH_SALT "$SAFI_KEY"`, `unset SAFI_KEY`). Never pasted into chat or a file in the repository |
 | `SAFI_HASH_KEY_VERSION` | not set (defaults to 1) | leave unset | nothing |
 | Variables in general | per environment | separate values per environment, and "the change won't take effect in your app until you redeploy" (VERIFIED) | set before the first production deploy, or redeploy after |
 | Data (Forge SQL) | the demo site's database | one database per installation; a fresh install starts empty | nothing; migrations run on first use and hourly |
 | Demo mode | on (demo data loaded) | off on a fresh install, but **available**: the registry is empty, so a judge's **Set up judge demo** turns it on | nothing; it ends for good after a real import |
 | Demo groups | seeded on the demo site | none until the judge presses **Set up judge demo** | nothing |
 | Scheduled trigger (hourly ledger check) | runs for the dev install | runs for each production installation | nothing (UNVERIFIED: first run timing after install) |
-| Version | development 4.10.0 | production starts at its own first version | `forge deploy -e production` |
+| Version | development 4.13.0 | production 2.0.0 (2026-11-16) | `forge deploy -e production` |
 | App id | the same app (`616c9bcf-d309-4158-981d-807a1d777f8e`) | the same app, production environment | nothing |
 | MCP URL for external clients | `https://mcp.atlassian.com/forge/<app id>` | the same URL; which environment it reaches is UNVERIFIED | JUDGES.md MCP section |
 
