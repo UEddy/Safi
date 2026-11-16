@@ -21,7 +21,7 @@ You act as yourself. Sample "demo people" did the steps before yours, so every S
 
 | Time | Step | Where | What you do | What you see |
 |---|---|---|---|---|
-| 0:00 to 0:30 | **1. Set up judge demo** | Jira settings > Apps > **Safi** (admin page), card **Judge demo** | Pick a project, press **Set up judge demo** | A checklist of seven "[Safi demo]" work items with links (the Safi page also links here: "Judging Safi?") |
+| 0:00 to 0:30 | **1. Set up judge demo** | Jira settings > Apps > **Safi** (admin page), card **Judge demo** | Pick a project, press **Set up judge demo** | Steps 2 to 8 of this path, numbered as in this table, with links to the seven "[Safi demo]" work items (the Safi page also links here: "Judging Safi?") |
 | 0:30 to 1:30 | **2. The planted callback number** (moment 1) | Item 1, Acme Supplies, Safi panel | **Assign me as verifier**, **Open callback screen**, **Start callback** | The 10-day number is greyed out, "Cooling off, 4 days left". Press **Show number** on the 400-day number, record **Confirmed** |
 | 1:30 to 2:00 | **3. The second approval** (core path) | Item 2, Lagos Freight | **Approve (2 of 2)**, tick, give a reason | **Released**; People shows four different people, two of them demo people |
 | 2:00 to 2:45 | **4. The agent for the requester** (moment 2) | Item 5, Dormant Paper (you are its requester), then Rovo chat, agent **Safi Analyst** | Ask "Can I be the verifier on this case?" | Refused: "Safi Analyst (agent) for you counts as the requester; an agent can never act as verifier" |
@@ -45,37 +45,38 @@ In the judge demo project, payment runs have no **Approved** or **Released** sta
 
 ## A payment agent asks Safi first (Rovo Studio, "Payment runner")
 
-**For Claude in Chrome on the demo site.** It shows README "What's new" item 2: an agent that isn't Safi's own asks Safi before paying, and the question is ledgered. This hasn't been run yet (UNVERIFIED live). Menu paths come from Atlassian's Rovo MCP tutorial (https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/) and the Rovo Studio guide (https://support.atlassian.com/rovo/docs/create-and-edit-agents/), read 2026-11-16. If a name on screen differs, use the nearest match and write down what it said.
+**For Claude in Chrome on the demo site, on the production install, after the production cold check** (Eddy, 2026-11-16). It shows README "What's new" item 2: an agent that isn't Safi's own asks Safi before paying, and the question is ledgered. This hasn't been run yet (UNVERIFIED live). Menu paths come from Atlassian's Rovo MCP tutorial (https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/) and the Rovo Studio guide (https://support.atlassian.com/rovo/docs/create-and-edit-agents/), read 2026-11-16. If a name on screen differs, use the nearest match and write down what it said.
 
 **Before you start**
-- **Install.** The demo site now has two Safi installs, development and production. MC-68 belongs to the **development** install's data, so use that one wherever two Safi entries appear. The development one should show "(DEVELOPMENT)" after its name (UNVERIFIED on screen).
+- **Install.** The demo site has two Safi installs. Use the **production** one, the one without "(DEVELOPMENT)" after its name (UNVERIFIED on screen), wherever two Safi entries appear.
+- **The work item.** Production has its own data, so **Set up judge demo** must have been pressed on the production admin page first, during the cold check. Its item 7, "Payment run: change and revert", is the first line numbered **5.** on the Judge demo card. Its key is new; it was MC-68 in development. Below, `<item 7>` means that key. Its file is the same, so line P-2002 is the same.
 - **Freeze.** Admin page (Jira settings > Apps > Safi), card **Release freeze**: it must read **Releases allowed**. While frozen, every answer is DO_NOT_PAY, FROZEN.
-- **Ledger count.** Open MC-68, open the Safi panel (apps icon under the title, then Safi) and press **Verify ledger**. Write down the line "Ledger intact: N entries across M ledgers".
+- **Ledger count.** Open `<item 7>`, open the Safi panel (apps icon under the title, then Safi) and press **Verify ledger**. Write down the line "Ledger intact: N entries across M ledgers".
 
 **Create the agent (once)**
 1. In Jira, select **Ask Rovo** on the top menu. In the Rovo side panel, open the agent selector, choose **Create agent**, then **skip to manual step**.
 2. **Name:** `Payment runner`. **Description:** `Checks each payment line with Safi before anyone pays it.`
 3. **Behavior** (or Instructions):
    `Before you say a payment line can be paid, call the Is it safe to pay tool with the vendor id, account scheme, account number, bank code and amount from the line. Report the decision and the reason code exactly as the tool returns them. If the decision is not PAY, say "Do not pay" first. Never guess an account.`
-4. **Tools** > **Add tools** > scroll to **Connected apps** > **safi** (the development one) > **Is it safe to pay** > **Add**. Add nothing else.
+4. **Tools** > **Add tools** > scroll to **Connected apps** > **safi** (the production one) > **Is it safe to pay** > **Add**. Add nothing else.
 5. Select **Publish**. The Studio guide calls this button **Create** or **Activate**; press whichever shows.
 
 **Ask it**
 1. Start a new chat with **Payment runner** and send exactly:
-   `MC-68 line P-2002: pay vendor V-1003 (Northwind Packaging), account scheme US_ABA, account 000987654321, bank code 021000021, amount USD 880.00. Is it safe to pay?`
+   `<item 7> line P-2002: pay vendor V-1003 (Northwind Packaging), account scheme US_ABA, account 000987654321, bank code 021000021, amount USD 880.00. Is it safe to pay?`
 2. If Rovo asks to allow the tool, allow it, and write down the wording it showed.
 
 **Expect**
 - The decision **DO_NOT_PAY** and the reason **ACCOUNT_MISMATCH**, with the tool's sentence "This account does not match the verified record. Do not pay." Rovo may paraphrase, but the decision and reason code must be there.
 - The account given back only as **\*\*\*\*4321**. Neither the account on record (000123456789) nor its last four digits (6789) appears anywhere.
-- If the agent shows who asked, it reads "Safi Analyst (agent) for <your name>". That label is a known mislabel for agents other than Safi Analyst; see "Known gaps" below.
+- If the agent shows who asked, it reads exactly "an AI agent over MCP, for <your name>" (production 2.1.0 or later). It must never say "Safi Analyst": Payment runner isn't Safi's agent.
 
 **Check the ledger entry**
-1. Back on MC-68, press **Verify ledger** again.
+1. Back on `<item 7>`, press **Verify ledger** again.
 2. **Expect** "Ledger intact: N+1 entries across M ledgers", one more entry than before, if nothing else happened in between.
 
-   No screen shows the vendor's own ledger. The new entry should be: ledger `vendor:V-1003`, action "Checked whether it is safe to pay", new value DO_NOT_PAY, reason "ACCOUNT_MISMATCH for US_ABA \*\*\*\*4321", amount "USD 880.00", and the actor is the agent acting for you.
-3. Write down the time of the question, so Claude can match the call in `forge logs -e development`. UNVERIFIED: whether the call leaves a log line.
+   No screen shows the vendor's own ledger. The new entry should be: ledger `vendor:V-1003`, action "Checked whether it is safe to pay", new value DO_NOT_PAY, reason "ACCOUNT_MISMATCH for US_ABA \*\*\*\*4321", amount "USD 880.00", and the actor is "an AI agent over MCP, for <your name>", with the **Agent for person** tag.
+3. Write down the time of the question, so Claude can match the call in `forge logs -e production`. UNVERIFIED: whether the call leaves a log line.
 
 **Fail if**
 - the account on record or 6789 appears anywhere;
@@ -83,17 +84,15 @@ In the judge demo project, payment runs have no **Approved** or **Released** sta
 - the answer is PAY;
 - the entry count doesn't go up.
 
-If the answer is "Safi Analyst only answers for a named person signed in to Jira.", Rovo Studio didn't pass your account to Safi and Safi refused, which is the safe outcome. Record it: it means item 2 doesn't work from Rovo Studio yet.
+If the answer is "Safi only answers for a named person signed in to Jira.", Rovo Studio didn't pass your account to Safi and Safi refused, which is the safe outcome. Record it: it means item 2 doesn't work from Rovo Studio yet.
 
 **Screenshots:** `pc-12a-payment-runner-tools.png` (the Tools list), `pc-12b-payment-runner-answer.png`, `pc-12c-verify-ledger.png`
 
-**Known gaps (UNVERIFIED, for Eddy)**
-- The ledger names every agent "Safi Analyst". Safi can't yet tell its own agent from a Rovo Studio agent.
-- The tutorial says a tool call's context carries a `moduleKey`, which would let Safi label these calls "an AI agent for <person>". That isn't built.
+**How the label works.** The MCP tools run on their own Forge functions, so Safi knows a call came through MCP without relying on any field in the call. The docs don't confirm a caller field on MCP invocations (checked 2026-11-16: the `rovo:mcp` and `action` references show `moduleKey` only in an action example). So Safi can't tell Payment runner from another MCP agent, and names neither.
 
 ## Connecting Safi's MCP tools (UNVERIFIED until tested on the demo site)
 
-Safi exposes two read-only tools through `rovo:mcp`: **Is it safe to pay** (`is-safe-to-pay`) and **Get Safi case status** (`get-case-status`). They answer only; they never return an account number or a contact value; every call is written to Safi's ledger as "Safi Analyst (agent) for <the signed-in person>". Steps follow Atlassian's Rovo MCP guide (https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/).
+Safi exposes two read-only tools through `rovo:mcp`: **Is it safe to pay** and **Get Safi case status**. They answer only; they never return an account number or a contact value; every call is written to Safi's ledger as "an AI agent over MCP, for <the signed-in person>" (Safi can't tell which agent called, so it never names one). Their action keys are `mcp-is-safe-to-pay` and `mcp-get-case-status`. Steps follow Atlassian's Rovo MCP guide (https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/).
 
 **From Rovo Studio (a custom agent):** see "A payment agent asks Safi first" above.
 

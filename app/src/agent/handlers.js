@@ -25,12 +25,14 @@ const ROLE_BY_NAME = { requester: ROLES.REQUESTER, verifier: ROLES.VERIFIER, app
 
 export function agentHandlers(db, deps) {
   const now = () => deps.now ?? Date.now();
-  const whoAsks = async (payload, context) => resolveActor({ type: SOURCES.ACTION, accountId: invokerId(payload, context) }, deps.lookupUser);
+  // deps.via: SOURCES.ACTION for Safi Analyst's actions, SOURCES.MCP for the rovo:mcp tools (src/agent.js).
+  const via = deps.via === SOURCES.MCP ? SOURCES.MCP : SOURCES.ACTION;
+  const whoAsks = async (payload, context) => resolveActor({ type: via, accountId: invokerId(payload, context) }, deps.lookupUser);
 
   // D8: answer about a work item only if the invoking user can see it in Jira. Fails closed.
   async function loadCase(payload, context) {
     const actor = await whoAsks(payload, context);
-    if (actor.kind !== KINDS.AGENT_FOR) throw fail('NO_PERSON', 'Safi Analyst only answers for a named person signed in to Jira.');
+    if (actor.kind !== KINDS.AGENT_FOR) throw fail('NO_PERSON', 'Safi only answers for a named person signed in to Jira.');
     const key = issueKeyOf(payload);
     if (!key) throw fail('NO_ISSUE', 'Tell me which work item, for example AP-12.');
     const visible = await deps.canBrowse(key).catch(() => false);
@@ -97,7 +99,7 @@ export function agentHandlers(db, deps) {
     /** get-vendor-status: status, the paid-today account mask, contact ages and open cases. Never a contact value. */
     async getVendorStatus(payload, context) {
       const actor = await whoAsks(payload, context);
-      if (actor.kind !== KINDS.AGENT_FOR) throw fail('NO_PERSON', 'Safi Analyst only answers for a named person signed in to Jira.');
+      if (actor.kind !== KINDS.AGENT_FOR) throw fail('NO_PERSON', 'Safi only answers for a named person signed in to Jira.');
       const id = String(payload?.vendorId ?? '').trim();
       const v = id ? await R.vendor(db, id) : null;
       // Every call is ledgered on the vendor's ledger as the agent for the person asking (Eddy, 2026-11-15).
@@ -120,7 +122,7 @@ export function agentHandlers(db, deps) {
     /** is-safe-to-pay (SPEC.md 6.2): match or no match only, never the stored account; every call is ledgered. */
     async isSafeToPay(payload, context) {
       const actor = await whoAsks(payload, context);
-      if (actor.kind !== KINDS.AGENT_FOR) throw fail('NO_PERSON', 'Safi Analyst only answers for a named person signed in to Jira.');
+      if (actor.kind !== KINDS.AGENT_FOR) throw fail('NO_PERSON', 'Safi only answers for a named person signed in to Jira.');
       const id = String(payload?.vendorId ?? '').trim();
       let h;
       try { h = hashAccount({ scheme: payload?.accountScheme, account: payload?.account, bankCode: payload?.bankCode }); } catch (e) { throw fail('BAD_ACCOUNT', `I couldn't read that account: ${e.message}.`); }
@@ -140,11 +142,11 @@ export function agentHandlers(db, deps) {
 
 // Forge function errors become a plain sentence for the agent to relay (no stack traces).
 // Agent and MCP refusals are ledgered too (review R12), with the person the agent acts for.
-export const asAction = (fn, { db, name } = {}) => async (payload, context) => {
+export const asAction = (fn, { db, name, surface = 'rovo-action' } = {}) => async (payload, context) => {
   try {
     return await fn(payload, context);
   } catch (e) {
-    if (e?.code && db) await logRefusal(db, { surface: 'rovo-action', fn: name ?? 'action', code: e.code, accountId: context?.principal?.accountId ?? null, message: e.message });
+    if (e?.code && db) await logRefusal(db, { surface, fn: name ?? 'action', code: e.code, accountId: context?.principal?.accountId ?? null, message: e.message });
     return { error: e?.code ?? 'ERROR', message: e?.code ? e.message : 'Safi could not answer that right now. Nothing was changed.' };
   }
 };

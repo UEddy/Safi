@@ -97,7 +97,12 @@ BROWSER-SESSION.md Part D (D01 to D10). D10, the import, ends demo mode for good
    - the lozenge on the freeze alarm reads exactly **Releases frozen**;
    - after unfreezing, the new alarm's lozenge reads exactly **Releases unfrozen**;
    - never "freeze engaged" or "freeze lifted".
-6. **Judge card line 8** (admin page, card **Judge demo**): "8." on the same text line as "Release freeze: the Release freeze card on this page", like "1." to "7." with their links. (Line 8 isn't a link: the card is on this page.)
+6. **Judge demo card numbering** (admin page, card **Judge demo**; 4.14.0):
+   - the lines are numbered **2.** to **8.** as in JUDGES.md's judge path, then one line **Optional.** (Harbor Office Supplies);
+   - **4.** is the Dormant Paper item ("You requested this case. Ask Safi Analyst...");
+   - two lines are **5.**: the change and revert run, then the clean run;
+   - **6.** "Ask before paying: Rovo chat, Safi Analyst" and **8.** "Release freeze: the Release freeze card on this page" have no link;
+   - each number sits on the same text line as its title.
 7. **AP-1 tags** (AP-1, Safi panel):
    - header: **Held** and "Supplier bank change", no **Demo case** tag;
    - row "Payee status": **On hold** then **Sample payee**.
@@ -139,6 +144,11 @@ Each place should show the Safi app icon: a Teal rounded square with the white a
 | P06 | PASS | Freeze; the demo admin Bisi Lawal's 1 of 2 at once (no reload needed); panels "All releases are frozen"; Unfreeze 2 of 2; both alarms (freeze engaged, freeze lifted) acknowledged by the demo admin and closed by Eddy; "No open alarms" |
 | B03 | PASS | First live intake: AP-1 from the portal, held in the same minute (16:03 UTC); see BROWSER-SESSION.md |
 | P07, P08 | not run | |
+
+### P12 Payment runner on production (after the cold check)
+Follow JUDGES.md "A payment agent asks Safi first" exactly, on the **production** install, after the P09 step 1 cold check and **Set up judge demo** there.
+- **Expect:** DO_NOT_PAY, ACCOUNT_MISMATCH, `****4321`, asked by "an AI agent over MCP, for <your name>" (never "Safi Analyst"), and one more ledger entry.
+- **Screenshots:** `pc-12a-payment-runner-tools.png`, `pc-12b-payment-runner-answer.png`, `pc-12c-verify-ledger.png`
 
 ## Results, session 3 (2026-11-16 07:00 WAT, app 4.12.0, safi-spike 4.1.0)
 

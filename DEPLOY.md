@@ -11,7 +11,15 @@
 - `forge install -e production -s one-atlas-huex.atlassian.net -p jira --non-interactive` (no `--confirm-scopes`): listed exactly `read:jira-work`, `write:jira-work`, `read:jira-user`, `read:servicedesk-request`, `read:chat:rovo`, then "Install in Jira complete!"
 - `forge install list`: production installation `152e5205-970c-43ed-af49-c7c7bb366a41` (version 2) and the development installation `1d2aefe9-09bf-4a49-91e7-dfe71839842e` (version 4), both on one-atlas-huex, both "Up-to-date". A site can hold both environments at once (seen here; not stated in the docs).
 - The production install has its own Forge SQL database, so it starts empty: no demo data until **Set up judge demo** is pressed there.
-- Distribution sharing: **not** turned on. Every command was checked against the Forge CLI 15.1.0 `--help` in this workspace; every console step against developer.atlassian.com (sources at the end), read on 2026-11-15. UNVERIFIED marks what the docs don't state.
+- Distribution sharing: **not** turned on.
+
+## Run log, 2026-11-16 (later): production 2.1.0, the MCP caller label
+
+- `npm test` 363 of 363 pass; `forge lint` "No issues found."
+- `forge deploy -e development --non-interactive`: development **4.14.0**.
+- `forge deploy -e production --non-interactive`: "Deployed safi to the production environment." Production **2.1.0** (minor), eligible for Runs on Atlassian. No "new scopes or egress URLs" notice this time. `git diff` of `manifest.yml` changes no permission or scope line; the five scopes are unchanged.
+- `forge install list`: production installation `152e5205-...` major version 2, "Up-to-date", with no reinstall or upgrade needed.
+- The production admin page was **not** opened (Eddy: it stays unopened until Claude in Chrome's cold check). Every command was checked against the Forge CLI 15.1.0 `--help` in this workspace; every console step against developer.atlassian.com (sources at the end), read on 2026-11-15. UNVERIFIED marks what the docs don't state.
 
 ## 0. Before anything: the frozen scopes
 

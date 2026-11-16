@@ -17,13 +17,13 @@ const mcp = manifest.modules['rovo:mcp'] ?? [];
 const toolDefs = () => mcp[0].tools.map((k) => manifest.modules.action.find((a) => a.key === k)).map((a) => ({ key: a.key, name: a.name, description: a.description, inputs: a.inputs }));
 
 // Pins per version. A change to any tool definition needs MCP_TOOLS_VERSION + 1 and a new pin here.
-const PINS = { 1: 'a03cb94815b0f70378d40f57950dfe737f6618414f4db3e0156783f3ef316dfc' };
+const PINS = { 1: 'a03cb94815b0f70378d40f57950dfe737f6618414f4db3e0156783f3ef316dfc', 2: '0aa0a411f4b47f4e12ec884ab6461b1a65a1e92bd82daa85151c1a7531bef9ec' };
 
 describe('rovo:mcp module', () => {
-  test('one module, a name of at most 30 characters, exposing only is-safe-to-pay and get-case-status, both GET actions', () => {
+  test('one module, a name of at most 30 characters, exposing only mcp-is-safe-to-pay and mcp-get-case-status, both GET actions', () => {
     assert.equal(mcp.length, 1, 'an app can have at most one rovo:mcp module');
     assert.ok(mcp[0].name.length <= 30);
-    assert.deepEqual(mcp[0].tools, ['is-safe-to-pay', 'get-case-status']);
+    assert.deepEqual(mcp[0].tools, ['mcp-is-safe-to-pay', 'mcp-get-case-status']);
     for (const d of mcp[0].tools) assert.equal(manifest.modules.action.find((a) => a.key === d).actionVerb, 'GET');
   });
   test('F35: tool descriptions are pinned to MCP_TOOLS_VERSION (a silent change fails here)', () => {

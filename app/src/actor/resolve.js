@@ -19,6 +19,11 @@ export const SOURCES = Object.freeze({
 });
 
 export const SAFI_AGENT_ID = 'safi-analyst';
+// Calls through Safi's rovo:mcp tools (a Rovo Studio agent or an external MCP client). Safi can't tell which
+// agent made them (the docs don't confirm a caller field on MCP invocations), so they are never labelled as
+// Safi Analyst (Eddy, 2026-11-16). They reach Safi through their own functions (src/agent.js, mcp*).
+export const MCP_AGENT_ID = 'mcp-client';
+const DEFAULT_AGENT = (via) => (via === SOURCES.MCP ? MCP_AGENT_ID : SAFI_AGENT_ID);
 
 const actor = (kind, { humanAccountId = null, agentId = null, via, displayName = null }) =>
   Object.freeze({ kind, humanAccountId, agentId, via, displayName });
@@ -52,8 +57,8 @@ export async function resolveActor(source, lookupUser) {
     case SOURCES.MCP:
       // R1: an agent invoked by X acts for X. Without a resolvable human it is a bare AGENT.
       if (user?.accountType === 'atlassian')
-        return actor(KINDS.AGENT_FOR, { humanAccountId: accountId, agentId: source.agentId ?? SAFI_AGENT_ID, via, displayName });
-      return actor(KINDS.AGENT, { agentId: source.agentId ?? SAFI_AGENT_ID, via });
+        return actor(KINDS.AGENT_FOR, { humanAccountId: accountId, agentId: source.agentId ?? DEFAULT_AGENT(via), via, displayName });
+      return actor(KINDS.AGENT, { agentId: source.agentId ?? DEFAULT_AGENT(via), via });
 
     case SOURCES.EVENT:
       if (!user) return actor(KINDS.UNKNOWN, { via });
@@ -79,11 +84,14 @@ export async function resolveActor(source, lookupUser) {
 export const accountableHuman = (a) =>
   a && (a.kind === KINDS.HUMAN || a.kind === KINDS.AGENT_FOR || a.kind === KINDS.EXTERNAL_CUSTOMER || a.kind === KINDS.DEMO_PERSON) ? a.humanAccountId : null;
 
+const agentLabel = (agentId) => (agentId === MCP_AGENT_ID ? 'an AI agent over MCP' : 'an AI agent');
+
 export function describeActor(a, agentName = 'Safi Analyst') {
   if (!a) return 'unknown actor';
   const who = a.displayName ?? a.humanAccountId ?? 'unknown';
-  if (a.kind === KINDS.AGENT_FOR) return `${agentName} (agent) for ${who}`;
-  if (a.kind === KINDS.AGENT) return `${a.displayName ?? a.agentId ?? 'agent'} (agent)`;
+  // Only Safi's own agent is named Safi Analyst; any other agent id is named by how it reached Safi.
+  if (a.kind === KINDS.AGENT_FOR) return a.agentId === SAFI_AGENT_ID ? `${agentName} (agent) for ${who}` : `${agentLabel(a.agentId)}, for ${who}`;
+  if (a.kind === KINDS.AGENT) return a.agentId === SAFI_AGENT_ID ? `${agentName} (agent)` : agentLabel(a.agentId);
   if (a.kind === KINDS.SYSTEM) return a.displayName ?? 'Safi';
   if (a.kind === KINDS.EXTERNAL_CUSTOMER) return `${who} (customer)`;
   if (a.kind === KINDS.UNKNOWN) return 'unknown actor';

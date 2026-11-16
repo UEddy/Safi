@@ -15,6 +15,7 @@ import { proposeImport, approveImport, rejectImport, listImports, IMPORT_COLUMNS
 import { demoModeState } from '../registry/demo.js';
 import { formatWhen } from '../cases/view.js';
 import { setUpJudgeDemo, judgeDemoChecklist, PANEL_HINT, demoAdminAssist, FREEZE_STEP } from '../judge/seed.js';
+import { judgeSteps } from '../judge/steps.js';
 import { isDemoPersonId, demoPersonName } from '../actor/demoPeople.js';
 import { CONFIG } from '../config.js';
 import { startRecovery, markRecoveryStep, listRecoveries } from '../recovery/service.js';
@@ -68,7 +69,7 @@ export function adminHandlers(db, deps) {
         importColumns: IMPORT_COLUMNS,
         demo,
         demoBanner: CONFIG.demoBanner,
-        judgeDemo: judge ? { ...judge, items: [...judge.items, FREEZE_STEP] } : null,
+        judgeDemo: judge ? { ...judge, items: [...judge.items, FREEZE_STEP], steps: judgeSteps(judge.items) } : null,
         panelHint: PANEL_HINT,
         recoveries
       };

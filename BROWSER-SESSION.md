@@ -272,7 +272,7 @@ Run with a stopwatch from C01. Each step shows the JUDGES.md time window; note t
 
 ### D09 [optional, outside the browser] MCP from Claude Code (JUDGES.md "From Claude Code")
 - On Eddy's own computer, not in Chrome: admin.atlassian.com > Apps > Sites > the site > Connected apps > **Safi** > Tools, turn both on; `claude mcp add --transport http safi https://mcp.atlassian.com/forge/616c9bcf-d309-4158-981d-807a1d777f8e`; `/mcp`, choose `safi`, complete the OAuth consent; ask "Use Safi to check whether it's safe to pay V-1001 account GB33 BUKB 2020 1555 5555 55."
-- **Expect:** **DO_NOT_PAY**, **ON_HOLD** (while Acme's change is held), and the check on the vendor's ledger as the agent for Eddy. If Safi answers "Safi Analyst only answers for a named person signed in to Jira.", the MCP call carries no person (fails closed): write it down.
+- **Expect:** **DO_NOT_PAY**, **ON_HOLD** (while Acme's change is held), and the check on the vendor's ledger as the agent for Eddy. If Safi answers "Safi only answers for a named person signed in to Jira.", the MCP call carries no person (fails closed): write it down.
 - **Screenshot:** `D09-claude-code-mcp.png`
 
 ### D10 [second admin; optional, LAST, DESTRUCTIVE] Dual-approved import (check 16, check 17 step 2)

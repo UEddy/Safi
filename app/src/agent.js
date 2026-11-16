@@ -5,6 +5,7 @@
 import { sql } from '@forge/sql';
 import { lookupUser, canBrowseAsUser } from './platform/jira.js';
 import { agentHandlers, asAction } from './agent/handlers.js';
+import { SOURCES } from './actor/resolve.js';
 import { setControl } from './controls/store.js';
 
 const db = Object.freeze({
@@ -26,3 +27,9 @@ export const getCaseStatus = seen(asAction(h.getCaseStatus, { db, name: 'getCase
 export const checkRoleEligibility = seen(asAction(h.checkRoleEligibility, { db, name: 'checkRoleEligibility' }));
 export const getVendorStatus = seen(asAction(h.getVendorStatus, { db, name: 'getVendorStatus' }));
 export const isSafeToPay = seen(asAction(h.isSafeToPay, { db, name: 'isSafeToPay' }));
+
+// The rovo:mcp tools (Rovo Studio agents, external MCP clients) reach Safi only through these two functions,
+// so their calls resolve as "an AI agent over MCP, for <person>", never as Safi Analyst (Eddy, 2026-11-16).
+const m = agentHandlers(db, { lookupUser, canBrowse: canBrowseAsUser, via: SOURCES.MCP });
+export const mcpGetCaseStatus = seen(asAction(m.getCaseStatus, { db, name: 'mcpGetCaseStatus', surface: 'rovo-mcp' }));
+export const mcpIsSafeToPay = seen(asAction(m.isSafeToPay, { db, name: 'mcpIsSafeToPay', surface: 'rovo-mcp' }));

@@ -1,4 +1,6 @@
-# Tamper drill: design only (not built, waiting for Eddy's go)
+# Tamper drill: design (GO from Eddy, 2026-11-16, option B; not built yet)
+
+**Schedule:** build starts only after Claude in Chrome reports back on the production check and screenshots. It includes the demo admin rule with the fresh real-ledger check, all 13 tests with their planted bugs, and a deploy to development first.
 
 **Goal.** Show README "What's new" item 3 live: the ledger freezes releases by itself when its integrity check fails. Today that is unit-tested only, so a judge can't see it. This is a proposal, not a decision; nothing here is built. Code references are to `app/src` at commit 94d4b84.
 

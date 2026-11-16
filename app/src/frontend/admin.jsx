@@ -33,12 +33,12 @@ const JudgeDemo = ({ c, act }) => {
         <Inline space="space.100" alignBlock="center"><Heading size="small">Judge demo</Heading>{c.judgeDemo && <Lozenge appearance="success">Set up</Lozenge>}</Inline>
         {c.judgeDemo ? (
           <Stack space="space.100">
-            <Text color="color.text.subtle">Seven sample items in {c.judgeDemo.projectKey}, then the release freeze on this page. Do each step yourself, in this order. Sample people did the steps before yours.</Text>
+            <Text color="color.text.subtle">Step 1 is done: seven sample items in {c.judgeDemo.projectKey}. Do steps 2 to 8 yourself, in this order; the numbers match the judge path in JUDGES.md. Sample people did the steps before yours.</Text>
             <SectionMessage appearance="information"><Text>{c.panelHint}</Text><Text size="small">Jira admins: in the Safi panel's ••• menu, Show for all work items keeps it open on every work item.</Text></SectionMessage>
-            {c.judgeDemo.items.map((i) => (
-              <Stack key={i.key ?? `step-${i.n}`} space="space.0">
-                <Inline space="space.100" alignBlock="baseline"><Text weight="semibold">{i.n}.</Text>{i.key ? <Link href={`/browse/${i.key}`}>{`${i.key} ${i.title}`}</Link> : <Text>{`${i.title}: the Release freeze card on this page`}</Text>}</Inline>
-                <Text size="small" color="color.text.subtle">{i.does}</Text>
+            {(c.judgeDemo.steps ?? []).map((s) => (
+              <Stack key={s.key ?? `step-${s.step}`} space="space.0">
+                <Inline space="space.100" alignBlock="baseline"><Text weight="semibold">{s.step ? `${s.step}.` : 'Optional.'}</Text>{s.key ? <Link href={`/browse/${s.key}`}>{`${s.key} ${s.title}`}</Link> : <Text>{s.title}</Text>}</Inline>
+                <Text size="small" color="color.text.subtle">{s.does}</Text>
               </Stack>
             ))}
           </Stack>
