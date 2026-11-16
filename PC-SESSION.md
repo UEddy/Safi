@@ -70,12 +70,17 @@ Run these from [BROWSER-SESSION.md](BROWSER-SESSION.md) with its expected texts.
 ### Later: needs a second Jira admin or more users
 BROWSER-SESSION.md Part D (D01 to D10). D10, the import, ends demo mode for good; don't run it on this site.
 
-### P09 Rechecks (4.11.0 fixes, cold load fix in 4.13.0): expect exactly X at Y
-1. **Cold first load (the blocker).** Leave the site idle overnight (or at least 2 hours). Then open Jira cog > **Apps** > **Safi** once and time it.
-   - **Expect** within 10 s: the heading "Safi" and the tabs, with "Loading Safi controls..." in the two cards.
-   - **Expect** after 8 s without an answer: the cards change to "Still loading. Safi can take a few more seconds after a quiet period; trying again."
-   - **Expect** after about 16 s at the latest: either the cards filled in, or the red message "Safi controls could not load" with "Safi didn't answer within 16 seconds. Nothing was changed. Reload the page to try again." Never a skeleton that waits forever.
-   - Write down the seconds to filled cards and the WAT time, so Claude can match the logs.
+### P09 Rechecks (4.11.0 fixes, 4.13.0): expect exactly X at Y
+1. **Cold first open (the blocker; likely platform side, UNVERIFIED).** Leave the site idle overnight (or at least 2 hours). Then open Jira cog > **Apps** > **Safi** once and time it. The question is **who is slow**, Jira or Safi, so record what is on screen, not just whether it loaded.
+   - **Jira placeholder only:** Jira's own "Safi" title and grey skeleton bars, and nothing of Safi's. Safi's UI never started, so the delay is in the platform. This is what happened on 2026-11-16. The 4.13.0 read retry can't help here. Note how long it lasts and whether it ends without a reload.
+   - **Safi's own screen:** the heading "Safi", the line "Controls for Jira admins. Every action here needs a reason and is recorded in Safi's ledger." and the tabs, with "Loading Safi controls..." in the cards. Safi has started. If the cards then change to "Still loading. Safi can take a few more seconds after a quiet period; trying again.", the read retry is working.
+   - **End state:** the cards filled in, or after about 16 s the red message "Safi controls could not load" with "Safi didn't answer within 16 seconds. Nothing was changed. Reload the page to try again."
+   - **Write down:**
+     - which of the first two you saw, and for how many seconds;
+     - the seconds until the cards filled in;
+     - the WAT time you opened it.
+
+     Claude matches these against the logs.
 2. **Progress bar** (demo item 3, Harbor Office Supplies, Safi panel; not the judge card, which has no progress bar):
    - exactly five steps: "Requested", "Held", "Called back", "Approved x2", "Released";
    - a dot on each;
@@ -139,7 +144,7 @@ Each place should show the Safi app icon: a Teal rounded square with the white a
 
 | Step | Result | What was shown |
 |---|---|---|
-| P09 cold load | FAIL (blocker) | First admin page load after an overnight idle stayed on the loading skeleton for over 40 s; reload needed. Loads 2 to 4 under 5 s. Logs: four getControls calls 06:07:41 to 06:08:33 UTC, each answered in 0.6 to 1.1 s server side, none between 05:58 and 06:00 UTC. Fix in 4.13.0: reads time out after 8 s and retry once, with a still loading message, then a clear error. Recheck in P09 step 1 (UNVERIFIED until then) |
+| P09 cold load | FAIL (blocker) | First admin page load after an overnight idle stayed on the loading skeleton for over 40 s; reload needed. Loads 2 to 4 under 5 s. Logs: four getControls calls 06:07:41 to 06:08:33 UTC, each answered in 0.6 to 1.1 s server side, none at all during the hang. Correction (Claude in Chrome): the hung load began about 06:06:30 UTC (07:06:30 WAT) and 06:07:41 was the reload, so the hung load never reached Safi. During the hang only Jira's "Safi" title and two grey skeleton bars showed; Safi's own heading and tabs never appeared, so Safi's UI never mounted. Likely platform side, UNVERIFIED. 4.13.0 adds an 8 s read timeout and one retry for slow reads, which can't fix this case. Recheck in P09 step 1 |
 | P09 line 8 | FAIL | "8." sat higher than its text. Fixed in 4.13.0 (baseline alignment); recheck P09 step 6 |
 | P09 progress bar | not checked | Looked for on the judge card; it is on demo item 3's panel (P09 step 2) |
 | P09 lozenges, alarms, AP-1 tags, USD | not checked | Exact expected text now in P09 steps 4, 5, 7, 8 |
