@@ -14,7 +14,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 ## Shot 2: Numbers card (0:06 to 0:19, target 13 seconds)
 
-**Caption:** Emails like that cost US victims over three billion dollars last year. Spotting the fake fails when the supplier's real mailbox was hacked, because the email is genuine.
+**Caption:** Emails like that cost US victims over three billion dollars last year. Spotting the fake fails when the supplier’s real mailbox was hacked, because the email is genuine.
 
 **Spoken** (save as `vo-02.mp3`):
 
@@ -44,7 +44,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 ## Shot 5: Moment 1: the planted number (0:42 to 1:02, target 20 seconds) JSM
 
-**Caption:** The attacker changed the phone number ten days ago, too. Safi only offers a number that has been on file for two weeks. The planted one can't be called, and every number shown is logged first.
+**Caption:** The attacker changed the phone number ten days ago, too. Safi only offers a number that has been on file for two weeks. The planted one can’t be called, and every number shown is logged first.
 
 **Spoken** (save as `vo-05.mp3`):
 
@@ -54,7 +54,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 ## Shot 6: Record the callback (1:02 to 1:12, target 10 seconds) JSM
 
-**Caption:** I record the call. The person who calls can't approve, so two others must.
+**Caption:** I record the call. The person who calls can’t approve, so two others must.
 
 **Spoken** (save as `vo-06.mp3`):
 
@@ -64,7 +64,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 ## Shot 7: Moment 2, new idea 1 of 3: the agent counts as its person (1:12 to 1:26, target 14 seconds) JSM
 
-**Caption:** Can my AI teammate approve it for me? It counts as the person it works for. I'm the verifier, so it refuses, and changes nothing.
+**Caption:** Can my AI teammate approve it for me? It counts as the person it works for. I’m the verifier, so it refuses, and changes nothing.
 
 **Spoken** (save as `vo-07.mp3`):
 
@@ -94,7 +94,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 ## Shot 10: Moment 4, new idea 2 of 3: another agent asks first (1:54 to 2:08, target 14 seconds)
 
-**Caption:** Other AI agents can ask Safi first. This payment agent from Rovo Studio calls Safi's MCP tool. Do not pay: account mismatch. The account on record is never shown, and the question is logged as acting for me.
+**Caption:** Other AI agents can ask Safi first. This payment agent from Rovo Studio calls Safi’s MCP tool. Do not pay: account mismatch. The account on record is never shown, and the question is logged as acting for me.
 
 **Spoken** (save as `vo-10.mp3`, new text):
 
@@ -106,7 +106,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 Needs the tamper drill (designed, not built; Eddy decides). Without it, use the fallback block below instead.
 
-**Caption:** Now a drill: someone edits one ledger entry. Safi's check catches it and freezes every release by itself. Unfreezing takes two admins; in this demo, a demo admin gives the first, so I give the second.
+**Caption:** Now a drill: someone edits one ledger entry. Safi’s check catches it and freezes every release by itself. Unfreezing takes two admins; in this demo, a demo admin gives the first, so I give the second.
 
 **Spoken** (save as `vo-11.mp3`, new text):
 
@@ -116,7 +116,7 @@ Needs the tamper drill (designed, not built; Eddy decides). Without it, use the 
 
 ### Shot 11 fallback, without the drill (same 18 seconds)
 
-**Caption:** If Safi's hourly check finds an edited ledger entry, it freezes every release by itself. Here an admin freezes by hand. Unfreezing takes two admins; a demo admin gives the first, so I give the second.
+**Caption:** If Safi’s hourly check finds an edited ledger entry, it freezes every release by itself. Here an admin freezes by hand. Unfreezing takes two admins; a demo admin gives the first, so I give the second.
 
 **Spoken** (save as `vo-11.mp3` instead):
 
@@ -126,7 +126,7 @@ Needs the tamper drill (designed, not built; Eddy decides). Without it, use the 
 
 ## Shot 12: Limits card (2:26 to 2:37, target 11 seconds)
 
-**Caption:** What we don't stop: a deepfake on the number on file, four people working together, or money sent outside a checked run.
+**Caption:** What we don’t stop: a deepfake on the number on file, four people working together, or money sent outside a checked run.
 
 **Spoken** (save as `vo-12.mp3`):
 
@@ -148,7 +148,7 @@ Needs the tamper drill (designed, not built; Eddy decides). Without it, use the 
 
 ## Optional: shot 9b, Jira refuses the status button (target 10 seconds)
 
-**Caption:** Even Jira's own status button can't approve a payment run. Only Safi's screen can.
+**Caption:** Even Jira’s own status button can’t approve a payment run. Only Safi’s screen can.
 
 **Spoken** (save as `vo-09b.mp3`):
 

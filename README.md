@@ -18,7 +18,7 @@ Callbacks and dual approval are long-standing practice. These three are not:
 
 ## The problem
 
-A "supplier" emails accounts payable new bank details, often from its real, hacked mailbox, and the next payment goes to the attacker. Business email compromise cost US victims **$3,046,598,558 across 24,768 complaints in 2025** (FBI IC3 2025 report, cited in [RESEARCH.md](RESEARCH.md)). Attackers now use AI agents to reach privileged access in hours ([FBI FLASH-20261113-001](https://www.ic3.gov/CSA/2026/261113.pdf), 13 November 2026), and once inside an AP mailbox or Jira account a payee change is the cash-out; Safi is built so that a compromised mailbox, account or agent still can't change a payee's verified account or release a payment run on its own. Spotting fakes fails when the mailbox is genuine, so Safi doesn't try: no email, invoice, page or AI answer can lift a hold.
+A "supplier" emails accounts payable new bank details, often from its real, hacked mailbox, and the next payment goes to the attacker. Business email compromise cost US victims **$3,046,598,558 across 24,768 complaints in 2025** (FBI IC3 2025 report, cited in [RESEARCH.md](RESEARCH.md)). Attackers now use AI agents, and some of their intrusions reached privileged access in under three hours ([FBI FLASH-20261113-001](https://www.ic3.gov/CSA/2026/261113.pdf), 13 November 2026); once inside an AP mailbox or Jira account, a payee change is the cash-out, and Safi is built so that a compromised mailbox, account or agent still can't change a payee's verified account or release a payment run on its own. Spotting fakes fails when the mailbox is genuine, so Safi doesn't try: no email, invoice, page or AI answer can lift a hold.
 
 ## Who it's for
 
