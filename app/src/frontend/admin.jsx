@@ -33,8 +33,16 @@ const JudgeDemo = ({ c, act }) => {
         <Inline space="space.100" alignBlock="center"><Heading size="small">Judge demo</Heading>{c.judgeDemo && <Lozenge appearance="success">Set up</Lozenge>}</Inline>
         {c.judgeDemo ? (
           <Stack space="space.100">
-            <Text color="color.text.subtle">Step 1 is done: seven sample items in {c.judgeDemo.projectKey}. Do steps 2 to 8 yourself, in this order; the numbers match the judge path in JUDGES.md. Sample people did the steps before yours.</Text>
+            <Text color="color.text.subtle">Step 1 is done: sample items in {c.judgeDemo.projectKey}. Do steps 2 to 8 yourself, in this order; the numbers match the judge path in JUDGES.md. Sample people did the steps before yours.</Text>
             <SectionMessage appearance="information"><Text>{c.panelHint}</Text><Text size="small">Jira admins: in the Safi panel's ••• menu, Show for all work items keeps it open on every work item.</Text></SectionMessage>
+            {c.demo.on && (c.judgeDemo.missing ?? []).length > 0 && (
+              <SectionMessage appearance="discovery" title="New demo items">
+                <Stack space="space.100">
+                  <Text>{`This demo was set up before item ${c.judgeDemo.missing.join(', ')} existed. Add it to ${c.judgeDemo.projectKey}; the items already here are not changed.`}</Text>
+                  <Inline><Button appearance="primary" isDisabled={busy} onClick={() => { setBusy(true); act('addMissingJudgeItems', {}).finally(() => setBusy(false)); }}>{busy ? 'Adding...' : 'Add new demo items'}</Button></Inline>
+                </Stack>
+              </SectionMessage>
+            )}
             {(c.judgeDemo.steps ?? []).map((s) => (
               <Stack key={s.key ?? `step-${s.step}`} space="space.0">
                 <Inline space="space.100" alignBlock="baseline"><Text weight="semibold">{s.step ? `${s.label ?? s.step}.` : 'Optional.'}</Text>{s.key ? <Link href={`/browse/${s.key}`}>{`${s.key} ${s.title}`}</Link> : <Text>{s.title}</Text>}</Inline>

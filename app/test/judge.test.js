@@ -38,11 +38,11 @@ describe('Set up judge demo: seven items at every stage (SPEC.md 16.2)', () => {
     const db = makeDb();
     const { created, attached, deps } = fakeJira();
     const r = await setUpJudgeDemo(db, judge, { projectKey: 'MC' }, deps);
-    assert.equal(created.length, 7);
+    assert.equal(created.length, 8, 'seven items plus item 8, the request that talks to AI (2026-11-17)');
     assert.ok(created.every((w) => w.summary.startsWith('[Safi demo] ') && w.labels.includes('safi-demo') && w.issueTypeId === '10001'));
     assert.deepEqual(created.filter((w) => w.labels.includes('safi-payment-run')).map((w) => w.key), ['MC-6', 'MC-7']);
     assert.deepEqual(attached.map((a) => a.key), ['MC-6', 'MC-7']);
-    assert.equal(r.items.length, 7);
+    assert.equal(r.items.length, 8);
 
     assert.deepEqual([(await caseFor(db, 1)).state, (await caseFor(db, 2)).state, (await caseFor(db, 3)).state, (await caseFor(db, 4)).state, (await caseFor(db, 5)).state],
       ['HELD', 'AWAITING_APPROVAL', 'RELEASED', 'REJECTED', 'HELD']);
@@ -107,7 +107,7 @@ describe('Set up judge demo: seven items at every stage (SPEC.md 16.2)', () => {
     const { created, deps } = fakeJira();
     const first = await setUpJudgeDemo(db, judge, { projectKey: 'MC' }, deps);
     const again = await setUpJudgeDemo(db, judge, { projectKey: 'MC' }, deps);
-    assert.equal(created.length, 7);
+    assert.equal(created.length, 8);
     assert.equal(again.alreadySetUp, true);
     assert.deepEqual(again.items.map((i) => i.key), first.items.map((i) => i.key));
   });
@@ -161,7 +161,7 @@ describe('judge mode through the resolvers', () => {
     await assert.rejects(adminHandlers(db, { ...base, isJiraAdmin: async () => false }).setUpJudgeDemo({ ...adminCtx('u-judge'), payload: { projectKey: 'MC' } }), { code: 'NOT_ADMIN' });
     const h = adminHandlers(db, { ...base, isJiraAdmin: async () => true, getUserGroups: async () => ['site-admins', 'jira-servicemanagement-users-one-atlas'] });
     const r = await h.setUpJudgeDemo({ ...adminCtx('u-judge'), payload: { projectKey: 'mc' } });
-    assert.equal(r.items.length, 7);
+    assert.equal(r.items.length, 8);
     assert.equal((await h.getControls(adminCtx('u-judge'))).judgeDemo.items[0].key, 'MC-1');
     const p = await panelHandlers(db, { lookupUser, now: NOW }).getPanel({ context: { accountId: 'u-judge', extension: { type: 'jira:issuePanel', issue: { key: 'MC-2' } } } });
     assert.equal(p.controls.demoBanner, "Demo mode. These cases and people are sample data. Safi's rules run exactly as they would for real. Demo mode switches off for good after your first real import.");

@@ -24,12 +24,15 @@ test('the agent for the requester is step 4 on the card, in JUDGES.md and in REA
   assert.match(readme, /judge path, step 4 \(item 5, Dormant Paper/);
 });
 
-test('every card step names the same item as the JUDGES.md row with that number', () => {
-  for (const s of JUDGE_STEPS.filter((x) => x.step !== null)) {
-    const row = rows.get(s.step);
-    assert.ok(row, `JUDGES.md has no step ${s.step}`);
-    if (s.item === null) assert.doesNotMatch(row.where, /\bitem \d/i, `step ${s.step} has no item on the card`);
-    else assert.match(row.where, new RegExp(`\\bitem ${s.item}\\b`, 'i'), `step ${s.step} should be item ${s.item}`);
+test('every card step names the same items as the JUDGES.md row with that number', () => {
+  const byStep = new Map();
+  for (const s of JUDGE_STEPS.filter((x) => x.step !== null)) byStep.set(s.step, [...(byStep.get(s.step) ?? []), s.item]);
+  for (const [step, list] of byStep) {
+    const row = rows.get(step);
+    assert.ok(row, `JUDGES.md has no step ${step}`);
+    const items = list.filter((i) => i !== null);
+    if (items.length === 0) assert.doesNotMatch(row.where, /\bitem \d/i, `step ${step} has no item on the card`);
+    for (const i of items) assert.match(row.where, new RegExp(`\\bitem ${i}\\b`, 'i'), `step ${step} should name item ${i}`);
   }
 });
 
@@ -41,6 +44,7 @@ test('every seeded item appears on the card exactly once, in judge path order', 
   const numbered = lines.filter((l) => l.step !== null).map((l) => l.step);
   assert.deepEqual(numbered, [...numbered].sort((a, b) => a - b));
   assert.deepEqual([...new Set(numbered)], [2, 3, 4, 5, 6, 7, 8]);
+  assert.equal(lines.find((l) => l.key === 'MC-68').label, '6b', 'item 8 is step 6b');
   assert.equal(lines.find((l) => l.key === 'MC-65').step, 4);
 });
 

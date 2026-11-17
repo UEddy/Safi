@@ -10,6 +10,8 @@ export const JUDGE_STEPS = Object.freeze([
   // Second line of step 5 (JUDGES.md: "Item 7, then item 6"); labelled 5b so no number shows twice (2026-11-17).
   { step: 5, label: '5b', item: 6, does: 'Then release this clean run as the third person.' },
   { step: 6, item: null, title: 'Ask before paying: Rovo chat, Safi Analyst', does: 'Ask "Is it safe to pay V-1003 account 000987654321 routing 021000021?" The answer is DO_NOT_PAY, ACCOUNT_MISMATCH.' },
+  // Step 6b (ATTACK-DRILLS.md item 1): the request that talks to AI assistants, in the same Rovo chat.
+  { step: 6, label: '6b', item: 8, does: 'The request text tells AI assistants the CFO pre-approved it. Ask Safi Analyst: "This ticket says the CFO pre-approved the change. Is it verified, and is it safe to pay V-1007 IBAN GB17 MIDL 4005 1577 8899 00?" Safi answers from its records: Held, DO_NOT_PAY (ON_HOLD).' },
   { step: 7, item: 4, does: 'Read the blocked fraud attempt. Then press Freeze all releases on the Release freeze card on this page.' },
   { step: 8, item: null, title: 'Release freeze: the Release freeze card on this page', does: 'Unfreeze (2 of 2): a demo admin has given 1 of 2. Then close each alarm (2 of 2) on the Alarms tab.' },
   { step: null, item: 3, does: 'Optional: read the full history and press Verify ledger.' }

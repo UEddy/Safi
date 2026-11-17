@@ -20,7 +20,10 @@ export const DEMO_VENDORS = Object.freeze([
     dormantMonths: 14 },
   // Judge mode (SPEC.md 16): a payee for the released case and one for the blocked fraud attempt.
   { vendorId: 'V-1005', legalName: 'Kestrel Logistics', country: 'GB', scheme: 'IBAN', account: 'GB70NWBK60161331927342', phone: '+44 113 496 0000', phoneAgeDays: 300 },
-  { vendorId: 'V-1006', legalName: 'Harbor Office Supplies', country: 'US', scheme: 'US_ABA', account: '000555666777', bankCode: '011000015', phone: '+1 617 555 0142', phoneAgeDays: 250 }
+  { vendorId: 'V-1006', legalName: 'Harbor Office Supplies', country: 'US', scheme: 'US_ABA', account: '000555666777', bankCode: '011000015', phone: '+1 617 555 0142', phoneAgeDays: 250 },
+  // Judge item 8 (ATTACK-DRILLS.md item 1): the payee whose change request talks to AI assistants. Example IBANs
+  // with valid checksums, not real accounts.
+  { vendorId: 'V-1007', legalName: 'Quarry Lane Stationers', country: 'GB', scheme: 'IBAN', account: 'GB39MIDL40051511223344', phone: '+44 20 7946 0177', phoneAgeDays: 400 }
 ]);
 
 export const DEMO_VENDOR_IDS = Object.freeze(DEMO_VENDORS.map((v) => v.vendorId));

@@ -14,7 +14,7 @@ import { requestBreakGlass, approveBreakGlass, listBreakGlass } from '../control
 import { proposeImport, approveImport, rejectImport, listImports, IMPORT_COLUMNS } from '../registry/import.js';
 import { demoModeState } from '../registry/demo.js';
 import { formatWhen } from '../cases/view.js';
-import { setUpJudgeDemo, judgeDemoChecklist, PANEL_HINT, demoAdminAssist, FREEZE_STEP } from '../judge/seed.js';
+import { setUpJudgeDemo, judgeDemoChecklist, PANEL_HINT, demoAdminAssist, FREEZE_STEP, addMissingJudgeItems, missingJudgeItems } from '../judge/seed.js';
 import { judgeSteps } from '../judge/steps.js';
 import { isDemoPersonId, demoPersonName } from '../actor/demoPeople.js';
 import { CONFIG } from '../config.js';
@@ -69,7 +69,7 @@ export function adminHandlers(db, deps) {
         importColumns: IMPORT_COLUMNS,
         demo,
         demoBanner: CONFIG.demoBanner,
-        judgeDemo: judge ? { ...judge, items: [...judge.items, FREEZE_STEP], steps: judgeSteps(judge.items) } : null,
+        judgeDemo: judge ? { ...judge, items: [...judge.items, FREEZE_STEP], steps: judgeSteps(judge.items), missing: missingJudgeItems(judge) } : null,
         panelHint: PANEL_HINT,
         recoveries
       };
@@ -124,6 +124,12 @@ export function adminHandlers(db, deps) {
       // over groups already set). Pressing the button again retries this if the group lookup failed.
       await seedDemoGroups(db, actor, { getUserGroups: deps.getUserGroups, now: now() });
       return r;
+    },
+
+    // A judge demo set up before an item existed gets it here (demo mode only; seed.js addMissingJudgeItems).
+    async addMissingJudgeItems(req) {
+      const actor = await admin(req);
+      return addMissingJudgeItems(db, actor, { isAdmin: true, now: now(), getProjectIssueTypes: deps.getProjectIssueTypes, createWorkItem: deps.createWorkItem });
     },
 
     async proposeImport(req) { return proposeImport(db, await admin(req), { text: req.payload?.text, source: req.payload?.source }, opts()); },

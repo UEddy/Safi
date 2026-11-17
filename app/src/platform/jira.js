@@ -122,7 +122,8 @@ export async function getProjectIssueTypes(projectKey) {
 
 export async function createWorkItem({ projectKey, issueTypeId, summary, labels, description }) {
   const body = { fields: { project: { key: projectKey }, issuetype: { id: issueTypeId }, summary, labels,
-    description: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: description }] }] } } };
+    // description: one string, or several strings, one paragraph each (judge item 8's request text).
+    description: { type: 'doc', version: 1, content: [].concat(description).map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })) } } };
   const r = await json(await api.asApp().requestJira(route`/rest/api/3/issue`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), 'Create work item');
   const created = await getIssue(r.key);
   return { key: r.key, creatorAccountId: created?.fields?.creator?.accountId ?? created?.fields?.reporter?.accountId ?? null };

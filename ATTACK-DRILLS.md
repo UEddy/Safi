@@ -1,4 +1,6 @@
-# Attack drills and the injection item: design only (not built, waiting for Eddy's go)
+# Attack drills and the injection item
+
+**Status (2026-11-17):** GO from Eddy on items 1, 2 and 3; SPEC.md line 513 changed. Item 1 built (production 2.4.0); item 3 in VIDEO.md, NARRATION.md and VOICEOVER.md; item 2 is built after the tamper drill.
 
 **Goal.** Raise Innovation (independent 6.0, target 8.5) by making one idea visible: **Safi is a payment control that agents, emails and pages can't talk into anything.** Three proposals:
 1. a prompt-injection demo item;

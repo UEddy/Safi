@@ -118,3 +118,8 @@ All five steps VERIFIED, except the fields in step 3. Sharing is only possible b
 - `npm test` 371 of 371 pass; `forge lint` "No issues found."; plants P171 (agent icon back to the SVG) and P172 (first check instead of the latest) caught.
 - `manifest.yml` diff: only `safi-analyst` `icon` changed, to `resource:brand;safi-app-icon-256.png` (a 256 x 256 PNG). No scope or permission line changed.
 - `forge deploy -e production --non-interactive`: production **2.3.0**, eligible for Runs on Atlassian, no scope notice. Development not redeployed (no development install).
+
+## Run log, 2026-11-17: production 2.4.0 (judge item 8, the request that talks to AI)
+
+- `npm test` 378 of 378 pass; `forge lint` "No issues found."; plants P173 to P178 caught (P174 re-planted as a state change after the first version, extra parsed keys, turned out not to be a bug: only fixed fields are stored).
+- `manifest.yml` unchanged. `forge deploy -e production --non-interactive`: production **2.4.0**, eligible for Runs on Atlassian, no scope notice.
