@@ -18,6 +18,8 @@ const callOnce = async (name, payload) => {
 };
 // Reads time out after 8 s and are tried once more (cold first load, 2026-11-16); actions are never retried.
 const call = withReadRetry(callOnce);
+// The gap above each section heading on the Judge demo card (Attack drills, Judge path): the same for both (P17).
+const section = xcss({ paddingBlockStart: 'space.200' });
 const card = xcss({ padding: 'space.200', borderRadius: 'border.radius.200', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border' });
 const pad = xcss({ paddingBlock: 'space.200' });
 
@@ -48,6 +50,7 @@ const JudgeDemo = ({ c, act }) => {
               </SectionMessage>
             )}
             {(c.judgeDemo.drills ?? []).length > 0 && (
+              <Box xcss={section}>
               <Stack space="space.100">
                 <Heading size="xsmall">Attack drills</Heading>
                 <Text size="small" color="color.text.subtle">Each drill is an attack Safi stops by design. Blocked means Safi's ledger recorded your attempt and its refusal.</Text>
@@ -56,18 +59,20 @@ const JudgeDemo = ({ c, act }) => {
                 <Stack space="space.200">
                   {c.judgeDemo.drills.map((d) => (
                     <Stack key={d.id} space="space.0">
+                      {/* P17 (2026-11-17): one Text per line, the same on all five, so every row has the same height. Text
+                          nested with as="span" and Link inside Text are both shown in the UI Kit docs. */}
                       <Inline space="space.100" alignBlock="baseline">
                         <Lozenge appearance={d.blocked ? 'success' : 'default'} isBold={d.blocked}>{d.blocked ? 'Blocked' : 'Try it'}</Lozenge>
-                        <Text weight="medium">{d.title}</Text>
-                        {d.key ? <Link href={`/browse/${d.key}`}>{d.key}</Link> : <Text>{DRILL_HERE}</Text>}
+                        <Text><Text as="span" weight="medium">{d.title}</Text>{' \u00b7 '}{d.key ? <Link href={`/browse/${d.key}`}>{d.key}</Link> : DRILL_HERE}</Text>
                       </Inline>
                       <Text size="small" color="color.text.subtle">{d.attack}</Text>
                     </Stack>
                   ))}
                 </Stack>
-                <Heading size="xsmall">Judge path</Heading>
               </Stack>
+              </Box>
             )}
+            {(c.judgeDemo.drills ?? []).length > 0 && <Box xcss={section}><Heading size="xsmall">Judge path</Heading></Box>}
             {(c.judgeDemo.steps ?? []).map((s) => (
               <Stack key={s.key ?? `step-${s.step}`} space="space.0">
                 <Inline space="space.100" alignBlock="baseline"><Text weight="semibold">{s.step ? `${s.label ?? s.step}.` : 'Optional.'}</Text>{s.key ? <Link href={`/browse/${s.key}`}>{`${s.key} ${s.title}`}</Link> : <Text>{s.title}</Text>}</Inline>

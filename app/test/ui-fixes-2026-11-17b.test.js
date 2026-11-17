@@ -63,7 +63,7 @@ test('fix 4: the tamper drill refusal shows next to its button', () => {
 
 test('fix 5: every attack drill line has the same layout; the ledger tamper line names where it is done', () => {
   const admin = src('frontend/admin.jsx');
-  assert.match(admin, /<Text weight="medium">\{d\.title\}<\/Text>\s*\{d\.key \? <Link href=\{`\/browse\/\$\{d\.key\}`\}>\{d\.key\}<\/Link> : <Text>\{DRILL_HERE\}<\/Text>\}/);
+  assert.match(admin, /<Text as="span" weight="medium">\{d\.title\}<\/Text>\{' \\u00b7 '\}\{d\.key \? <Link href=\{`\/browse\/\$\{d\.key\}`\}>\{d\.key\}<\/Link> : DRILL_HERE\}/);
   assert.match(admin, /const DRILL_HERE = 'Release freeze card, Tamper drill, below';/);
 });
 
@@ -73,5 +73,11 @@ test('P16 layout: each description hugs its own drill line, drills are spaced ap
   assert.match(admin, /<Stack space="space\.200">\s*\{c\.judgeDemo\.drills\.map/);
   assert.match(block, /<Stack key=\{d\.id\} space="space\.0">/);
   assert.match(block, /<Inline space="space\.100" alignBlock="baseline">/);
+  // P17: every drill line is one Text (the same row height for all five), and both headings get the same section gap.
+  assert.match(block, /<Text><Text as="span" weight="medium">\{d\.title\}<\/Text>\{' \\u00b7 '\}\{d\.key \? <Link href=\{`\/browse\/\$\{d\.key\}`\}>\{d\.key\}<\/Link> : DRILL_HERE\}<\/Text>/);
+  assert.doesNotMatch(block, /<Text>\{DRILL_HERE\}<\/Text>/);
+  assert.match(admin, /const section = xcss\(\{ paddingBlockStart: 'space\.200' \}\);/);
+  assert.match(admin, /<Box xcss=\{section\}>\s*<Stack space="space\.100">\s*<Heading size="xsmall">Attack drills<\/Heading>/);
+  assert.match(admin, /<Box xcss=\{section\}><Heading size="xsmall">Judge path<\/Heading><\/Box>/);
   assert.doesNotMatch(block, /alignBlock="center"/);
 });

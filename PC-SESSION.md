@@ -191,6 +191,19 @@ Follow JUDGES.md "A payment agent asks Safi first" exactly, on the **production*
 3. After P13 (item 8) and P14 (tamper drill), reload. **Expect:** all five **Blocked**.
 - **Screenshot:** `pc-15-attack-drills.png`
 
+## Results, session 7 (2026-11-17, Claude in Chrome, production 2.8.0)
+
+| Step | Result | What was shown |
+|---|---|---|
+| P17, grouping and baseline | PASS | Each description groups with its own drill; the Ledger tamper line is baseline-aligned |
+| P17, spacing | 2 nits, fixed in production 2.9.0 | The gap above the Ledger tamper line was larger than between the other drills; the "Judge path" heading had no space above it and touched the last description |
+
+### P18 Attack drills card spacing (production 2.9.0)
+Admin page, card **Judge demo**. **Expect:**
+- all five drills evenly spaced, the gap above Ledger tamper the same as between the others; each line now reads "Name · KEY" (for Ledger tamper "Ledger tamper · Release freeze card, Tamper drill, below");
+- the same gap above **Judge path** as above **Attack drills**.
+- **Screenshot:** `pc-18-attack-drills.png` (screenshot and video surface)
+
 ## Results, session 6 (2026-11-17, Claude in Chrome, production 2.7.0)
 
 | Step | Result | What was shown |
