@@ -49,7 +49,7 @@ In the judge demo project, payment runs have no **Approved** or **Released** sta
 
 **Before you start**
 - **Install.** The demo site has two Safi installs. Use the **production** one, the one without "(DEVELOPMENT)" after its name (UNVERIFIED on screen), wherever two Safi entries appear.
-- **The work item.** Production has its own data, so **Set up judge demo** must have been pressed on the production admin page first, during the cold check. Its item 7, "Payment run: change and revert", is the first line numbered **5.** on the Judge demo card. Its key is new; it was MC-68 in development. Below, `<item 7>` means that key. Its file is the same, so line P-2002 is the same.
+- **The work item.** Production has its own data, so **Set up judge demo** must have been pressed on the production admin page first, during the cold check. Its item 7, "Payment run: change and revert", is the line numbered **5.** on the Judge demo card (the clean run is **5b.**). On the demo site's production install it is **MC-75**; it was MC-68 in development. Below, `<item 7>` means that key. Its file is the same, so line P-2002 is the same.
 - **Freeze.** Admin page (Jira settings > Apps > Safi), card **Release freeze**: it must read **Releases allowed**. While frozen, every answer is DO_NOT_PAY, FROZEN.
 - **Ledger count.** Open `<item 7>`, open the Safi panel (apps icon under the title, then Safi) and press **Verify ledger**. Write down the line "Ledger intact: N entries across M ledgers".
 

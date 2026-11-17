@@ -100,7 +100,7 @@ BROWSER-SESSION.md Part D (D01 to D10). D10, the import, ends demo mode for good
 6. **Judge demo card numbering** (admin page, card **Judge demo**; 4.14.0):
    - the lines are numbered **2.** to **8.** as in JUDGES.md's judge path, then one line **Optional.** (Harbor Office Supplies);
    - **4.** is the Dormant Paper item ("You requested this case. Ask Safi Analyst...");
-   - two lines are **5.**: the change and revert run, then the clean run;
+   - **5.** is the change and revert run, then **5b.** the clean run; no number shows twice (production 2.2.0);
    - **6.** "Ask before paying: Rovo chat, Safi Analyst" and **8.** "Release freeze: the Release freeze card on this page" have no link;
    - each number sits on the same text line as its title.
 7. **AP-1 tags** (AP-1, Safi panel):
@@ -149,6 +149,17 @@ Each place should show the Safi app icon: a Teal rounded square with the white a
 Follow JUDGES.md "A payment agent asks Safi first" exactly, on the **production** install, after the P09 step 1 cold check and **Set up judge demo** there.
 - **Expect:** DO_NOT_PAY, ACCOUNT_MISMATCH, `****4321`, asked by "an AI agent over MCP, for <your name>" (never "Safi Analyst"), and one more ledger entry.
 - **Screenshots:** `pc-12a-payment-runner-tools.png`, `pc-12b-payment-runner-answer.png`, `pc-12c-verify-ledger.png`
+
+## Results, session 4 (2026-11-17 06:09 to 06:30 WAT, Claude in Chrome, production 2.1.0)
+
+| Step | Result | What was shown |
+|---|---|---|
+| P09 step 1, cold first open | Platform side, with evidence | Jira placeholder only for over 70 s, never resolved by itself. The browser's network log showed Jira's own bundles from jira-fe.prod-east.frontend.public.atl-paas.net (async-forge-ui-full-page-extension.js, forge-ui-global-resources.js) still pending; Safi was never requested. Once Jira's bundles loaded, the development and production admin pages showed Safi's "Still loading... trying again" and rendered in 15 to 20 s. So the stall is in Jira's own loading, before Safi; and Safi's read retry works on a real cold start |
+| Judge path steps 2 to 8 | PASS (MC-69 to MC-75) | Callback refused the cooling-off contact; release with four distinct people; agent refusal; P-2002 \*\*\*\*4321 USD 880.00 Not verified with Approve disabled; clean run released (hash equals the approved hash); DO_NOT_PAY (ACCOUNT_MISMATCH); freeze, demo admin 1 of 2, unfreeze 2 of 2, both alarms closed |
+| P09 amounts and alarm labels | PASS | Amounts exactly as in P09; alarm labels "Releases frozen" and "Releases unfrozen" |
+| Found | 6 bugs, fixed in 4.15.0 and production 2.2.0 | Health still "Refusing" after Set up judge demo until Check again; two lines numbered "5."; "set by Load demo data" copy; Open callback screen landed on the list; "Releases unfrozen" in red; Safi Analyst avatar showed teal "SA" initials on production (the icon didn't load for rovo:agent) |
+
+After this session (2026-11-17): the safi development install and the safi-spike install were uninstalled from one-atlas-huex (Eddy). Only safi production remains on the site.
 
 ## Results, session 3 (2026-11-16 07:00 WAT, app 4.12.0, safi-spike 4.1.0)
 

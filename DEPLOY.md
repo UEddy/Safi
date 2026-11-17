@@ -101,3 +101,14 @@ All five steps VERIFIED, except the fields in step 3. Sharing is only possible b
 - Distribute your apps (sharing, installation link, Distribution controls, who can install, licensing rule): https://developer.atlassian.com/platform/forge/distribute-your-apps/
 - Environments and versions (deploy per environment, variables per environment, redeploy after a variable change): https://developer.atlassian.com/platform/forge/environments-and-versions/
 - Forge CLI 15.1.0 `forge deploy --help`, `forge variables set --help`, `forge install --help`, `forge eligibility --help` (run in this workspace on 2026-11-15)
+
+## Run log, 2026-11-17: uninstalls, then production 2.2.0 (six fixes from the production check)
+
+- `forge install list` before: safi production `152e5205-970c-43ed-af49-c7c7bb366a41` (major version 2) and safi development `1d2aefe9-09bf-4a49-91e7-dfe71839842e` (version 4); safi-spike development `c7cd077b-92e9-4ee9-a03b-cef616a71eef`.
+- `forge uninstall -i 1d2aefe9-09bf-4a49-91e7-dfe71839842e`: "Uninstalled from the development environment in Jira on one-atlas-huex.atlassian.net." The same for safi-spike, `-i c7cd077b-92e9-4ee9-a03b-cef616a71eef`.
+- `forge install list` after: safi production `152e5205-...` only, "Up-to-date". safi-spike: "The app is not installed anywhere."
+- `npm test` 369 of 369 pass; `forge lint` "No issues found."; plants P165 to P170 all caught.
+- `forge deploy -e development --non-interactive`: development **4.15.0** (no development install, so it isn't on the site).
+- `forge deploy -e production --non-interactive`: production **2.2.0**, eligible for Runs on Atlassian, no scope notice; `manifest.yml` unchanged since 2.1.0. The production install is still major version 2, "Up-to-date".
+- The production admin page was not opened.
+

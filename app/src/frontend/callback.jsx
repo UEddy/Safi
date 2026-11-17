@@ -7,7 +7,8 @@ import ForgeReconciler, {
   Box, Button, DynamicTable, EmptyState, Heading, Inline, Lozenge, List, ListItem, RadioGroup, SectionMessage, Spinner, Stack, Tab, TabList,
   TabPanel, Tabs, Text, TextArea, Textfield, xcss
 } from '@forge/react';
-import { invoke, router } from '@forge/bridge';
+import { invoke, router, view } from '@forge/bridge';
+import { caseFromPath, LIST_PATH } from './callbackRoute.js';
 import { Recovery } from './recovery.jsx';
 import { withReadRetry } from './readRetry.js';
 import { PAYEE_STATUS, label as statusLabel } from './labels.js';
@@ -62,7 +63,7 @@ const CallbackCase = ({ caseId, onBack, onDone }) => {
       </Box>
       <Stack space="space.100">
         <Heading size="xsmall">Contacts on file</Heading>
-        <Text size="small" color="color.text.subtle">Only contacts on file for at least {s.minAgeDays} days can be called. Showing a number is recorded in the ledger first.{c.isDemo ? ' Demo history: these ages were set by Load demo data.' : ''}</Text>
+        <Text size="small" color="color.text.subtle">Only contacts on file for at least {s.minAgeDays} days can be called. Showing a number is recorded in the ledger first.{c.isDemo ? ' Demo history: these ages were set by Set up judge demo.' : ''}</Text>
         {s.contacts.length === 0 && <Text>No contact on file. Leave the case held and ask an admin to check the registry.</Text>}
         {s.contacts.map((ct) => (
           <Inline key={ct.contactId} space="space.150" alignBlock="center" shouldWrap>
@@ -103,9 +104,16 @@ const MyCallbacks = () => {
   const [notice, setNotice] = useState(null);
   const [error, setError] = useState(null);
   const load = () => call('listMyCallbacks').then(setList).catch((e) => setError(e.message));
-  useEffect(() => { load(); }, []);
+  // Opened from a case panel (Open callback screen), the URL ends in /case/<caseId>: open that case's callback
+  // directly (Claude in Chrome, 2026-11-17). The server still checks that you are its assigned verifier.
+  const [history, setHistory] = useState(null);
+  useEffect(() => {
+    load();
+    view.createHistory().then((h) => { setHistory(h); const id = caseFromPath(h.location?.pathname); if (id) setOpen(id); }).catch(() => null);
+  }, []);
+  const close = () => { setOpen(null); if (history) history.replace(LIST_PATH); };
   if (open) {
-    return <CallbackCase caseId={open} onBack={() => { setOpen(null); load(); }} onDone={(o) => { setOpen(null); setNotice(o === 'CONFIRMED' ? 'Callback recorded. The case now needs two approvals.' : o === 'DENIED' ? 'Callback recorded as denied. The payee stays held and a fraud review is open.' : 'Callback recorded as unreachable. The case stays held.'); load(); }} />;
+    return <CallbackCase caseId={open} onBack={() => { close(); load(); }} onDone={(o) => { close(); setNotice(o === 'CONFIRMED' ? 'Callback recorded. The case now needs two approvals.' : o === 'DENIED' ? 'Callback recorded as denied. The payee stays held and a fraud review is open.' : 'Callback recorded as unreachable. The case stays held.'); load(); }} />;
   }
   if (!list && !error) return <Loading what="your callbacks" />;
   if (error) return <SectionMessage appearance="error"><Text>{error} Nothing was changed.</Text></SectionMessage>;

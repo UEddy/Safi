@@ -8,7 +8,7 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import { ReasonAction, Recovery } from './recovery.jsx';
 import { withReadRetry, readWithRetry } from './readRetry.js';
-import { ALARM_LABEL, BREAK_GLASS_STATE, IMPORT_STATE, label as statusLabel } from './labels.js';
+import { ALARM_LABEL, BREAK_GLASS_STATE, IMPORT_STATE, alarmAppearance, label as statusLabel } from './labels.js';
 
 const callOnce = async (name, payload) => {
   const r = await invoke(name, payload);
@@ -37,7 +37,7 @@ const JudgeDemo = ({ c, act }) => {
             <SectionMessage appearance="information"><Text>{c.panelHint}</Text><Text size="small">Jira admins: in the Safi panel's ••• menu, Show for all work items keeps it open on every work item.</Text></SectionMessage>
             {(c.judgeDemo.steps ?? []).map((s) => (
               <Stack key={s.key ?? `step-${s.step}`} space="space.0">
-                <Inline space="space.100" alignBlock="baseline"><Text weight="semibold">{s.step ? `${s.step}.` : 'Optional.'}</Text>{s.key ? <Link href={`/browse/${s.key}`}>{`${s.key} ${s.title}`}</Link> : <Text>{s.title}</Text>}</Inline>
+                <Inline space="space.100" alignBlock="baseline"><Text weight="semibold">{s.step ? `${s.label ?? s.step}.` : 'Optional.'}</Text>{s.key ? <Link href={`/browse/${s.key}`}>{`${s.key} ${s.title}`}</Link> : <Text>{s.title}</Text>}</Inline>
                 <Text size="small" color="color.text.subtle">{s.does}</Text>
               </Stack>
             ))}
@@ -89,7 +89,7 @@ const Alarms = ({ c, act }) => (
       : c.alarms.map((a) => (
         <Box key={a.alarmId} xcss={card}>
           <Stack space="space.100">
-            <Inline space="space.100" alignBlock="center"><Lozenge appearance="removed">{statusLabel(ALARM_LABEL, a.kind)}</Lozenge><Text size="small" color="color.text.subtle">{a.raisedAt}</Text></Inline>
+            <Inline space="space.100" alignBlock="center"><Lozenge appearance={alarmAppearance(a.kind)}>{statusLabel(ALARM_LABEL, a.kind)}</Lozenge><Text size="small" color="color.text.subtle">{a.raisedAt}</Text></Inline>
             <Text weight="medium">{a.text}</Text>
             {a.detail && <Text size="small">{a.detail}</Text>}
             <Inline space="space.050" alignBlock="center" shouldWrap><Text size="small" color="color.text.subtlest">{a.acknowledgedBy ? `Acknowledged by ${a.acknowledgedByName}. A second admin closes it.` : 'Two different admins acknowledge an alarm to close it. Follow the runbook in JUDGES.md.'}</Text>{a.acknowledgedByDemo && <Lozenge appearance="new">Demo person</Lozenge>}</Inline>
@@ -250,9 +250,12 @@ const App = () => {
   const [notice, setNotice] = useState(null);
   const [visited, setVisited] = useState({ 0: true });
   const [slow, setSlow] = useState(false);
+  // Health remounts (and checks again) after every successful action: setting up the judge demo changes the
+  // groups and demo mode it reports (Claude in Chrome, 2026-11-17: it showed Refusing until Check again).
+  const [healthKey, setHealthKey] = useState(0);
   const load = () => readWithRetry(() => callOnce('getControls'), { onSlow: () => setSlow(true) }).then((d) => { setC(d); setError(null); setSlow(false); }).catch((e) => { setError(e.message); setSlow(false); });
   useEffect(() => { load(); }, []);
-  const act = (fn, payload) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); load(); }).catch((e) => { setError(e.message); });
+  const act = (fn, payload) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); setHealthKey((k) => k + 1); load(); }).catch((e) => { setError(e.message); });
   // 2026-11-15: the page used to wait for every section before showing anything. Now the header, the tabs and
   // the Health tab render at once; the controls fill in when they arrive; Settings loads only when opened.
   const loading = <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>{slow ? 'Still loading. Safi can take a few more seconds after a quiet period; trying again.' : 'Loading Safi controls...'}</Text></Inline>;
@@ -276,7 +279,7 @@ const App = () => {
           <Tab>{ready ? `Recovery (${c.recoveries.filter((r) => !r.closed).length})` : 'Recovery'}</Tab>
           <Tab>Self-test</Tab>
         </TabList>
-        <TabPanel><Box xcss={pad}><Health /></Box></TabPanel>
+        <TabPanel><Box xcss={pad}><Health key={`health-${healthKey}`} /></Box></TabPanel>
         <TabPanel><Box xcss={pad}>{visited[1] ? <Settings /> : loading}</Box></TabPanel>
         <TabPanel><Box xcss={pad}>{ready ? <Alarms c={c} act={act} /> : error ? failed : loading}</Box></TabPanel>
         <TabPanel><Box xcss={pad}>{ready ? <BreakGlass c={c} act={act} /> : error ? failed : loading}</Box></TabPanel>

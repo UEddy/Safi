@@ -7,6 +7,7 @@ import ForgeReconciler, {
   ModalTransition, ProgressTracker, SectionMessage, Spinner, Stack, Text, TextArea, User, UserPicker, xcss
 } from '@forge/react';
 import { invoke, router } from '@forge/bridge';
+import { callbackPath } from './callbackRoute.js';
 import { withReadRetry, readWithRetry } from './readRetry.js';
 import { CASE_STATE, RUN_STAGE, PAYEE_STATUS, label as statusLabel, demoTags, money } from './labels.js';
 
@@ -123,7 +124,7 @@ const NextStep = ({ c, reload, setError }) => {
       {next.explanation && <Text size="small" color="color.text.subtlest">{next.explanation}</Text>}
       <Inline space="space.100" alignBlock="center" shouldWrap>
         {next.primary === 'ASSIGN_VERIFIER' && <Button appearance="primary" onClick={() => assign(null)}>Assign me as verifier</Button>}
-        {next.primary === 'OPEN_CALLBACK' && <Button appearance="primary" iconBefore="hipchat-dial-out" onClick={() => router.navigate({ target: 'module', moduleKey: c.callbackModuleKey })}>Open callback screen</Button>}
+        {next.primary === 'OPEN_CALLBACK' && <Button appearance="primary" iconBefore="hipchat-dial-out" onClick={() => router.navigate({ target: 'module', moduleKey: c.callbackModuleKey, path: callbackPath(c.caseId) })}>Open callback screen</Button>}
         {next.primary === 'APPROVE' && <Button appearance="primary" onClick={() => setDialog('approve')}>{next.label}</Button>}
         {next.primary === 'CLEAR_FRAUD_HOLD' && <Button appearance="primary" onClick={() => setDialog('clearFraud')}>{next.label}</Button>}
         {next.canReject && <Button appearance="subtle" onClick={() => setDialog('reject')}>Reject</Button>}
@@ -317,7 +318,7 @@ const App = () => {
           <Row name="Paid today">{verified ? <Text>{verified.scheme} {verified.masked}, verified {verified.verifiedAt}{c.payee?.isDemo ? ' (demo history)' : ''}</Text> : <Text color="color.text.subtlest">No verified account</Text>}</Row>
           <Row name="Requested">{c.requested.account ? <Text weight="semibold">{c.requested.scheme ?? ''} {c.requested.account}</Text> : c.requested.contact ? <Text weight="semibold">{c.requested.contact}</Text> : <Text color="color.text.subtlest">Nothing readable in the request</Text>}</Row>
           <Row name="Payee status">{c.payee ? <Inline space="space.100" alignBlock="center" shouldWrap><Lozenge appearance={(PAYEE_STATUS[c.payee.status] ?? ['default'])[0]}>{statusLabel(PAYEE_STATUS, c.payee.status)}</Lozenge>{c.payee.isDemo && <Lozenge appearance="new">Sample payee</Lozenge>}{c.payee.beforeHold === 'DORMANT' && <Text size="small" color="color.text.subtle">Dormant before this change</Text>}</Inline> : <Text>n/a</Text>}</Row>
-          <Row name="Contacts on file"><Stack space="space.050"><Contacts contacts={c.contacts} />{c.payee?.isDemo && <Text size="small" color="color.text.subtlest">Demo history: these on-file ages were set by Load demo data, not by real time.</Text>}</Stack></Row>
+          <Row name="Contacts on file"><Stack space="space.050"><Contacts contacts={c.contacts} />{c.payee?.isDemo && <Text size="small" color="color.text.subtlest">Demo history: these on-file ages were set by Set up judge demo, not by real time.</Text>}</Stack></Row>
         </Stack>
       </Box>
       <Stack space="space.100">

@@ -49,3 +49,12 @@ test('the admin card renders the step numbers, not the seed numbers', () => {
   assert.match(src, /c\.judgeDemo\.steps/);
   assert.doesNotMatch(src, /\{i\.n\}\./);
 });
+
+test('no number shows twice on the card: the clean run is 5b (Claude in Chrome, 2026-11-17)', () => {
+  const items = JUDGE_ITEMS.map((i) => ({ ...i, key: `MC-${60 + i.n}` }));
+  const labels = judgeSteps(items).filter((l) => l.step !== null).map((l) => l.label);
+  assert.equal(new Set(labels).size, labels.length, `duplicate labels: ${labels}`);
+  assert.equal(judgeSteps(items).find((l) => l.key === 'MC-66').label, '5b');
+  assert.equal(judgeSteps(items).find((l) => l.key === 'MC-67').label, '5');
+  assert.match(read('../src/frontend/admin.jsx'), /\$\{s\.label \?\? s\.step\}\./);
+});
