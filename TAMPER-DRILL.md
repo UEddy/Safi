@@ -1,4 +1,4 @@
-# Tamper drill: design (GO from Eddy, 2026-11-16, option B; not built yet)
+# Tamper drill (GO from Eddy, 2026-11-16, option B; built 2026-11-17, production 2.5.0)
 
 **Schedule:** build starts only after Claude in Chrome reports back on the production check and screenshots. It includes the demo admin rule with the fresh real-ledger check, all 13 tests with their planted bugs, and a deploy to development first.
 
@@ -29,7 +29,7 @@ The rest of this document is option B.
    - only a demo case is ever read, so no real case's data is copied.
 4. **Baseline:** `verifyAnchor` on the drill tables must pass first. If it doesn't, the drill stops with `DRILL_BASELINE_FAILED`, ledgered, and freezes nothing. This proves the copy was intact, so the failure in step 6 comes from the edit.
 5. **Edit the copy:** change the `reason` of the middle row in `drill_ledger`. A `DRILL_TAMPERED` row records which seq and field were changed.
-6. **Check:** `verifyAnchor` on the drill tables. Expect `LEDGER_ROW_REPLACED` and `CASE_CHAIN_BROKEN`. A `DRILL_CHECK_FAILED` row records the problem codes.
+6. **Check:** `verifyAnchor` on the drill tables. Expect `CASE_CHAIN_BROKEN`. (Built 2026-11-17: the design also expected `LEDGER_ROW_REPLACED`, but that code compares the stored row hash with its anchor, and the drill edits a field, not the stored hash. The edited field no longer matches its record hash, so the case chain breaks. T5 checks exactly `CASE_CHAIN_BROKEN`.) A `DRILL_CHECK_FAILED` row records the problem codes.
 7. **Real response.** Today's tail of `hourlyIntegrityCheck` becomes `onIntegrityFailure(db, detail, { drillId })`, and both callers use it:
    - it raises `LEDGER_INTEGRITY_FAILED` with the detail "Drill: ..." and a **Drill** tag on the alarm;
    - it calls `engageFreeze(..., { auto: true })` with `evidenceRef { auto: true, drillId }`.

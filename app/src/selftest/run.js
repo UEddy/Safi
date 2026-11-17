@@ -15,6 +15,8 @@ const TABLES = ['vendors', 'employees_payees', 'accounts', 'contacts', 'registry
 const BIG = 1763112345678; // an epoch-ms value past 2^31, as every Safi timestamp is
 const TEXT = 'naïve ✓ "quoted" \\ back\nline';
 
+import { DRILL_TABLES, pickSample } from '../controls/drill.js';
+
 export async function runSelfTest(db, deps, actor) {
   const runId = deps.runId;
   const checks = [];
@@ -82,6 +84,14 @@ export async function runSelfTest(db, deps, actor) {
     const [head] = await db.query('SELECT head_seq, head_hash FROM case_heads WHERE case_id = ?', [caseId]);
     const ok = v.ok && r2.anchor_counter === r1.anchor_counter + 1 && Number(head?.head_seq) === 2 && head.head_hash === r2.hash;
     return { ok, detail: `${v.message ?? v.reason}; anchor ${r1.anchor_counter} -> ${r2.anchor_counter}` };
+  });
+  // Tamper drill (TAMPER-DRILL.md T13): its four tables exist and are empty outside a drill, and the query that picks
+  // the demo case to copy (a JOIN with GROUP BY) runs on this site's Forge SQL. Reads only.
+  await check('tamper drill tables and sample query', async () => {
+    const counts = [];
+    for (const t of Object.values(DRILL_TABLES)) counts.push(Number((await db.query(`SELECT COUNT(*) AS n FROM ${t}`))[0]?.n ?? -1));
+    const sample = await pickSample(db);
+    return { ok: counts.every((n) => n === 0), detail: `rows ${counts.join('/')}; sample ${sample ? 'a demo case' : 'none (no demo cases yet)'}` };
   });
   await check('whole-ledger anchor verification', async () => {
     const v = await verifyAnchor(db);

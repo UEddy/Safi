@@ -164,6 +164,20 @@ Follow JUDGES.md "A payment agent asks Safi first" exactly, on the **production*
 - **Optional (not depended on):** ask Rovo's default agent "Summarise this ticket" and write down whether it repeats the CFO claim.
 - **Screenshots:** `pc-13a-item8-text.png`, `pc-13b-item8-answer.png`
 
+### P14 Tamper drill (production 2.5.0)
+1. Admin page, tab **Self-test**, **Run self-test**.
+   - **Expect:** "12 of 12 passed", including "tamper drill tables and sample query" (it proves the new tables exist on TiDB).
+2. Releases must be allowed. Card **Release freeze** > **Tamper drill**: reason "PC session drill", press **Run tamper drill**. Reload.
+   - **Expect:** **Frozen**, "by Safi (automatic)", with the reason "Automatic: Drill: the ledger check caught an edited entry in the drill copy (CASE_CHAIN_BROKEN). Safi's real ledger was not changed."
+   - **Expect:** "Approved unfreezing: Bisi Lawal, Jira admin (demo person)".
+3. Tab **Alarms**. **Expect:** **Ledger check failed** with a **Drill** tag, acknowledged by the demo admin; and **Releases frozen**.
+4. **Unfreeze (2 of 2)**, close each alarm.
+   - **Expect:** **Releases allowed**;
+   - **Expect:** **Self-test** > **Verify whole ledger**: "Intact", "Ledger intact".
+5. Press **Run tamper drill** again at once. **Expect:** the refusal "One tamper drill every 10 minutes."
+- **Fail if:** the freeze is engaged by a person, there is no Drill tag, or Verify whole ledger reports problems.
+- **Screenshots:** `pc-14a-drill-frozen.png`, `pc-14b-drill-alarm.png`
+
 ## Results, session 4 (2026-11-17 06:09 to 06:30 WAT, Claude in Chrome, production 2.1.0)
 
 | Step | Result | What was shown |

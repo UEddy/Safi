@@ -19,12 +19,13 @@ describe('admin self-test page', () => {
     const db = makeDb();
     const r = await adminHandlers(db, deps()).runSelfTest(adminCtx());
     assert.equal(r.ok, true, JSON.stringify(r.checks.filter((c) => !c.ok)));
-    assert.equal(r.total, 11);
+    assert.equal(r.total, 12, 'eleven checks plus the tamper drill tables (2026-11-17)');
+    assert.ok(r.checks.find((c) => c.name === 'tamper drill tables and sample query').ok);
     assert.ok(r.checks.find((c) => c.name.startsWith('duplicate key')).ok);
     assert.equal((await db.query('SELECT COUNT(*) AS n FROM selftest_scratch'))[0].n, 0); // scratch rows cleaned up
     const rows = await readLedger(db, `selftest:${r.runId}`);
     assert.equal(rows.at(-1).action, 'SELFTEST_RUN');
-    assert.equal(rows.at(-1).new_value, '11/11');
+    assert.equal(rows.at(-1).new_value, '12/12');
     assert.equal(rows.at(-1).human_account_id, 'u-admin');
   });
 

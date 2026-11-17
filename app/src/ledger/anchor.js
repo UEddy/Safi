@@ -4,13 +4,19 @@ import { anchorHash } from './append.js';
 
 const isCaseRecordId = (id) => /^[0-9a-f-]{36}$/.test(id); // case ledgers use the case UUID; others are prefixed
 
-export async function verifyAnchor(db) {
+// The real ledger tables. The tamper drill passes its copies (src/controls/drill.js DRILL_TABLES); nothing else does.
+export const LEDGER_TABLES = Object.freeze({ ledger: 'ledger', anchorLog: 'anchor_log', anchorMeta: 'anchor_meta', caseHeads: 'case_heads' });
+const TABLE_NAME = /^(drill_)?(ledger|anchor_log|anchor_meta|case_heads)$/;
+
+export async function verifyAnchor(db, tables = LEDGER_TABLES) {
+  const T = { ...LEDGER_TABLES, ...tables };
+  for (const n of Object.values(T)) if (!TABLE_NAME.test(n)) throw new Error(`Not a ledger table: ${n}`);
   const problems = [];
   const add = (code, caseId, seq, detail) => problems.push({ code, caseId: caseId ?? null, seq: seq ?? null, detail });
 
-  const log = (await db.query('SELECT counter, case_id, seq, row_hash, prev_anchor_hash, anchor_hash FROM anchor_log ORDER BY counter ASC'))
+  const log = (await db.query(`SELECT counter, case_id, seq, row_hash, prev_anchor_hash, anchor_hash FROM ${T.anchorLog} ORDER BY counter ASC`))
     .map((r) => ({ ...r, counter: Number(r.counter), seq: Number(r.seq) }));
-  const [meta] = await db.query('SELECT counter, head_hash FROM anchor_meta WHERE id = 1');
+  const [meta] = await db.query(`SELECT counter, head_hash FROM ${T.anchorMeta} WHERE id = 1`);
   const metaCounter = Number(meta?.counter ?? 0);
 
   // 1. The anchor log is contiguous and chained.
@@ -34,12 +40,12 @@ export async function verifyAnchor(db) {
     if (!byCase.has(r.case_id)) byCase.set(r.case_id, []);
     byCase.get(r.case_id).push(r);
   }
-  const ledgerCases = (await db.query('SELECT DISTINCT case_id FROM ledger')).map((r) => r.case_id);
-  const heads = new Map((await db.query('SELECT case_id, head_seq, head_hash FROM case_heads')).map((h) => [h.case_id, h]));
+  const ledgerCases = (await db.query(`SELECT DISTINCT case_id FROM ${T.ledger}`)).map((r) => r.case_id);
+  const heads = new Map((await db.query(`SELECT case_id, head_seq, head_hash FROM ${T.caseHeads}`)).map((h) => [h.case_id, h]));
   const allCases = new Set([...byCase.keys(), ...ledgerCases, ...heads.keys()]);
 
   for (const caseId of allCases) {
-    const rows = await db.query('SELECT case_id, seq, ts, actor_kind, human_account_id, agent_id, display_name_at_time, action, field, old_value, new_value, reason, evidence_ref, meaning, record_hash, prev_hash, hash FROM ledger WHERE case_id = ? ORDER BY seq ASC', [caseId]);
+    const rows = await db.query(`SELECT case_id, seq, ts, actor_kind, human_account_id, agent_id, display_name_at_time, action, field, old_value, new_value, reason, evidence_ref, meaning, record_hash, prev_hash, hash FROM ${T.ledger} WHERE case_id = ? ORDER BY seq ASC`, [caseId]);
     const bySeq = new Map(rows.map((r) => [Number(r.seq), r]));
     const anchored = byCase.get(caseId) ?? [];
     if (rows.length === 0 && anchored.length > 0) add('CASE_LEDGER_DELETED', caseId, null, `${anchored.length} anchored rows have no ledger rows`);

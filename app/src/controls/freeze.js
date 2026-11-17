@@ -9,7 +9,8 @@ import { appendLedger, appendIntent } from '../ledger/append.js';
 import { readLedger } from '../ledger/read.js';
 import { KINDS } from '../actor/resolve.js';
 import { getControl, setControl } from './store.js';
-import { raiseAlarm } from './alarms.js';
+import { raiseAlarm, openAlarms, isDrillAlarm, DRILL_PREFIX } from './alarms.js';
+import { verifyAnchor } from '../ledger/anchor.js';
 import { isIssuedDemoPerson } from '../actor/demoPeople.js';
 import { demoWindow, insideDemoWindow } from './demoWindow.js';
 
@@ -38,14 +39,14 @@ export async function freezeStatus(db) {
 }
 
 /** One admin (or Safi itself, auto) turns the freeze on. */
-export async function engageFreeze(db, actor, { reason, now = Date.now(), isAdmin = false, auto = false } = {}) {
+export async function engageFreeze(db, actor, { reason, now = Date.now(), isAdmin = false, auto = false, drillId = null } = {}) {
   const who = auto ? SAFI : actor;
   if (!auto) requireAdmin(actor, isAdmin);
   if (!String(reason ?? '').trim()) throw fail('REASON_REQUIRED', 'A reason is required to freeze releases.');
   if (await isFrozen(db)) return { on: true, already: true };
   await appendIntent(db, CONTROLS_CASE, who, 'ENGAGE_FREEZE', { auto }, { now });
   await setControl(db, 'freeze', 'ON', now);
-  await appendLedger(db, CONTROLS_CASE, { actor: who, action: 'FREEZE_ENGAGED', newValue: 'ON', reason, evidenceRef: { auto } }, { now });
+  await appendLedger(db, CONTROLS_CASE, { actor: who, action: 'FREEZE_ENGAGED', newValue: 'ON', reason, evidenceRef: drillId ? { auto, drillId } : { auto } }, { now });
   await raiseAlarm(db, 'FREEZE_ENGAGED', reason, { now });
   return { on: true, already: false };
 }
@@ -75,7 +76,22 @@ export async function approveFreezeLift(db, actor, { reason, now = Date.now(), i
  * froze releases inside the demo window, a demo person gives unfreeze approval 1 of 2, so a judge alone can give
  * 2 of 2. Never the second approval, never outside demo mode, never on an automatic freeze. Ledgered as demo.
  */
-export async function approveFreezeLiftAsDemoAdmin(db, demo, { now = Date.now() } = {}) {
+const evidence = (r) => { try { return JSON.parse(r?.evidence_ref ?? '{}') ?? {}; } catch { return {}; } };
+
+/** Conditions (a) to (d) of TAMPER-DRILL.md section 2 step 9, for an automatic freeze. */
+async function drillFreezeQualifies(db, engaged, rows, w, verify) {
+  const drillId = evidence(engaged).drillId;
+  if (!drillId) return { ok: false, reason: 'An automatic freeze from a real ledger check needs two real admins' };
+  const started = rows.find((r) => r.action === 'DRILL_STARTED' && evidence(r).drillId === drillId);
+  if (!started || started.actor_kind !== KINDS.HUMAN || !insideDemoWindow(w, started.ts)) return { ok: false, reason: 'No drill by a real admin in demo mode' };
+  const real = await verify(db).catch(() => ({ ok: false }));
+  if (!real.ok) return { ok: false, reason: 'The real ledger does not verify' };
+  const realAlarms = (await openAlarms(db)).filter((a) => (a.kind === 'LEDGER_INTEGRITY_FAILED' || a.kind === 'LEDGER_CHECK_BLIND') && !isDrillAlarm(a));
+  if (realAlarms.length) return { ok: false, reason: 'A real ledger alarm is open' };
+  return { ok: true };
+}
+
+export async function approveFreezeLiftAsDemoAdmin(db, demo, { now = Date.now(), verify = verifyAnchor } = {}) {
   if (!isIssuedDemoPerson(demo)) throw fail('NOT_DEMO_PERSON', 'Only an issued demo person can act as the demo admin.');
   const w = await demoWindow(db);
   if (!w.on) throw fail('DEMO_MODE_OFF', 'Demo people never act when demo mode is off.');
@@ -83,7 +99,13 @@ export async function approveFreezeLiftAsDemoAdmin(db, demo, { now = Date.now() 
   if (!st.on || st.liftApprovals.length > 0) return { skipped: true };
   const rows = await readLedger(db, CONTROLS_CASE);
   const engaged = rows[rows.map((r) => r.action).lastIndexOf('FREEZE_ENGAGED')];
-  if (!engaged || engaged.actor_kind !== KINDS.HUMAN) return { skipped: true, reason: 'Only a freeze a real admin engaged' };
+  if (!engaged) return { skipped: true };
+  if (engaged.actor_kind === KINDS.SYSTEM) {
+    // Tamper drill (TAMPER-DRILL.md, Eddy 2026-11-17): an automatic freeze qualifies only if it came from a drill
+    // a real admin started in demo mode, and only while the real ledger verifies and no real ledger alarm is open.
+    const ok = await drillFreezeQualifies(db, engaged, rows, w, verify);
+    if (!ok.ok) return { skipped: true, reason: ok.reason };
+  } else if (engaged.actor_kind !== KINDS.HUMAN) return { skipped: true, reason: 'Only a freeze a real admin engaged, or a tamper drill' };
   if (!insideDemoWindow(w, engaged.ts)) throw fail('OUTSIDE_DEMO_WINDOW', 'This freeze was not engaged while demo mode was on.');
   await appendLedger(db, CONTROLS_CASE, { actor: demo, action: 'FREEZE_LIFT_APPROVED', meaning: 'Approved unfreezing releases', reason: 'Demo admin: approval 1 of 2 so the judge can unfreeze alone (demo mode only)', evidenceRef: { slot: 1, demo: true } }, { now });
   return { on: true, approvals: 1 };
@@ -121,8 +143,17 @@ export async function hourlyIntegrityCheck(db, verifyAnchor, { now = Date.now() 
   // The health check shows the last result (admin page, Health tab).
   await setControl(db, 'ledger_check', JSON.stringify({ ok: Boolean(result.ok), at: now, message: result.message }), now);
   if (result.ok) return { ok: true, message: result.message, frozen: await isFrozen(db) };
-  const detail = result.message;
-  await raiseAlarm(db, 'LEDGER_INTEGRITY_FAILED', detail, { now });
-  await engageFreeze(db, null, { reason: `Automatic: ${detail}`, now, auto: true });
-  return { ok: false, message: detail, frozen: true };
+  await onIntegrityFailure(db, result.message, { now });
+  return { ok: false, message: result.message, frozen: true };
+}
+
+/**
+ * What Safi does when its ledger check fails: raise LEDGER_INTEGRITY_FAILED and freeze every release by itself.
+ * The hourly check and the tamper drill (src/controls/drill.js) both come here, so a drill runs the real response.
+ * A drill's alarm detail starts with DRILL_PREFIX and its freeze carries the drillId.
+ */
+export async function onIntegrityFailure(db, detail, { now = Date.now(), drillId = null } = {}) {
+  const text = drillId ? `${DRILL_PREFIX}${detail}` : detail;
+  await raiseAlarm(db, 'LEDGER_INTEGRITY_FAILED', text, { now });
+  return engageFreeze(db, null, { reason: `Automatic: ${text}`, now, auto: true, drillId });
 }

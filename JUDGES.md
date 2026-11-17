@@ -33,6 +33,13 @@ You act as yourself. Sample "demo people" did the steps before yours, so every S
 
 Optional, 15 seconds: open item 3 (Harbor Office Supplies, released) and press **Verify ledger**.
 
+Optional, 45 seconds, **after step 8** (releases must be allowed): **the ledger freezes releases by itself.** Admin page, card **Release freeze** > **Tamper drill**: type a reason and press **Run tamper drill**. Safi copies one demo case's ledger, edits one entry in the copy and runs its real ledger check.
+- **Expect:** **Frozen** "by Safi (automatic)", with a reason starting "Automatic: Drill: the ledger check caught an edited entry in the drill copy (CASE_CHAIN_BROKEN)";
+- **Expect:** on the **Alarms** tab, **Ledger check failed** with a **Drill** tag;
+- **Expect:** "Approved unfreezing: Bisi Lawal, Jira admin (demo person)". Press **Unfreeze (2 of 2)** and close the alarms as in step 8.
+
+Safi's real ledger is never changed: **Verify whole ledger** on the **Self-test** tab still says "Ledger intact".
+
 ### Jira's own status button (covered by the in-code hold)
 
 In the judge demo project, payment runs have no **Approved** or **Released** status, so Jira's status button has nothing to move them to. Wherever a workflow does have those statuses, Safi's **in-code hold** moves any payment run that reaches Approved or Released without Safi's record, or with a file Safi didn't approve, back to where Safi's record says it is, within about 3 minutes, and comments who moved it. With the validator below, Jira refuses the move outright. The video shows that refusal on a project set up for it (VIDEO.md, "Jira refuses the status button").

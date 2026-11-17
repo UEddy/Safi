@@ -84,6 +84,16 @@ const Freeze = ({ c, act }) => (
         <Stack space="space.100">
           <Text color="color.text.subtle">If you suspect a compromise, freeze first and investigate second. One admin can freeze; two are needed to unfreeze. Safi also freezes automatically if the hourly ledger check fails.</Text>
           <ReasonAction label="Freeze all releases" appearance="danger" placeholder="Why, for example: suspicious change on AP-12" onSubmit={(reason) => act('engageFreeze', { reason })} />
+          {c.demo.on && (
+            <Box xcss={card}>
+              <Stack space="space.100">
+                <Inline space="space.100" alignBlock="center"><Heading size="xsmall">Tamper drill</Heading><Lozenge appearance="new">Demo mode only</Lozenge></Inline>
+                <Text size="small" color="color.text.subtle">Safi copies one demo case's ledger, edits one entry in the copy, and runs its real ledger check. The check catches the edit, raises "Ledger check failed" and freezes every release by itself; two admins unfreeze (a demo admin gives 1 of 2). Safi's real ledger is never changed.</Text>
+                {c.lastDrill && <Text size="small" color="color.text.subtlest">{`Last drill ${c.lastDrill.at}: ${c.lastDrill.caught ? 'the check caught the edit' : 'the check did not catch the edit'}${c.lastDrill.froze ? ' and froze releases' : ''}.`}</Text>}
+                <ReasonAction label="Run tamper drill" appearance="warning" placeholder="Why, for example: judge demo" onSubmit={(reason) => act('runTamperDrill', { reason })} />
+              </Stack>
+            </Box>
+          )}
         </Stack>
       )}
     </Stack>
@@ -97,7 +107,7 @@ const Alarms = ({ c, act }) => (
       : c.alarms.map((a) => (
         <Box key={a.alarmId} xcss={card}>
           <Stack space="space.100">
-            <Inline space="space.100" alignBlock="center"><Lozenge appearance={alarmAppearance(a.kind)}>{statusLabel(ALARM_LABEL, a.kind)}</Lozenge><Text size="small" color="color.text.subtle">{a.raisedAt}</Text></Inline>
+            <Inline space="space.100" alignBlock="center"><Lozenge appearance={alarmAppearance(a.kind)}>{statusLabel(ALARM_LABEL, a.kind)}</Lozenge>{a.drill && <Lozenge appearance="new">Drill</Lozenge>}<Text size="small" color="color.text.subtle">{a.raisedAt}</Text></Inline>
             <Text weight="medium">{a.text}</Text>
             {a.detail && <Text size="small">{a.detail}</Text>}
             <Inline space="space.050" alignBlock="center" shouldWrap><Text size="small" color="color.text.subtlest">{a.acknowledgedBy ? `Acknowledged by ${a.acknowledgedByName}. A second admin closes it.` : 'Two different admins acknowledge an alarm to close it. Follow the runbook in JUDGES.md.'}</Text>{a.acknowledgedByDemo && <Lozenge appearance="new">Demo person</Lozenge>}</Inline>

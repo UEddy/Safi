@@ -22,6 +22,11 @@ export const ALARM_TEXT = Object.freeze({
   RUN_MOVED_BACK: 'A released payment run was moved back in Jira. Check it is not sent again with a different file.'
 });
 
+// A tamper drill's alarm (src/controls/drill.js): its detail starts with this. Only Safi writes alarm details.
+export const DRILL_PREFIX = 'Drill: ';
+export const isDrillAlarm = (a) => String(a?.detail ?? '').startsWith(DRILL_PREFIX);
+const LEDGER_ALARMS = new Set(['LEDGER_INTEGRITY_FAILED', 'LEDGER_CHECK_BLIND']);
+
 /** Raise an alarm, unless the same kind and detail is already open. */
 export async function raiseAlarm(db, kind, detail, { now = Date.now() } = {}) {
   const open = await db.query("SELECT alarm_id FROM alarms WHERE kind = ? AND detail = ? AND state = 'OPEN'", [kind, detail ?? '']);
@@ -50,6 +55,8 @@ export async function acknowledgeAlarmAsDemoAdmin(db, demo, alarmId, { now = Dat
   const [a] = await db.query('SELECT * FROM alarms WHERE alarm_id = ?', [alarmId]);
   if (!a || a.state !== 'OPEN' || a.ack1_by) return { alarmId, skipped: true };
   if (!insideDemoWindow(w, a.raised_at)) throw fail('OUTSIDE_DEMO_WINDOW', 'This alarm was not raised while demo mode was on.');
+  // A real ledger alarm always needs two real admins; only a tamper drill's ledger alarm gets the demo admin's 1 of 2.
+  if (LEDGER_ALARMS.has(a.kind) && !isDrillAlarm(a)) return { alarmId, skipped: true, reason: 'A real ledger alarm needs two real admins' };
   const res = await db.exec("UPDATE alarms SET ack1_by = ? WHERE alarm_id = ? AND ack1_by IS NULL AND state = 'OPEN'", [demo.humanAccountId, alarmId]);
   if (res.affectedRows !== 1) return { alarmId, skipped: true };
   await appendLedger(db, ALARMS_CASE, { actor: demo, action: 'ALARM_ACKNOWLEDGED', reason: 'Demo admin: acknowledged so the judge can close it alone (demo mode only)', evidenceRef: { alarmId, slot: 1, demo: true } }, { now });
