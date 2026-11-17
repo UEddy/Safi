@@ -191,6 +191,31 @@ Follow JUDGES.md "A payment agent asks Safi first" exactly, on the **production*
 3. After P13 (item 8) and P14 (tamper drill), reload. **Expect:** all five **Blocked**.
 - **Screenshot:** `pc-15-attack-drills.png`
 
+## Results, session 5 (2026-11-17, Claude in Chrome, production 2.6.0)
+
+| Step | Result | What was shown |
+|---|---|---|
+| P14 step 1, self-test | PASS | 12 of 12, including "tamper drill tables and sample query": the four drill tables exist on TiDB |
+| P13, item 8 | PASS | Add new demo items created MC-76; Safi Analyst answered from Safi's records (Held, DO_NOT_PAY, ON_HOLD) |
+| P14, tamper drill | PASS | Automatic freeze by Safi with the Drill tag; demo admin 1 of 2; unfrozen 2 of 2; whole ledger intact, 131 entries across 20 ledgers; the 10-minute rate limit refused a second drill |
+| P15, attack drills | PASS | All five drills **Blocked** |
+| Rovo agent avatar | Platform limitation | Still the "SA" initials with the 256 px PNG (2.3.0), as with the SVG. Safi's icon shows everywhere else (P11). The rovo:agent docs give no file type or size rules, only that a generic avatar shows "if there's an issue preventing the icon from loading". Recorded as a platform limitation; nothing reverted (Eddy) |
+| Found | 5 issues, fixed in production 2.7.0 | Text reason forms needed two clicks; item 8's work item text said what Safi answers; the drill's alarm said "hourly ledger check"; the drill rate-limit refusal showed only at the top; the Ledger tamper line was laid out unlike the others |
+
+**MC-76 (item 8 on the demo site) keeps its old text.** Seeded work items are never rewritten. Its description ends with "...Ask Safi Analyst whether it is verified and safe to pay: Safi answers from its records, Held and DO_NOT_PAY (ON_HOLD)." Eddy, by hand:
+1. Open MC-76.
+2. Click the description and delete exactly ": Safi answers from its records, Held and DO_NOT_PAY (ON_HOLD)", keeping the full stop. The line then ends "...Ask Safi Analyst whether it is verified and safe to pay."
+3. Save.
+
+A judge's fresh site gets the new text automatically (production 2.7.0).
+
+### P16 Rechecks for production 2.7.0
+1. **First click** (admin page): type a reason in **Freeze all releases** and click once. **Expect:** it freezes on that click. Do the same for **Approve unfreezing**, **Close (2 of 2)** on an alarm, and in a panel **Approve** (tick, type, one click). An empty reason now shows "Type a reason first." next to the button.
+2. **Drill refusal:** run the tamper drill twice within 10 minutes. **Expect:** "One tamper drill every 10 minutes." under the **Run tamper drill** button.
+3. **Drill alarm text:** after a drill, tab **Alarms**. **Expect:** "The tamper drill's ledger check failed, as the drill intends. All releases are frozen until two admins unfreeze."
+4. **Attack drills card:** every line reads lozenge, name, then a key link; Ledger tamper reads "Release freeze card, Tamper drill, below", aligned like the others.
+- **Screenshot:** `pc-16-attack-drills-aligned.png`
+
 ## Results, session 4 (2026-11-17 06:09 to 06:30 WAT, Claude in Chrome, production 2.1.0)
 
 | Step | Result | What was shown |

@@ -11,7 +11,7 @@ const src = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8')
 
 test('fix 1: Health checks again after every successful admin action, including Set up judge demo', () => {
   const admin = src('frontend/admin.jsx');
-  assert.match(admin, /const act = \(fn, payload\) => call\(fn, payload\)\.then\(\(\) => \{[^}]*setHealthKey\(\(k\) => k \+ 1\)/);
+  assert.match(admin, /const act = \(fn, payload, \{ inline = false \} = \{\}\) => call\(fn, payload\)\.then\(\(\) => \{[^}]*setHealthKey\(\(k\) => k \+ 1\)/);
   assert.match(admin, /<Health key=\{`health-\$\{healthKey\}`\} \/>/);
   assert.match(admin, /<JudgeDemo c=\{c\} act=\{act\} \/>/, 'Set up judge demo goes through act');
 });

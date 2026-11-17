@@ -7,6 +7,7 @@ import ForgeReconciler, {
   ModalTransition, ProgressTracker, SectionMessage, Spinner, Stack, Text, TextArea, User, UserPicker, xcss
 } from '@forge/react';
 import { invoke, router } from '@forge/bridge';
+import { useLatest, firstMissing } from './formCheck.js';
 import { callbackPath } from './callbackRoute.js';
 import { withReadRetry, readWithRetry } from './readRetry.js';
 import { CASE_STATE, RUN_STAGE, PAYEE_STATUS, label as statusLabel, demoTags, money } from './labels.js';
@@ -79,9 +80,9 @@ const Timeline = ({ rows }) => (
 
 // One decision dialog for approve, reject and clear-fraud-hold: explicit re-confirmation plus a reason.
 const Decision = ({ kind, c, onClose, onDone }) => {
-  const [confirmed, setConfirmed] = useState(false);
-  const [fraud, setFraud] = useState(false);
-  const [reason, setReason] = useState('');
+  const [confirmed, confirmedRef, setConfirmed] = useLatest(false);
+  const [fraud, fraudRef, setFraud] = useLatest(false);
+  const [, reasonRef, setReason] = useLatest('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const cfg = {
@@ -90,8 +91,11 @@ const Decision = ({ kind, c, onClose, onDone }) => {
     clearFraud: { title: 'Clear the fraud hold', confirm: `I reviewed this case and clear the fraud hold. Meaning: "${c.meanings.clearFraud}".`, button: 'Clear fraud hold', fn: 'approveFraudReview', payload: { meaning: c.meanings.clearFraud } }
   }[kind];
   const submit = () => {
+    const missing = firstMissing([[confirmedRef.current, 'Tick the box to confirm first.'], [reasonRef.current.trim(), 'Type a reason first.']]);
+    if (missing) { setError(missing); return; }
+    setError(null);
     setBusy(true);
-    call(cfg.fn, { caseId: c.caseId, reconfirm: confirmed, reason, fraudSuspected: fraud, ...cfg.payload })
+    call(cfg.fn, { caseId: c.caseId, reconfirm: confirmedRef.current, reason: reasonRef.current.trim(), fraudSuspected: fraudRef.current, ...cfg.payload })
       .then(() => onDone()).catch((e) => setError(e.message)).finally(() => setBusy(false));
   };
   return (
@@ -107,7 +111,7 @@ const Decision = ({ kind, c, onClose, onDone }) => {
       </ModalBody>
       <ModalFooter>
         <Button appearance="subtle" onClick={onClose}>Cancel</Button>
-        <Button appearance={kind === 'approve' || kind === 'clearFraud' ? 'primary' : 'danger'} onClick={submit} isDisabled={busy || !confirmed || !reason.trim()}>{busy ? 'Saving...' : cfg.button}</Button>
+        <Button appearance={kind === 'approve' || kind === 'clearFraud' ? 'primary' : 'danger'} onClick={submit} isDisabled={busy}>{busy ? 'Saving...' : cfg.button}</Button>
       </ModalFooter>
     </Modal>
   );
@@ -155,11 +159,17 @@ const BLOCK_SHORT = {
 };
 
 const RunConfirm = ({ title, body, button, needsReason, onClose, onSubmit }) => {
-  const [ok, setOk] = useState(false);
-  const [reason, setReason] = useState('');
+  const [ok, okRef, setOk] = useLatest(false);
+  const [, reasonRef, setReason] = useLatest('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const submit = () => { setBusy(true); onSubmit(reason).catch((e) => setError(e.message)).finally(() => setBusy(false)); };
+  const submit = () => {
+    const missing = firstMissing([[okRef.current, 'Tick the box to confirm first.'], [!needsReason || reasonRef.current.trim(), 'Type a reason first.']]);
+    if (missing) { setError(missing); return; }
+    setError(null);
+    setBusy(true);
+    onSubmit(reasonRef.current.trim()).catch((e) => setError(e.message)).finally(() => setBusy(false));
+  };
   return (
     <Modal onClose={onClose} label={title}>
       <ModalHeader><ModalTitle>{title}</ModalTitle></ModalHeader>
@@ -172,7 +182,7 @@ const RunConfirm = ({ title, body, button, needsReason, onClose, onSubmit }) => 
       </ModalBody>
       <ModalFooter>
         <Button appearance="subtle" onClick={onClose}>Cancel</Button>
-        <Button appearance="primary" onClick={submit} isDisabled={busy || !ok || (needsReason && !reason.trim())}>{busy ? 'Saving...' : button}</Button>
+        <Button appearance="primary" onClick={submit} isDisabled={busy}>{busy ? 'Saving...' : button}</Button>
       </ModalFooter>
     </Modal>
   );

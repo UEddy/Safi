@@ -1,27 +1,46 @@
 // Shared by the admin page and the Safi page (UI Kit): the reason-plus-button control and the recovery clock.
 // Recovery (SPEC.md 2.4): Jira admins and members of the configured approver and AP groups.
 import React, { useState } from 'react';
+import { useLatest, firstMissing } from './formCheck.js';
 import { Box, Button, CodeBlock, EmptyState, Inline, Lozenge, Stack, Text, Textfield, xcss } from '@forge/react';
 
 const card = xcss({ padding: 'space.200', borderRadius: 'border.radius.200', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border' });
 
 // A reason field plus one button: every admin decision here is recorded with a reason.
-export const ReasonAction = ({ label, placeholder, appearance = 'primary', onSubmit, disabled = false }) => {
-  const [reason, setReason] = useState('');
+// The first click always acts (formCheck.js). A refusal from onSubmit (a rejected promise) shows next to the button.
+export const ReasonAction = ({ label, placeholder, appearance = 'primary', onSubmit, disabled = false, check = () => null }) => {
+  const [, reasonRef, setReason] = useLatest('');
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(null);
+  const go = () => {
+    const missing = check() ?? firstMissing([[reasonRef.current.trim(), 'Type a reason first.']]);
+    if (missing) { setNote(missing); return; }
+    setNote(null);
+    setBusy(true);
+    Promise.resolve(onSubmit(reasonRef.current.trim())).catch((e) => setNote(e?.message ?? 'That did not go through. Nothing was changed.')).finally(() => setBusy(false));
+  };
   return (
-    <Inline space="space.100" alignBlock="end" shouldWrap>
-      <Textfield name={label} placeholder={placeholder} onChange={(e) => setReason(e.target.value)} />
-      <Button appearance={appearance} isDisabled={disabled || busy || !reason.trim()} onClick={() => { setBusy(true); onSubmit(reason).finally(() => setBusy(false)); }}>{busy ? 'Saving...' : label}</Button>
-    </Inline>
+    <Stack space="space.050">
+      <Inline space="space.100" alignBlock="end" shouldWrap>
+        <Textfield name={label} placeholder={placeholder} onChange={(e) => setReason(e.target.value)} />
+        <Button appearance={appearance} isDisabled={disabled || busy} onClick={go}>{busy ? 'Saving...' : label}</Button>
+      </Inline>
+      {note && <Text size="small" color="color.text.danger">{note}</Text>}
+    </Stack>
   );
 };
 
 // Recovery clock (SPEC.md 2.4): a payment already sent to a wrong account. Safi drafts; a person sends.
 export const Recovery = ({ recoveries, act }) => {
-  const [f, setF] = useState({ reference: '', amount: '', currency: '', sentOn: '', wrongAccountLast4: '', payeeName: '', reason: '' });
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const ready = f.reference && f.amount && f.currency && f.sentOn && f.reason.trim();
+  const [, fRef, setF] = useLatest({ reference: '', amount: '', currency: '', sentOn: '', wrongAccountLast4: '', payeeName: '', reason: '' });
+  const [note, setNote] = useState(null);
+  const set = (k) => (e) => setF((prev) => ({ ...prev, [k]: e.target.value }));
+  const start = () => {
+    const f = fRef.current;
+    const missing = firstMissing([[f.reference.trim(), 'Type the work item key.'], [f.amount.trim(), 'Type the amount.'], [f.currency.trim(), 'Type the currency.'], [f.sentOn.trim(), 'Type the date it was sent.'], [f.reason.trim(), 'Say how it was found.']]);
+    setNote(missing);
+    if (!missing) act('startRecovery', f);
+  };
   return (
     <Stack space="space.200">
       <Text color="color.text.subtle">If a payment was already sent to a wrong account, every hour counts. Start the 72-hour clock: Safi drafts the bank recall request, the IC3 complaint checklist and an internal notice. Safi sends nothing; you send each one and mark it done. The 72 hours is Safi's internal deadline, not an IC3 rule.</Text>
@@ -38,7 +57,7 @@ export const Recovery = ({ recoveries, act }) => {
             <Textfield name="wrongAccountLast4" placeholder="Last 4 digits only" onChange={set('wrongAccountLast4')} />
           </Inline>
           <Textfield name="reason" placeholder="How it was found, e.g. the supplier says they never received it" onChange={set('reason')} />
-          <Inline><Button appearance="danger" isDisabled={!ready} onClick={() => act('startRecovery', f)}>Start 72-hour recovery clock</Button></Inline>
+          <Inline space="space.100" alignBlock="center" shouldWrap><Button appearance="danger" onClick={start}>Start 72-hour recovery clock</Button>{note && <Text size="small" color="color.text.danger">{note}</Text>}</Inline>
         </Stack>
       </Box>
       {recoveries.length === 0 && <EmptyState header="No recoveries" description="Nothing has been reported as sent to a wrong account." />}

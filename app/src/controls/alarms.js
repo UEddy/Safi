@@ -25,6 +25,9 @@ export const ALARM_TEXT = Object.freeze({
 // A tamper drill's alarm (src/controls/drill.js): its detail starts with this. Only Safi writes alarm details.
 export const DRILL_PREFIX = 'Drill: ';
 export const isDrillAlarm = (a) => String(a?.detail ?? '').startsWith(DRILL_PREFIX);
+// A drill's ledger alarm says it was the drill's check, not the hourly one (Claude in Chrome, 2026-11-17).
+export const DRILL_ALARM_TEXT = 'The tamper drill\'s ledger check failed, as the drill intends. All releases are frozen until two admins unfreeze.';
+const alarmText = (kind, detail) => (kind === 'LEDGER_INTEGRITY_FAILED' && isDrillAlarm({ detail }) ? DRILL_ALARM_TEXT : ALARM_TEXT[kind] ?? kind);
 const LEDGER_ALARMS = new Set(['LEDGER_INTEGRITY_FAILED', 'LEDGER_CHECK_BLIND']);
 
 /** Raise an alarm, unless the same kind and detail is already open. */
@@ -39,7 +42,7 @@ export async function raiseAlarm(db, kind, detail, { now = Date.now() } = {}) {
 
 export async function openAlarms(db) {
   const rows = await db.query("SELECT alarm_id, kind, detail, raised_at, ack1_by FROM alarms WHERE state = 'OPEN' ORDER BY raised_at DESC");
-  return rows.map((r) => ({ alarmId: r.alarm_id, kind: r.kind, text: ALARM_TEXT[r.kind] ?? r.kind, detail: r.detail, raisedAt: Number(r.raised_at), acknowledgedBy: r.ack1_by ?? null }));
+  return rows.map((r) => ({ alarmId: r.alarm_id, kind: r.kind, text: alarmText(r.kind, r.detail), detail: r.detail, raisedAt: Number(r.raised_at), acknowledgedBy: r.ack1_by ?? null }));
 }
 
 /** Two different Jira admins acknowledge an alarm; the second closes it. */

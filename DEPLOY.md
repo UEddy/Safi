@@ -134,3 +134,8 @@ All five steps VERIFIED, except the fields in step 3. Sharing is only possible b
 
 - `npm test` 398 of 398 pass; `forge lint` "No issues found."; plants P191 to P197 caught (P192 after the test was moved to item 5, where the drill reads).
 - `manifest.yml` unchanged. `forge deploy -e production --non-interactive`: production **2.6.0**, eligible for Runs on Atlassian, no scope notice.
+
+## Run log, 2026-11-17: production 2.7.0 (first-click forms and four small fixes)
+
+- `npm test` 404 of 404 pass; `forge lint` "No issues found."; plants P198 to P205 caught.
+- `manifest.yml` unchanged. `forge deploy -e production --non-interactive`: production **2.7.0**, eligible for Runs on Atlassian, no scope notice.

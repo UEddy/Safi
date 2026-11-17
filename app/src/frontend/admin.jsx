@@ -8,6 +8,7 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import { ReasonAction, Recovery } from './recovery.jsx';
 import { withReadRetry, readWithRetry } from './readRetry.js';
+import { useLatest, firstMissing } from './formCheck.js';
 import { ALARM_LABEL, BREAK_GLASS_STATE, IMPORT_STATE, alarmAppearance, label as statusLabel } from './labels.js';
 
 const callOnce = async (name, payload) => {
@@ -21,6 +22,9 @@ const card = xcss({ padding: 'space.200', borderRadius: 'border.radius.200', bor
 const pad = xcss({ paddingBlock: 'space.200' });
 
 // Judge mode (SPEC.md 16): step 1 of the judge path. One primary action, then the checklist.
+// Where the ledger tamper drill is done: on this page, so a label rather than a link (2026-11-17).
+const DRILL_HERE = 'Release freeze card, Tamper drill, below';
+
 const JudgeDemo = ({ c, act }) => {
   const [projects, setProjects] = useState(null);
   const [project, setProject] = useState(null);
@@ -48,11 +52,14 @@ const JudgeDemo = ({ c, act }) => {
                 <Heading size="xsmall">Attack drills</Heading>
                 <Text size="small" color="color.text.subtle">Each drill is an attack Safi stops by design. Blocked means Safi's ledger recorded your attempt and its refusal.</Text>
                 {c.judgeDemo.drills.map((d) => (
-                  <Inline key={d.id} space="space.100" alignBlock="baseline" shouldWrap>
-                    <Lozenge appearance={d.blocked ? 'success' : 'default'} isBold={d.blocked}>{d.blocked ? 'Blocked' : 'Try it'}</Lozenge>
-                    {d.key ? <Link href={`/browse/${d.key}`}>{`${d.title}: ${d.key}`}</Link> : <Text weight="medium">{`${d.title}: this page`}</Text>}
+                  <Stack key={d.id} space="space.050">
+                    <Inline space="space.100" alignBlock="center">
+                      <Lozenge appearance={d.blocked ? 'success' : 'default'} isBold={d.blocked}>{d.blocked ? 'Blocked' : 'Try it'}</Lozenge>
+                      <Text weight="medium">{d.title}</Text>
+                      {d.key ? <Link href={`/browse/${d.key}`}>{d.key}</Link> : <Text>{DRILL_HERE}</Text>}
+                    </Inline>
                     <Text size="small" color="color.text.subtle">{d.attack}</Text>
-                  </Inline>
+                  </Stack>
                 ))}
                 <Heading size="xsmall">Judge path</Heading>
               </Stack>
@@ -104,7 +111,7 @@ const Freeze = ({ c, act }) => (
                 <Inline space="space.100" alignBlock="center"><Heading size="xsmall">Tamper drill</Heading><Lozenge appearance="new">Demo mode only</Lozenge></Inline>
                 <Text size="small" color="color.text.subtle">Safi copies one demo case's ledger, edits one entry in the copy, and runs its real ledger check. The check catches the edit, raises "Ledger check failed" and freezes every release by itself; two admins unfreeze (a demo admin gives 1 of 2). Safi's real ledger is never changed.</Text>
                 {c.lastDrill && <Text size="small" color="color.text.subtlest">{`Last drill ${c.lastDrill.at}: ${c.lastDrill.caught ? 'the check caught the edit' : 'the check did not catch the edit'}${c.lastDrill.froze ? ' and froze releases' : ''}.`}</Text>}
-                <ReasonAction label="Run tamper drill" appearance="warning" placeholder="Why, for example: judge demo" onSubmit={(reason) => act('runTamperDrill', { reason })} />
+                <ReasonAction label="Run tamper drill" appearance="warning" placeholder="Why, for example: judge demo" onSubmit={(reason) => act('runTamperDrill', { reason }, { inline: true })} />
               </Stack>
             </Box>
           )}
@@ -133,14 +140,14 @@ const Alarms = ({ c, act }) => (
 );
 
 const BreakGlass = ({ c, act }) => {
-  const [key, setKey] = useState('');
+  const [, keyRef, setKey] = useLatest('');
   return (
     <Stack space="space.200">
       <Text color="color.text.subtle">For one payment run that must be paid now. Two different admins, neither the run's creator. It overrides only "payee on hold" and "first payment needs a confirmation", for 24 hours. It never pays a changed file or an account that isn't verified, and never works while releases are frozen. Every use raises an alarm.</Text>
       <Box xcss={card}>
         <Stack space="space.100">
           <Textfield name="issueKey" placeholder="Payment run key, for example MC-42" onChange={(e) => setKey(e.target.value)} />
-          <ReasonAction label="Request break-glass" appearance="warning" placeholder="Why this run must be paid now" disabled={!key.trim()} onSubmit={(reason) => act('requestBreakGlass', { issueKey: key, reason })} />
+          <ReasonAction label="Request break-glass" appearance="warning" placeholder="Why this run must be paid now" check={() => firstMissing([[keyRef.current.trim(), 'Type the payment run key first.']])} onSubmit={(reason) => act('requestBreakGlass', { issueKey: keyRef.current.trim(), reason })} />
         </Stack>
       </Box>
       {c.breakGlass.length > 0 && (
@@ -157,7 +164,9 @@ const BreakGlass = ({ c, act }) => {
 };
 
 const Import = ({ c, act }) => {
-  const [text, setText] = useState('');
+  const [, textRef, setText] = useLatest('');
+  const [note, setNote] = useState(null);
+  const propose = () => { const missing = firstMissing([[textRef.current.trim(), 'Paste the CSV first.']]); setNote(missing); if (!missing) act('proposeImport', { text: textRef.current, source: 'Admin page CSV' }); };
   return (
     <Stack space="space.200">
       <Text color="color.text.subtle">The only way a real payee becomes payable. One admin proposes, a different admin approves. Every record needs a source. Account numbers are hashed when proposed and never stored in clear. Approving a real import ends demo mode on this site for good.</Text>
@@ -165,7 +174,7 @@ const Import = ({ c, act }) => {
         <Stack space="space.100">
           <Text size="small">CSV columns: {c.importColumns.join(', ')}. Dates are YYYY-MM-DD.</Text>
           <TextArea name="importCsv" placeholder="Paste the CSV here" minimumRows={4} onChange={(e) => setText(e.target.value)} />
-          <Inline><Button appearance="primary" isDisabled={!text.trim()} onClick={() => act('proposeImport', { text, source: 'Admin page CSV' })}>Propose import</Button></Inline>
+          <Inline space="space.100" alignBlock="center" shouldWrap><Button appearance="primary" onClick={propose}>Propose import</Button>{note && <Text size="small" color="color.text.danger">{note}</Text>}</Inline>
         </Stack>
       </Box>
       {c.imports.map((i) => (
@@ -287,7 +296,8 @@ const App = () => {
   const [healthKey, setHealthKey] = useState(0);
   const load = () => readWithRetry(() => callOnce('getControls'), { onSlow: () => setSlow(true) }).then((d) => { setC(d); setError(null); setSlow(false); }).catch((e) => { setError(e.message); setSlow(false); });
   useEffect(() => { load(); }, []);
-  const act = (fn, payload) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); setHealthKey((k) => k + 1); load(); }).catch((e) => { setError(e.message); });
+  // inline: the refusal is shown next to the button that caused it (ReasonAction), not at the top of the page.
+  const act = (fn, payload, { inline = false } = {}) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); setError(null); setHealthKey((k) => k + 1); load(); }).catch((e) => { if (inline) throw e; setError(e.message); });
   // 2026-11-15: the page used to wait for every section before showing anything. Now the header, the tabs and
   // the Health tab render at once; the controls fill in when they arrive; Settings loads only when opened.
   const loading = <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>{slow ? 'Still loading. Safi can take a few more seconds after a quiet period; trying again.' : 'Loading Safi controls...'}</Text></Inline>;

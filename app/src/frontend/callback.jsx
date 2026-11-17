@@ -9,6 +9,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke, router, view } from '@forge/bridge';
 import { caseFromPath, LIST_PATH } from './callbackRoute.js';
+import { useLatest, firstMissing } from './formCheck.js';
 import { Recovery } from './recovery.jsx';
 import { withReadRetry } from './readRetry.js';
 import { PAYEE_STATUS, label as statusLabel } from './labels.js';
@@ -30,21 +31,24 @@ const CallbackCase = ({ caseId, onBack, onDone }) => {
   const [s, setS] = useState(null);
   const [shown, setShown] = useState({});
   const [error, setError] = useState(null);
-  const [form, setForm] = useState({ outcome: null, personReached: '', minutes: '', notes: '', reason: '' });
+  const [form, formRef, setForm] = useLatest({ outcome: null, personReached: '', minutes: '', notes: '', reason: '' });
   const [busy, setBusy] = useState(false);
   useEffect(() => { call('getCallbackScreen', { caseId }).then(setS).catch((e) => setError(e.message)); }, [caseId]);
   const reveal = (contactId) => call('revealContact', { caseId, contactId }).then((v) => setShown({ ...shown, [contactId]: v.value })).catch((e) => setError(e.message));
   const calledId = Object.keys(shown)[0] ?? null;
   const record = () => {
+    const f = formRef.current;
+    const missing = firstMissing([[calledId, 'Show and call a number first.'], [f.outcome, 'Choose the outcome.'], [f.personReached.trim(), 'Say who you spoke to.'], [f.reason.trim(), 'Write the summary for the ledger.']]);
+    if (missing) { setError(missing); return; }
+    setError(null);
     setBusy(true);
-    call('recordCallback', { caseId, contactId: calledId, outcome: form.outcome, personReached: form.personReached, durationS: Math.round(Number(form.minutes || 0) * 60), notes: form.notes, reason: form.reason })
-      .then(() => onDone(form.outcome)).catch((e) => setError(e.message)).finally(() => setBusy(false));
+    call('recordCallback', { caseId, contactId: calledId, outcome: f.outcome, personReached: f.personReached, durationS: Math.round(Number(f.minutes || 0) * 60), notes: f.notes, reason: f.reason })
+      .then(() => onDone(f.outcome)).catch((e) => setError(e.message)).finally(() => setBusy(false));
   };
 
   if (!s && !error) return <Loading what="the callback" />;
   if (!s?.case) return <SectionMessage appearance="error"><Text>{error ?? 'This case was not found.'} Nothing was changed.</Text></SectionMessage>;
   const c = s.case;
-  const ready = calledId && form.outcome && form.reason.trim() && form.personReached.trim();
   return (
     <Stack space="space.250">
       <Button appearance="subtle" iconBefore="arrow-left" onClick={onBack}>All callbacks</Button>
@@ -85,12 +89,12 @@ const CallbackCase = ({ caseId, onBack, onDone }) => {
               { name: 'outcome', value: 'CONFIRMED', label: 'Confirmed: they asked for this change' },
               { name: 'outcome', value: 'DENIED', label: 'Denied: they did not ask for it (opens a fraud review)' },
               { name: 'outcome', value: 'UNREACHABLE', label: 'Unreachable: the case stays held' }
-            ]} onChange={(e) => setForm({ ...form, outcome: e.target.value })} />
-            <Textfield name="personReached" placeholder="Who you spoke to (name and role)" onChange={(e) => setForm({ ...form, personReached: e.target.value })} />
-            <Textfield name="minutes" type="number" placeholder="Call length in minutes" onChange={(e) => setForm({ ...form, minutes: e.target.value })} />
-            <TextArea name="notes" placeholder="Notes (stored only as a hash)" onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-            <Textfield name="reason" placeholder="Summary for the ledger, for example: confirmed the new IBAN ending 5555" onChange={(e) => setForm({ ...form, reason: e.target.value })} />
-            <Inline><Button appearance="primary" onClick={record} isDisabled={!ready || busy}>{busy ? 'Recording...' : 'Record outcome'}</Button></Inline>
+            ]} onChange={(e) => setForm((prev) => ({ ...prev, outcome: e.target.value }))} />
+            <Textfield name="personReached" placeholder="Who you spoke to (name and role)" onChange={(e) => setForm((prev) => ({ ...prev, personReached: e.target.value }))} />
+            <Textfield name="minutes" type="number" placeholder="Call length in minutes" onChange={(e) => setForm((prev) => ({ ...prev, minutes: e.target.value }))} />
+            <TextArea name="notes" placeholder="Notes (stored only as a hash)" onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))} />
+            <Textfield name="reason" placeholder="Summary for the ledger, for example: confirmed the new IBAN ending 5555" onChange={(e) => setForm((prev) => ({ ...prev, reason: e.target.value }))} />
+            <Inline><Button appearance="primary" onClick={record} isDisabled={busy}>{busy ? 'Recording...' : 'Record outcome'}</Button></Inline>
           </Stack>
         </Box>
       )}
