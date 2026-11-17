@@ -36,7 +36,7 @@ Accounts payable and payroll teams running requests in Jira Service Management, 
 
 ## Try it in 5 minutes
 
-[JUDGES.md](JUDGES.md): **Jira settings > Apps > Safi** > **Set up judge demo**, then eight steps as yourself, in a desktop browser. Open the Safi panel on a work item with the apps icon under the title, then Safi. Install link: **TODO**. If a Safi page shows only grey placeholder bars for more than 30 seconds, reload it. This can happen the first time a Safi page opens after a quiet period.
+[JUDGES.md](JUDGES.md): **Jira settings > Apps > Safi** > **Set up judge demo**, then eight steps as yourself, in a desktop browser. Open the Safi panel on a work item with the apps icon under the title, then Safi. **[Install Safi](https://developer.atlassian.com/console/install/616c9bcf-d309-4158-981d-807a1d777f8e?signature=AYABeHp%2BzUA6nXCxWBmYZphETO0AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBYgTlnLU%2FWKj3IH49jVdP4gAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDFehPkCDyJdjNQqjvAIBEIA7pIGK%2FvAnldyFp4CSbgpyDFjJVrHOVXVorbpVe6l7lxuszZmqNXoqQUe9ASICM7BVywiKBl4Rlya6bLUAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgErh1kxaBXt1N56mOQQOZg%2FAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMOE8RkpRqbuAUqvWNAgEQgDt%2FZXNGI%2BRsvx49v1LOjV3vWQ5KQYA9BhTp6r9Uq8wGuf6AfDMfkOVdDRhbz%2FQw7Dd3onn42QySj9V%2BogAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAazxWvEgMDkgadzW53W9el0AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyYvMtn0Bui8dcDbRwCARCAO8NYv%2BODk9rU7CHUWgm8Cm2iUVkvtYleiFmPh6op9XiuYbIlV8noovu3VY2C0Ezdfx3Dnue3O8fReVGLAgAAAAAMAAAQAAAAAAAAAAAAAAAAABxQk4JxfLlNoMaubTElGJT%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJNKs6zMX4s6dJ2KAsUi6tWI0hSX0N9TiMU5wFjZQAHqF01s5IG8jrFesCi2VqMYEfr8520jeP51CqoQY5gwm8bbvY%3D&product=jira)** (Jira Cloud; a site admin installs it). If a Safi page shows only grey placeholder bars for more than 30 seconds, reload it. This can happen the first time a Safi page opens after a quiet period.
 
 ## Screenshots
 
@@ -62,7 +62,7 @@ TODO: images are taken in the next PC session ([PC-SESSION.md](PC-SESSION.md), p
 - **Not seen live yet:** a JSM portal or email request being held (the demo site has no JSM project; the judge demo seeds cases); Jira's status button refused; the freeze path; break-glass; the recovery clock; two-admin settings changes; MCP from an external client.
 - **Not built:** the setup wizard; settings beyond groups; invoice PDF scanning; a ledger export.
 - **Not pursued:** notifying the contact on file before a change; the callback to a contact on file for 14 days is the control.
-- **Not available yet:** the install link, the video and the Devpost page.
+- **Not available yet:** the video and the Devpost page.
 
 ---
 

@@ -31,6 +31,7 @@ Eddy makes every product and scope decision. Recommend and explain, but never de
 - Before adding any npm dependency, ask Eddy and report its maintainer, weekly downloads and install scripts.
 - Ask Eddy before anything irreversible: deleting data, registering or re-registering apps, production deploys, merging PRs, changing distribution or sharing.
 - Scopes are frozen before the first production deploy. List every scope the final app needs (including storage:app if KVS will be used) in SPEC.md now, and add them all before production. Never add a scope after the install link is shared.
+- Sharing is on (17 Nov 2026): never add a scope, and never deploy a major version (installed sites would need admin re-approval). Before every production deploy, check the manifest diff has no permission change; after it, check `forge install list` still shows major version 2.
 
 ## Design
 - DESIGN.md is the design standard: brand, palette, type, iconography, voice and the screen standard. Read it before any UI task.

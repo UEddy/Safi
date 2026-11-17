@@ -1,6 +1,6 @@
 # Production deploy and install link
 
-**Status (2026-11-16):** sections 2 and the demo site install are done; section 3 (sharing) is **not** done and waits for Eddy's separate approval after the production recheck. Eddy approves each irreversible-class step (CLAUDE.md: production deploys and changing distribution).
+**Status (2026-11-17):** production is deployed and installed on the demo site, and **Distribution sharing is on** (section 3 done; see the run log below).
 
 ## Run log, 2026-11-16 (Eddy's approval of the production deploy)
 
@@ -155,4 +155,20 @@ All five steps VERIFIED, except the fields in step 3. Sharing is only possible b
 - `npm test` 408 of 408 pass; `forge lint` "No issues found."; plants P211 (log a value) and P212 (log on an MCP function) caught.
 - `manifest.yml`: only the four Safi Analyst action names changed, to "For Safi Analyst: ...". `forge deploy -e production --non-interactive`: production **2.10.0**, eligible for Runs on Atlassian, no scope notice; the installation stays "Up-to-date".
 - Temporary: the four action functions log field names only (`Safi action field names`); remove once read.
+
+## Sharing turned on, 17 November 2026 (Eddy)
+
+- **Distribution:** "Sharing with anyone", Atlassian app **Jira**.
+- **Form details:** company "Independent developer"; support contact eddyhamezz@gmail.com; privacy policy https://gist.github.com/UEddy/60d292cdd5de1313266116ba6fa53754 (a secret gist, readable by anyone with the link); personal data "Yes".
+- **Installation link:** in README.md ("Try it in 5 minutes"), JUDGES.md ("Start here", step 6) and DEVPOST.md ("Links"). **Generate new link** in the console disables this one for good (VERIFIED, "This disables the previous installation link"; "This action can't be undone"), so don't press it before judging ends.
+
+**Standing rules from now on (Eddy):**
+1. **No new scopes.** Permission changes "remain subject to admin approval", and until then an installation keeps "its previously approved permission set" (VERIFIED, Distribute your apps).
+2. **No major version deploys.** "By default, a new major version won't be applied to a site until its admin consents to the upgrade" (VERIFIED, Versions). Minor versions are fine: "Forge automatically updates all installed apps to the latest minor version of their major version" (VERIFIED). Before each production deploy, check the manifest diff has no permission change; after it, check `forge install list` still shows major version 2 "Up-to-date".
+
+**Which version does the link install?**
+- **Existing installations:** move to every new minor version of major 2 by themselves (VERIFIED, quoted above).
+- **New installations:** get the environment's "default version used for new installs". Only a backported minor version changes that default; Safi has none. In practice, the newest production 2.x version.
+- **UNVERIFIED:** whether the link itself is tied to the version deployed when it was generated. Neither "Distribute your apps" nor "Versions" says so. The docs suggest it isn't: you may "copy the installation link from the developer console and send it to them again", and nothing says a deploy changes or retires the link. Check on the clean-site rehearsal: install from the link, then compare the version shown in `forge install list` with the latest production version.
+- **Sources:** https://developer.atlassian.com/platform/forge/distribute-your-apps/ and https://developer.atlassian.com/platform/forge/versions/ (read 2026-11-17).
 

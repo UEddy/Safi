@@ -110,7 +110,7 @@ Sources:
 
 ## What's next for Safi
 
-- Run every browser check on a clean site and publish the production install link (after Eddy approves the production deploy).
+- Run every browser check on a clean site, installed from the install link.
 - Health check items not built yet: workflow condition present, request types present, MCP external access, and the `forge eligibility` result.
 - Invoice PDF scanning (today Safi checks CSV payment files only).
 - Attributing remote agents that write as a user, instead of only refusing them.
@@ -136,7 +136,7 @@ atlassian-forge, forge-ui-kit, forge-sql, tidb, rovo, model-context-protocol, ji
 
 ## Links
 
-- Install link: `[INSTALL LINK]`
+- Install link: https://developer.atlassian.com/console/install/616c9bcf-d309-4158-981d-807a1d777f8e?signature=AYABeHp%2BzUA6nXCxWBmYZphETO0AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBYgTlnLU%2FWKj3IH49jVdP4gAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDFehPkCDyJdjNQqjvAIBEIA7pIGK%2FvAnldyFp4CSbgpyDFjJVrHOVXVorbpVe6l7lxuszZmqNXoqQUe9ASICM7BVywiKBl4Rlya6bLUAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgErh1kxaBXt1N56mOQQOZg%2FAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMOE8RkpRqbuAUqvWNAgEQgDt%2FZXNGI%2BRsvx49v1LOjV3vWQ5KQYA9BhTp6r9Uq8wGuf6AfDMfkOVdDRhbz%2FQw7Dd3onn42QySj9V%2BogAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAazxWvEgMDkgadzW53W9el0AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyYvMtn0Bui8dcDbRwCARCAO8NYv%2BODk9rU7CHUWgm8Cm2iUVkvtYleiFmPh6op9XiuYbIlV8noovu3VY2C0Ezdfx3Dnue3O8fReVGLAgAAAAAMAAAQAAAAAAAAAAAAAAAAABxQk4JxfLlNoMaubTElGJT%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJNKs6zMX4s6dJ2KAsUi6tWI0hSX0N9TiMU5wFjZQAHqF01s5IG8jrFesCi2VqMYEfr8520jeP51CqoQY5gwm8bbvY%3D&product=jira
 - Video: `[VIDEO LINK]`
 - Repository and judge guide: README.md and JUDGES.md
 - Screenshots: `[SCREENSHOTS]`
