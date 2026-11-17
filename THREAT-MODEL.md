@@ -475,6 +475,21 @@ The Rovo modules aren't built yet (build plan Dec 3 to 6). What runs today is th
 - **Fixtures:** F43, F62 (new).
 - **Residual:** lost explanations and drafts only.
 
+**D11. A custom agent recorded as Safi Analyst (agent identity).** ASI03; STRIDE: Repudiation. Found by Claude in Chrome, 2026-11-17 (PC-SESSION.md session 9).
+- **Mechanism:** Rovo Studio's **Add tools** picker offers customer-built agents Safi Analyst's four actions as well as the two MCP tools. A call through those actions used to be recorded as "Safi Analyst (agent) for <person>", even when another agent made it.
+- **What a call carries:** an experiment (production 2.10.0, P19) logged only the field *names* of two calls, one from Safi Analyst and one from a Studio agent.
+  - Both payloads carry `context.agentId`. It is **undocumented**: the action reference, the MCP tutorial and RFC-134 never mention it.
+  - It is **possibly agent-influenced**: it sits inside the payload, which Atlassian's tutorial describes as useful "for checking the identifiers passed in via action inputs, which the LLM can sometimes get wrong".
+  - The platform's own invocation context, which Safi uses for the person (`principal.accountId`), carries no agent field.
+- **Today:** **DONE** (production 2.11.0, Eddy 2026-11-17).
+  - Safi **deliberately does not read, trust or store `agentId`**.
+  - Calls through the four actions are recorded as "a Rovo agent using Safi's actions, for <person>"; MCP calls as "an AI agent over MCP, for <person>". No record names a specific agent; older rows with the legacy id read the same way.
+  - The four actions are labelled "For Safi Analyst: ..." in Studio. That's cosmetic and restricts nothing: Forge has no documented way to limit an action to its own agent.
+  - Separation of duties is unchanged: any agent still counts as the person it acts for.
+- **Rule:** rule 7 (an agent counts as its person); CLAUDE.md "An agent counts as the person it acts for".
+- **Tests:** `test/agent-label.test.js`: action and MCP labels, no record names Safi Analyst, `agentId` is never read, the experiment logging is gone, and the prompt wording. Plants P215 to P220.
+- **Residual:** the ledger can't say which agent asked, only how the call arrived and for whom. In chat, Safi Analyst still calls itself Safi Analyst.
+
 ### E. Supply chain and delivery
 
 **E1. Malicious npm packages.** ASI04; STRIDE: Tampering.

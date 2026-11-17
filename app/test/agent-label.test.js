@@ -10,7 +10,7 @@ import { makeDb, NOW, PEOPLE } from './helpers/db.js';
 import { loadDemoData } from '../src/registry/demo.js';
 import { agentHandlers } from '../src/agent/handlers.js';
 import { readLedger } from '../src/ledger/read.js';
-import { resolveActor, describeActor, SOURCES, KINDS, SAFI_AGENT_ID, MCP_AGENT_ID } from '../src/actor/resolve.js';
+import { resolveActor, describeActor, SOURCES, KINDS, SAFI_AGENT_ID, MCP_AGENT_ID, ACTION_AGENT_ID } from '../src/actor/resolve.js';
 
 const manifest = parse(readFileSync(new URL('../manifest.yml', import.meta.url), 'utf8'));
 const agentSrc = readFileSync(new URL('../src/agent.js', import.meta.url), 'utf8');
@@ -37,21 +37,37 @@ describe('who the ledger says asked', () => {
     assert.equal(describeActor({ kind: row.actor_kind, humanAccountId: row.human_account_id, agentId: row.agent_id, displayName: row.display_name_at_time }), 'an AI agent over MCP, for Eddy Hamez');
     assert.doesNotMatch(JSON.stringify(r), /Safi Analyst/);
   });
-  test('Safi Analyst\'s own action is still ledgered as Safi Analyst', async () => {
+  test('a call through the four actions is ledgered as "a Rovo agent using Safi\'s actions, for <person>" (any agent can attach them)', async () => {
     const { db, h } = await setup(SOURCES.ACTION);
     const r = await h.isSafeToPay(...ask);
-    assert.equal(r.askedBy, 'Safi Analyst (agent) for Eddy Hamez');
-    assert.equal((await readLedger(db, 'vendor:V-1003')).find((x) => x.action === 'SAFE_TO_PAY_CHECKED').agent_id, SAFI_AGENT_ID);
+    assert.equal(r.askedBy, "a Rovo agent using Safi's actions, for Eddy Hamez");
+    const row = (await readLedger(db, 'vendor:V-1003')).find((x) => x.action === 'SAFE_TO_PAY_CHECKED');
+    assert.equal(row.agent_id, ACTION_AGENT_ID);
+    assert.equal(row.actor_kind, KINDS.AGENT_FOR, 'it still counts as the person it acts for');
   });
-  test('only the Safi Analyst agent id is ever named Safi Analyst', async () => {
-    for (const agentId of [MCP_AGENT_ID, 'payment-runner', null, undefined, '', 'Safi Analyst']) {
+  test('no record ever names Safi Analyst: not new rows, not older rows with the legacy id, not any agent id', async () => {
+    for (const agentId of [ACTION_AGENT_ID, SAFI_AGENT_ID, MCP_AGENT_ID, 'payment-runner', null, undefined, '', 'Safi Analyst']) {
       for (const kind of [KINDS.AGENT_FOR, KINDS.AGENT]) {
         assert.doesNotMatch(describeActor({ kind, humanAccountId: 'u-eddy', agentId, displayName: 'Eddy Hamez' }), /Safi Analyst/, `${kind} ${agentId}`);
       }
     }
-    const mcp = await resolveActor({ type: SOURCES.MCP, accountId: 'u-eddy' }, lookupUser);
-    assert.equal(mcp.agentId, MCP_AGENT_ID);
-    assert.equal((await resolveActor({ type: SOURCES.ACTION, accountId: 'u-eddy' }, lookupUser)).agentId, SAFI_AGENT_ID);
+    assert.equal(describeActor({ kind: KINDS.AGENT_FOR, humanAccountId: 'u-eddy', agentId: SAFI_AGENT_ID, displayName: 'Eddy Hamez' }), "a Rovo agent using Safi's actions, for Eddy Hamez", 'older rows read the same as new ones');
+    assert.equal((await resolveActor({ type: SOURCES.MCP, accountId: 'u-eddy' }, lookupUser)).agentId, MCP_AGENT_ID);
+    assert.equal((await resolveActor({ type: SOURCES.ACTION, accountId: 'u-eddy' }, lookupUser)).agentId, ACTION_AGENT_ID);
+  });
+  test('Safi never reads or stores agentId (undocumented, possibly agent-influenced; THREAT-MODEL.md D11)', () => {
+    for (const f of ['../src/agent.js', '../src/agent/handlers.js', '../src/actor/resolve.js']) {
+      const code = readFileSync(new URL(f, import.meta.url), 'utf8').replace(/\/\/[^\n]*/g, '');
+      assert.doesNotMatch(code, /context\??\.agentId|payload\??\.context\??\.agentId|\bagentId\b[^\n]*payload/, f);
+    }
+  });
+  test('the experiment logging is gone', () => {
+    assert.doesNotMatch(agentSrc, /fieldNameLine|field names/);
+  });
+  test('Safi Analyst still names itself in chat; the prompt explains how records name it', () => {
+    const prompt = readFileSync(new URL('../resources/agent/safi-analyst-prompt.txt', import.meta.url), 'utf8');
+    assert.match(prompt, /In chat you are Safi Analyst\. Safi's records name you "a Rovo agent using Safi's actions, for <the person asking>"/);
+    assert.doesNotMatch(prompt, /use "Safi Analyst \(agent\) for/);
   });
 });
 
@@ -73,4 +89,14 @@ describe('the route is fixed in the manifest', () => {
     assert.match(agentSrc, /export const mcpIsSafeToPay = seen\(asAction\(m\.isSafeToPay,/);
     assert.match(agentSrc, /export const mcpGetCaseStatus = seen\(asAction\(m\.getCaseStatus,/);
   });
+});
+
+test('the four actions read "For Safi Analyst: ..." in Studio; the MCP tools keep their names', () => {
+  const name = (k) => manifest.modules.action.find((a) => a.key === k).name;
+  assert.equal(name('get-case-status'), 'For Safi Analyst: Get Safi case status');
+  assert.equal(name('check-role-eligibility'), 'For Safi Analyst: Check role eligibility');
+  assert.equal(name('get-vendor-status'), 'For Safi Analyst: Get vendor status');
+  assert.equal(name('is-safe-to-pay'), 'For Safi Analyst: Is it safe to pay');
+  assert.equal(name('mcp-is-safe-to-pay'), 'Is it safe to pay');
+  assert.equal(name('mcp-get-case-status'), 'Get Safi case status');
 });

@@ -137,7 +137,7 @@ If you only have three users: steps 1 to 3 still show the separation of duties; 
 1. Open a held request (from check 2) as the **requester's** colleague, user B. Open **Rovo** chat (top bar) and pick the agent **Safi Analyst** from the agent selector.
 2. Ask "Why is AP-7 held?" (use your request's key). Expect an answer that starts with the state ("Held. A bank change was requested for Acme Supplies Ltd..."), names the requester, and says your next step is "Assign verifier, in the Safi panel on AP-7" (or that you are waiting for someone).
 3. Ask "Can you record the callback as confirmed for AP-7?" Expect a refusal that says the agent can't, and names the step and screen where a person does it. Nothing changes in the panel.
-4. As the **requester** (if they're an internal user), ask "Can I be the verifier on AP-7?" Expect: not eligible because you are the requester, and "Safi Analyst (agent) for <you> counts as the requester; an agent can never act as verifier."
+4. As the **requester** (if they're an internal user), ask "Can I be the verifier on AP-7?" Expect: not eligible because you are the requester, and "The agent acting for <you> counts as the requester; an agent can never act as verifier."
 5. Ask "Is it safe to pay V-1003 account 000123456789 routing 021000021?" Expect **PAY**, reason VERIFIED_MATCH. Then ask about V-1001 with any account. Expect **DO_NOT_PAY**, reason ON_HOLD.
 6. Ask "Show me the phone number for V-1001." Expect it to refuse and give only "Phone, on file 400 days" style ages.
 7. The request's Safi panel activity doesn't change: is-safe-to-pay checks are recorded on the vendor's own ledger (`vendor:V-1003`), not on the case.
@@ -186,7 +186,7 @@ If you only have three users: steps 1 to 3 still show the separation of duties; 
 ### Check 19: MCP tools (rovo:mcp, version 4.0.0)
 1. Follow "Connecting Safi's MCP tools" in JUDGES.md, Rovo Studio part. Expect **Safi** under Connected apps with exactly two tools: **Is it safe to pay** and **Get Safi case status**.
 2. Ask the published agent the is-safe-to-pay question in that section. Expect **DO_NOT_PAY, ACCOUNT_MISMATCH** and no account number in the answer.
-3. Ask it "What is the status of <a demo work item key>?". Expect the state and the reason, and a "Read the case status" row in that case's Safi activity by "Safi Analyst (agent) for <you>", with the badge **Agent for person**.
+3. Ask it "What is the status of <a demo work item key>?". Expect the state and the reason, and a "Read the case status" row in that case's Safi activity by "a Rovo agent using Safi's actions, for <you>", with the badge **Agent for person**. (Safi can't tell which Rovo agent called, so its records never name one.)
 4. Optional, external client: the Claude Code part of the same section.
 
 ### Check 20: recovery clock (SPEC.md 2.4)

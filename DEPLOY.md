@@ -172,3 +172,9 @@ All five steps VERIFIED, except the fields in step 3. Sharing is only possible b
 - **UNVERIFIED:** whether the link itself is tied to the version deployed when it was generated. Neither "Distribute your apps" nor "Versions" says so. The docs suggest it isn't: you may "copy the installation link from the developer console and send it to them again", and nothing says a deploy changes or retires the link. Check on the clean-site rehearsal: install from the link, then compare the version shown in `forge install list` with the latest production version.
 - **Sources:** https://developer.atlassian.com/platform/forge/distribute-your-apps/ and https://developer.atlassian.com/platform/forge/versions/ (read 2026-11-17).
 
+
+## Run log, 2026-11-17: production 2.11.0 (truthful agent labels; experiment removed)
+
+- `npm test` 409 of 409 pass; `forge lint` "No issues found."; plants P215 to P220 caught.
+- Standing-rule checks: `manifest.yml` unchanged (no permission change); `forge deploy -e production --non-interactive`: production **2.11.0**, eligible for Runs on Atlassian, no scope notice; `forge install list`: production major version **2**, "Up-to-date".
+- Also ships the reserved and invalid demo phone numbers (commit 3d6550a). The field-name logging from 2.10.0 is removed.

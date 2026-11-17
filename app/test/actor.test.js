@@ -28,7 +28,7 @@ test('4.1 UI resolver: customer resolves to EXTERNAL_CUSTOMER, unknown user to U
 
 test('4.1 Rovo action and MCP: AGENT_FOR the invoking human (R1)', async () => {
   // Eddy, 2026-11-16: only Safi's own action is named Safi Analyst; an MCP call names how it arrived.
-  for (const [type, label] of [[SOURCES.ACTION, 'Safi Analyst (agent) for Ngozi Adeyemi'], [SOURCES.MCP, 'an AI agent over MCP, for Ngozi Adeyemi']]) {
+  for (const [type, label] of [[SOURCES.ACTION, 'a Rovo agent using Safi\'s actions, for Ngozi Adeyemi'], [SOURCES.MCP, 'an AI agent over MCP, for Ngozi Adeyemi']]) {
     const a = await resolveActor({ type, accountId: 'u-ngozi' }, lookup);
     assert.equal(a.kind, KINDS.AGENT_FOR);
     assert.equal(accountableHuman(a), 'u-ngozi');

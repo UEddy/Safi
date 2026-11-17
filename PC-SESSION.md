@@ -199,6 +199,13 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
 4. Tell Claude both times. Claude reads the two "Safi action field names" log lines and compares them.
 - **Screenshot:** `pc-19-studio-tools.png` (the picker)
 
+### P20 Truthful agent labels (production 2.11.0)
+1. **Judge step 4:** on item 5 (MC-73), ask Safi Analyst "Can I be the verifier on this case?" **Expect:** a refusal containing "The agent acting for <you> counts as the requester; an agent can never act as verifier." Safi Analyst still calls itself Safi Analyst in chat.
+2. **Activity:** item 5's Safi panel, Activity. **Expect:** the role check row by "a Rovo agent using Safi's actions, for <you>" with the **Agent for person** tag; no row says "Safi Analyst". Older rows read the same way.
+3. **Registry:** after asking Safi Analyst "Is it safe to pay V-1003 account 000987654321 routing 021000021?", Registry > Northwind Packaging > Last safe-to-pay check. **Expect:** "DO_NOT_PAY: ACCOUNT_MISMATCH for US_ABA \*\*\*\*4321", "a Rovo agent using Safi's actions, for <you>".
+4. **Health:** admin page, Health. **Expect:** the Rovo row reads "An agent using Safi's actions last answered ...".
+- **Screenshot:** `pc-20-activity-label.png`
+
 ## Results, session 9 (2026-11-17, Claude in Chrome, production 2.10.0)
 
 | Step | Result | What was shown |

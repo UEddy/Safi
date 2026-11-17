@@ -81,9 +81,9 @@ export function assertUiContext(context) {
 }
 
 // Agent drafts are comments marked with the human they act for (SPEC.md 3, AGENT row).
-export function draftLabel(actor, agentName = CONFIG.agentName) {
+export function draftLabel(actor) {
   if (actor?.kind !== KINDS.AGENT_FOR) throw new Error('Only an agent acting for a named human drafts');
-  return `Drafted by ${agentName} (agent) for ${actor.displayName ?? actor.humanAccountId}`;
+  return `Drafted by ${describeActor(actor)}`;
 }
 
 // Recovery clock (SPEC.md 2.4): started by a named human only.

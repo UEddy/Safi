@@ -37,7 +37,8 @@ export function checkRoleEligibility(actor, role, caseRoles = {}) {
 
   if (actor?.kind === KINDS.AGENT_FOR) {
     const countsAs = human && human === requester ? 'counts as the requester' : 'counts as the person it acts for';
-    return result(ELIGIBILITY.AGENT_CANNOT_ACT, `${who} ${countsAs}; an agent can never act as ${role.toLowerCase()}.`);
+    // Judge step 4 wording, kept close to the original and true for any agent (Eddy, 2026-11-17).
+    return result(ELIGIBILITY.AGENT_CANNOT_ACT, `The agent acting for ${actor.displayName ?? actor.humanAccountId ?? 'this person'} ${countsAs}; an agent can never act as ${role.toLowerCase()}.`);
   }
   // A demo person (judge mode) decides like a person; any other non-human never can.
   if ((actor?.kind !== KINDS.HUMAN && !isIssuedDemoPerson(actor)) || !human) {

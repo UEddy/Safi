@@ -23,7 +23,11 @@ export const SAFI_AGENT_ID = 'safi-analyst';
 // agent made them (the docs don't confirm a caller field on MCP invocations), so they are never labelled as
 // Safi Analyst (Eddy, 2026-11-16). They reach Safi through their own functions (src/agent.js, mcp*).
 export const MCP_AGENT_ID = 'mcp-client';
-const DEFAULT_AGENT = (via) => (via === SOURCES.MCP ? MCP_AGENT_ID : SAFI_AGENT_ID);
+// Calls through the four Safi Analyst actions (Eddy, 2026-11-17). Rovo Studio lets any custom agent attach those
+// actions, and no documented field says which agent called (PC-SESSION P19; THREAT-MODEL.md D11), so records name
+// them generically. SAFI_AGENT_ID stays only to read older ledger rows, which are named the same way.
+export const ACTION_AGENT_ID = 'rovo-action';
+const DEFAULT_AGENT = (via) => (via === SOURCES.MCP ? MCP_AGENT_ID : ACTION_AGENT_ID);
 
 const actor = (kind, { humanAccountId = null, agentId = null, via, displayName = null }) =>
   Object.freeze({ kind, humanAccountId, agentId, via, displayName });
@@ -84,14 +88,14 @@ export async function resolveActor(source, lookupUser) {
 export const accountableHuman = (a) =>
   a && (a.kind === KINDS.HUMAN || a.kind === KINDS.AGENT_FOR || a.kind === KINDS.EXTERNAL_CUSTOMER || a.kind === KINDS.DEMO_PERSON) ? a.humanAccountId : null;
 
-const agentLabel = (agentId) => (agentId === MCP_AGENT_ID ? 'an AI agent over MCP' : 'an AI agent');
+const agentLabel = (agentId) => (agentId === MCP_AGENT_ID ? 'an AI agent over MCP' : agentId === ACTION_AGENT_ID || agentId === SAFI_AGENT_ID ? 'a Rovo agent using Safi\'s actions' : 'an AI agent');
 
-export function describeActor(a, agentName = 'Safi Analyst') {
+export function describeActor(a) {
   if (!a) return 'unknown actor';
   const who = a.displayName ?? a.humanAccountId ?? 'unknown';
-  // Only Safi's own agent is named Safi Analyst; any other agent id is named by how it reached Safi.
-  if (a.kind === KINDS.AGENT_FOR) return a.agentId === SAFI_AGENT_ID ? `${agentName} (agent) for ${who}` : `${agentLabel(a.agentId)}, for ${who}`;
-  if (a.kind === KINDS.AGENT) return a.agentId === SAFI_AGENT_ID ? `${agentName} (agent)` : agentLabel(a.agentId);
+  // A record never names a specific agent: Safi can't tell which agent called (P19). It names how the call arrived.
+  if (a.kind === KINDS.AGENT_FOR) return `${agentLabel(a.agentId)}, for ${who}`;
+  if (a.kind === KINDS.AGENT) return agentLabel(a.agentId);
   if (a.kind === KINDS.SYSTEM) return a.displayName ?? 'Safi';
   if (a.kind === KINDS.EXTERNAL_CUSTOMER) return `${who} (customer)`;
   if (a.kind === KINDS.UNKNOWN) return 'unknown actor';

@@ -55,7 +55,7 @@ describe('get-case-status', () => {
     assert.match(r.why, /^Held\. A bank change was requested for Acme Supplies Ltd/);
     assert.equal(r.people.requester, 'Rita Requester');
     assert.equal(r.yourNextStepInSafi, 'Assign verifier, in the Safi panel on AP-7');
-    assert.match(r.note, /Safi Analyst \(agent\) for Tunde Bello/);
+    assert.match(r.note, /Answered by a Rovo agent using Safi's actions, for Tunde Bello\./);
     assert.ok(r.recentActivity.some((x) => /Put the payee on hold by Safi \(Safi\)/.test(x)));
     const forRequester = await h.getCaseStatus(...as('u-req', { issueKey: 'AP-7' }));
     assert.match(forRequester.yourNextStepInSafi, /Waiting for someone who is not the requester/);
@@ -66,7 +66,7 @@ describe('check-role-eligibility (the reusable actor engine, demo moment 3)', ()
   test('the agent asked by the requester counts as the requester and can never verify', async () => {
     const { h } = await world();
     const r = await h.checkRoleEligibility(...as('u-req', { issueKey: 'AP-7', role: 'verifier' }));
-    assert.match(r.agentForYou, /Safi Analyst \(agent\) for Rita Requester counts as the requester; an agent can never act as verifier/);
+    assert.match(r.agentForYou, /^The agent acting for Rita Requester counts as the requester; an agent can never act as verifier\.$/);
     assert.equal(r.you.eligible, false);
     assert.match(r.you.reason, /is the requester/);
   });

@@ -57,7 +57,7 @@ export function buildHealth(f) {
   // Rovo: Forge can't ask whether Rovo is on.
   const a = f.agentLastSeen;
   add('rovo', 'Rovo and Safi Analyst', a ? 'OK' : 'MANUAL',
-    a ? `Safi Analyst last answered ${ago(now, a.at)}.` : 'Safi can\'t tell whether Rovo is on for this site. Check by hand: open Rovo and look for Safi Analyst in the agent selector.',
+    a ? `An agent using Safi's actions last answered ${ago(now, a.at)}.` : 'Safi can\'t tell whether Rovo is on for this site. Check by hand: open Rovo and look for Safi Analyst in the agent selector.',
     'Every gate works without Rovo; only explanations and the agent checks are unavailable.');
 
   // Groups (review R3): without approver and AP groups nobody can verify or approve.

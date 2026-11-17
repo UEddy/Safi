@@ -87,7 +87,7 @@ describe('row 3: Compute risk signals (CODE, advisory only)', () => {
 
 describe('row 4: Explain / draft (AGENT, drafts only)', () => {
   test('drafts are labelled with the human the agent acts for', () => {
-    assert.equal(draftLabel(agentFor(PEOPLE.ngozi)), 'Drafted by Safi Analyst (agent) for Ngozi Adeyemi');
+    assert.equal(draftLabel(agentFor(PEOPLE.ngozi)), 'Drafted by a Rovo agent using Safi\'s actions, for Ngozi Adeyemi');
     assert.throws(() => draftLabel({ kind: 'AGENT', agentId: 'x' }), /named human/);
   });
   test('drafting is allowed for AGENT_FOR, but no deciding step is', () => {

@@ -6,7 +6,6 @@ import { sql } from '@forge/sql';
 import { lookupUser, canBrowseAsUser } from './platform/jira.js';
 import { agentHandlers, asAction } from './agent/handlers.js';
 import { SOURCES } from './actor/resolve.js';
-import { fieldNameLine } from './agent/fieldNames.js';
 import { setControl } from './controls/store.js';
 
 const db = Object.freeze({
@@ -24,12 +23,12 @@ const h = agentHandlers(db, { lookupUser, canBrowse: canBrowseAsUser });
 // Evidence for the health check that Rovo reaches Safi: the last time any agent action ran.
 const seen = (fn) => async (payload, context) => { await setControl(db, 'agent_last_seen', JSON.stringify({ at: Date.now() }), Date.now()).catch(() => null); return fn(payload, context); };
 
-// Experiment, 2026-11-17 (src/agent/fieldNames.js): field NAMES only, never values. Remove once read.
-const names = (fn, f) => async (payload, context) => { console.log(fieldNameLine(fn, payload, context)); return f(payload, context); };
-export const getCaseStatus = names('getCaseStatus', seen(asAction(h.getCaseStatus, { db, name: 'getCaseStatus' })));
-export const checkRoleEligibility = names('checkRoleEligibility', seen(asAction(h.checkRoleEligibility, { db, name: 'checkRoleEligibility' })));
-export const getVendorStatus = names('getVendorStatus', seen(asAction(h.getVendorStatus, { db, name: 'getVendorStatus' })));
-export const isSafeToPay = names('isSafeToPay', seen(asAction(h.isSafeToPay, { db, name: 'isSafeToPay' })));
+// The four Safi Analyst actions. Any Rovo agent can attach them in Studio, so their calls are recorded as
+// "a Rovo agent using Safi's actions, for <person>" (src/actor/resolve.js). The experiment logging is removed.
+export const getCaseStatus = seen(asAction(h.getCaseStatus, { db, name: 'getCaseStatus' }));
+export const checkRoleEligibility = seen(asAction(h.checkRoleEligibility, { db, name: 'checkRoleEligibility' }));
+export const getVendorStatus = seen(asAction(h.getVendorStatus, { db, name: 'getVendorStatus' }));
+export const isSafeToPay = seen(asAction(h.isSafeToPay, { db, name: 'isSafeToPay' }));
 
 // The rovo:mcp tools (Rovo Studio agents, external MCP clients) reach Safi only through these two functions,
 // so their calls resolve as "an AI agent over MCP, for <person>", never as Safi Analyst (Eddy, 2026-11-16).
