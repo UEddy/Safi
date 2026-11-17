@@ -94,6 +94,8 @@ Sources:
 
 ## Security summary
 
+**Privacy:** what Safi stores, where, and what it never does: [PRIVACY.md](PRIVACY.md).
+
 - **Separation of duties** in code: requester, verifier and two approvers are four different people; an agent counts as the person it acts for. Property tests drive random sequences of actions by people, agents, customers and unknown accounts, and check that a released case always has four distinct people.
 - **Only Safi's own screens move a gate.** Field edits, Automation, other apps and remote agents can't; payment runs that move without Safi's record are reverted.
 - **Contact values** are shown only on the callback screen, only to the assigned verifier, and every reveal is ledgered first. **Account numbers** are stored only as a mask and an HMAC-SHA-256 hash with key versions.
