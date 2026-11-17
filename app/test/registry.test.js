@@ -79,7 +79,7 @@ describe('dual-approved admin import (SPEC.md 7.3)', () => {
     await approveImport(db, PEOPLE.amara, importId, { ...admin, reason: 'ok' });
     assert.doesNotMatch(JSON.stringify(await db.query('SELECT * FROM imports')), /442079460000|ap@acme/);
     assert.doesNotMatch(JSON.stringify(await listImports(db)), /442079460000|ap@acme|GB82WEST/);
-    const second = await proposeImport(db, PEOPLE.ngozi, { text: csv('V-5,Five,GB,active,IBAN,GB33BUKB20201555555555,,,+44 161 000 1111,,,,Contract 9') }, admin);
+    const second = await proposeImport(db, PEOPLE.ngozi, { text: csv('V-5,Five,GB,active,IBAN,GB33BUKB20201555555555,,,+44 161 496 0111,,,,Contract 9') }, admin);
     await rejectImport(db, PEOPLE.amara, second.importId, { ...admin, reason: 'Wrong file' });
     assert.doesNotMatch(JSON.stringify(await db.query('SELECT * FROM imports')), /441610001111/);
   });

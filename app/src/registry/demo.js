@@ -14,7 +14,7 @@ import { markDemoModeSince } from '../controls/demoWindow.js';
 export const DEMO_VENDORS = Object.freeze([
   { vendorId: 'V-1001', legalName: 'Acme Supplies Ltd', country: 'GB', scheme: 'IBAN', account: 'GB82WEST12345698765432', phone: '+44 20 7946 0000', phoneAgeDays: 400,
     planted: { phone: '+44 7700 900123', ageDays: 10 } },
-  { vendorId: 'V-1002', legalName: 'Lagos Freight Services', country: 'NG', scheme: 'NUBAN', account: '0123454321', bankCode: '058', phone: '+234 1 270 0000', phoneAgeDays: 210 },
+  { vendorId: 'V-1002', legalName: 'Lagos Freight Services', country: 'NG', scheme: 'NUBAN', account: '0123454321', bankCode: '058', phone: '+234 1 000 0000', phoneAgeDays: 210 },
   { vendorId: 'V-1003', legalName: 'Northwind Packaging', country: 'US', scheme: 'US_ABA', account: '000123456789', bankCode: '021000021', phone: '+1 212 555 0100', phoneAgeDays: 90 },
   { vendorId: 'V-1004', legalName: 'Dormant Paper Co', country: 'GB', scheme: 'UK_SORT', account: '31926819', bankCode: '601613', phone: '+44 161 496 0000', phoneAgeDays: 5,
     dormantMonths: 14 },

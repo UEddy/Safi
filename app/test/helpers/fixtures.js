@@ -42,7 +42,7 @@ export async function seedEmployee(db) {
   await importPayees(db, [importRecord({
     ownerType: OWNER.EMPLOYEE, ownerId: 'E-77', legalName: 'Efe Employee', country: 'NG', accountId: PEOPLE.employee.humanAccountId, displayName: 'Efe Employee',
     account: { scheme: 'NUBAN', account: '0123454321', bankCode: '058', verifiedAt: NOW - 300 * DAY },
-    contacts: [{ kind: 'PHONE', value: '+234 803 000 0000', onFileSince: NOW - 300 * DAY, contactId: 'contact-emp' }]
+    contacts: [{ kind: 'PHONE', value: '+234 800 000 0000', onFileSince: NOW - 300 * DAY, contactId: 'contact-emp' }]
   })], { now: NOW - 300 * DAY });
   return { contactId: 'contact-emp' };
 }
