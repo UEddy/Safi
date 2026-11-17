@@ -153,13 +153,14 @@ const Registry = () => {
       <Text color="color.text.subtle">{r.vendors.length} payees, {held} on hold. Account numbers are stored only as a mask and a keyed hash.</Text>
       <DynamicTable
         caption="Vendor registry"
-        head={{ cells: [{ key: 'v', content: 'Vendor', isSortable: true }, { key: 's', content: 'Status', isSortable: true }, { key: 'a', content: 'Verified account' }, { key: 'c', content: 'Contacts on file' }, { key: 'p', content: 'Last paid' }] }}
+        head={{ cells: [{ key: 'v', content: 'Vendor', isSortable: true }, { key: 's', content: 'Status', isSortable: true }, { key: 'a', content: 'Verified account' }, { key: 'c', content: 'Contacts on file' }, { key: 'p', content: 'Last paid' }, { key: 'q', content: 'Last safe-to-pay check' }] }}
         rows={r.vendors.map((v) => ({ key: v.vendorId, cells: [
           { key: 'v', content: <Stack space="space.0"><Inline space="space.050" alignBlock="center"><Text weight="medium">{v.name}</Text>{v.isDemo && <Lozenge appearance="new">Sample payee</Lozenge>}</Inline><Text size="small" color="color.text.subtlest">{v.vendorId} · {v.country}</Text></Stack> },
           { key: 's', content: <Stack space="space.050" alignInline="start"><Lozenge appearance={(STATUS[v.status] ?? ['default'])[0]}>{statusLabel(STATUS, v.status)}</Lozenge>{v.beforeHold === 'DORMANT' && <Text size="small" color="color.text.subtle">Dormant before this change</Text>}</Stack> },
           { key: 'a', content: v.account ? <Text>{v.account.scheme} {v.account.masked}, {v.account.verifiedDays} days</Text> : <Text color="color.text.subtlest">None</Text> },
           { key: 'c', content: <Stack space="space.050">{v.contacts.map((c, i) => <Text key={i} size="small">{c.kind === 'PHONE' ? 'Phone' : 'Email'} {c.ageDays} days{c.selectable ? '' : ', cooling off'}</Text>)}</Stack> },
-          { key: 'p', content: <Text size="small">{v.lastPaid ?? 'Never'}</Text> }
+          { key: 'p', content: <Text size="small">{v.lastPaid ?? 'Never'}</Text> },
+          { key: 'q', content: v.lastSafeToPay ? <Stack space="space.0"><Text size="small" weight="medium">{`${v.lastSafeToPay.decision}: ${v.lastSafeToPay.reason}`}</Text><Text size="small" color="color.text.subtlest">{`${v.lastSafeToPay.by}, ${v.lastSafeToPay.when}`}</Text></Stack> : <Text size="small" color="color.text.subtlest">None</Text> }
         ] }))}
         rowsPerPage={10}
       />

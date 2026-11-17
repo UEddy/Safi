@@ -11,20 +11,22 @@ How Eddy makes the narration audio for [VIDEO.md](VIDEO.md) with ElevenLabs text
 
 | Block | File name | Starts at | Start frame (30 fps) | Target length | Frames |
 |---|---|---|---|---|---|
-| 1 | `vo-01.mp3` | 0:00 | 0 | 6 s | 180 |
-| 2 | `vo-02.mp3` | 0:06 | 180 | 13 s | 390 |
-| 3 | `vo-03.mp3` | 0:19 | 570 | 10 s | 300 |
-| 4 | `vo-04.mp3` | 0:29 | 870 | 13 s | 390 |
-| 5 | `vo-05.mp3` | 0:42 | 1260 | 20 s | 600 |
-| 6 | `vo-06.mp3` | 1:02 | 1860 | 10 s | 300 |
-| 7 | `vo-07.mp3` | 1:12 | 2160 | 14 s | 420 |
-| 8 | `vo-08.mp3` | 1:26 | 2580 | 9 s | 270 |
-| 9 | `vo-09.mp3` | 1:35 | 2850 | 19 s (was 22) | 570 |
+| 1 | `vo-01.mp3` | 0:00 | 0 | 6 s (new text) | 180 |
+| 2 | `vo-02.mp3` | 0:06 | 180 | 14 s (new text, was 13) | 420 |
+| 3 | `vo-03.mp3` | 0:20 | 600 | 10 s | 300 |
+| 4 | `vo-04.mp3` | 0:30 | 900 | 13 s | 390 |
+| 5 | `vo-05.mp3` | 0:43 | 1290 | 20 s | 600 |
+| 6 | `vo-06.mp3` | 1:03 | 1890 | 10 s | 300 |
+| 7 | `vo-07.mp3` | 1:13 | 2190 | 14 s | 420 |
+| 8 | `vo-08.mp3` | 1:27 | 2610 | 9 s | 270 |
+| 9 | `vo-09.mp3` | 1:36 | 2880 | 18 s (was 22, then 19) | 540 |
 | 10 | `vo-10.mp3` (new text) | 1:54 | 3420 | 14 s (was 13) | 420 |
 | 11 | `vo-11.mp3` (new text: drill, or the fallback) | 2:08 | 3840 | 18 s (was 16) | 540 |
 | 12 | `vo-12.mp3` | 2:26 | 4380 | 11 s | 330 |
 | 13 | `vo-13.mp3` | 2:37 | 4710 | 6 s | 180 |
 | 9b (optional) | `vo-09b.mp3` | after shot 9 | shift every later block by 300 frames | 10 s | 300 |
+
+**Clip changes (2026-11-17, the idea-first opening):** `vo-01` and `vo-02` have new text: regenerate both. `vo-09` keeps its words; regenerate it only if it runs over 18 s. Blocks 3 to 9 start 30 frames later; blocks 10 to 13 keep their start frames; the total stays 4,890 frames.
 
 **Clip changes (2026-11-16, the three new-idea beats):** `vo-09` keeps its words; regenerate it only if it runs over 19 s. `vo-10` and `vo-11` have new text: regenerate both, `vo-11` from the drill block or the fallback block, whichever shot 11 uses. Blocks 12 and 13 keep their start frames (4380 and 4710); the total stays 4,890 frames.
 

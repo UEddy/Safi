@@ -42,17 +42,24 @@ test('fix 5: Releases unfrozen is green; every other alarm, and any unknown one,
   assert.match(src('frontend/admin.jsx'), /<Lozenge appearance=\{alarmAppearance\(a\.kind\)\}>\{statusLabel\(ALARM_LABEL, a\.kind\)\}<\/Lozenge>/);
 });
 
-test('fix 6: the agent icon resolves to a file in a declared resource, with an explicit 256 px size', () => {
+test('fix 6: the agent icon is a 256 px square PNG in a declared resource; the other modules keep the SVG (step 2, 2026-11-17)', () => {
   const m = parse(readFileSync(new URL('../manifest.yml', import.meta.url), 'utf8'));
+  const resolve = (icon) => {
+    const [, key, file] = icon.match(/^resource:([^;]+);(.+)$/);
+    const res = m.resources.find((r) => r.key === key);
+    assert.ok(res, `resource ${key} is declared`);
+    return new URL(`../${res.path}/${file}`, import.meta.url);
+  };
   const agent = m.modules['rovo:agent'].find((a) => a.key === 'safi-analyst');
-  const [, key, file] = agent.icon.match(/^resource:([^;]+);(.+)$/);
-  const res = m.resources.find((r) => r.key === key);
-  assert.ok(res, `resource ${key} is declared`);
-  const path = new URL(`../${res.path}/${file}`, import.meta.url);
-  assert.ok(existsSync(path), 'the icon file exists');
-  const svg = readFileSync(path, 'utf8');
-  if (file.endsWith('.svg')) {
-    assert.match(svg, /^<svg [^>]*width="256"/);
-    assert.match(svg, /^<svg [^>]*height="256"/);
+  const png = resolve(agent.icon);
+  assert.ok(existsSync(png), 'the agent icon file exists');
+  const head = readFileSync(png).subarray(0, 24);
+  assert.ok(head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), 'a PNG');
+  assert.deepEqual([head.readUInt32BE(16), head.readUInt32BE(20)], [256, 256]);
+  for (const mod of ['jira:issuePanel', 'jira:globalPage', 'jira:adminPage']) {
+    for (const x of m.modules[mod] ?? []) {
+      assert.equal(x.icon, 'resource:brand;safi-app-icon.svg', `${mod} ${x.key} keeps the SVG that works`);
+      assert.match(readFileSync(resolve(x.icon), 'utf8'), /^<svg [^>]*width="256" height="256"/);
+    }
   }
 });

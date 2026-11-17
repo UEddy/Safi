@@ -54,7 +54,7 @@ modules:
       name: Safi Analyst
       description: Explains why a payment-detail change is held, who may act on it, and whether a payment matches the account on record. It has no authority to change anything.
       prompt: resource:agent-prompt;safi-analyst-prompt.txt
-      icon: resource:brand;safi-app-icon.svg
+      icon: resource:brand;safi-app-icon-256.png
       conversationStarters:
         - Why is this change held?
         - Who still needs to act on this case?

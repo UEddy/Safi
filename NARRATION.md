@@ -4,25 +4,25 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 ## Shot 1: Title card (0:00 to 0:06, target 6 seconds)
 
-**Caption:** Your supplier emails: we have changed banks, please pay our new account.
+**Caption:** A payment control that AI agents can’t talk into anything.
 
 **Spoken** (save as `vo-01.mp3`):
 
-> Your supplier emails. We've changed banks. Please pay our new account.
+> A payment control that A I agents can't talk into anything.
 
 11 words spoken, 110 words a minute.
 
-## Shot 2: Numbers card (0:06 to 0:19, target 13 seconds)
+## Shot 2: Numbers card (0:06 to 0:20, target 14 seconds)
 
-**Caption:** Emails like that cost US victims over three billion dollars last year. Spotting the fake fails when the supplier’s real mailbox was hacked, because the email is genuine.
+**Caption:** Your supplier emails new bank details. Emails like that cost US victims over three billion dollars last year. Spotting the fake fails when the real mailbox was hacked.
 
 **Spoken** (save as `vo-02.mp3`):
 
-> Emails like that cost U S victims over three billion dollars last year. Spotting the fake fails when the real mailbox was hacked: the email is genuine.
+> Your supplier emails new bank details. Emails like that cost U S victims over three billion dollars last year. Spotting the fake fails when the real mailbox was hacked.
 
-27 words spoken, 125 words a minute.
+29 words spoken, 124 words a minute.
 
-## Shot 3: Who-for card (0:19 to 0:29, target 10 seconds)
+## Shot 3: Who-for card (0:20 to 0:30, target 10 seconds)
 
 **Caption:** Safi is for accounts payable and payroll teams in Jira Service Management, and the finance lead who answers for each payment.
 
@@ -32,7 +32,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 21 words spoken, 126 words a minute.
 
-## Shot 4: Portal, then the held request (0:29 to 0:42, target 13 seconds) JSM
+## Shot 4: Portal, then the held request (0:30 to 0:43, target 13 seconds) JSM
 
 **Caption:** Here is that request, arriving through the service desk portal. Within minutes, Safi puts the payee on hold. Nothing in the request can lift it.
 
@@ -42,7 +42,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 26 words spoken, 120 words a minute.
 
-## Shot 5: Moment 1: the planted number (0:42 to 1:02, target 20 seconds) JSM
+## Shot 5: Moment 1: the planted number (0:43 to 1:03, target 20 seconds) JSM
 
 **Caption:** The attacker changed the phone number ten days ago, too. Safi only offers a number that has been on file for two weeks. The planted one can’t be called, and every number shown is logged first.
 
@@ -52,7 +52,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 37 words spoken, 111 words a minute.
 
-## Shot 6: Record the callback (1:02 to 1:12, target 10 seconds) JSM
+## Shot 6: Record the callback (1:03 to 1:13, target 10 seconds) JSM
 
 **Caption:** I record the call. The person who calls can’t approve, so two others must.
 
@@ -62,7 +62,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 15 words spoken, 90 words a minute.
 
-## Shot 7: Moment 2, new idea 1 of 3: the agent counts as its person (1:12 to 1:26, target 14 seconds) JSM
+## Shot 7: Moment 2, new idea 1 of 3: the agent counts as its person (1:13 to 1:27, target 14 seconds) JSM
 
 **Caption:** Can my AI teammate approve it for me? It counts as the person it works for. I’m the verifier, so it refuses, and changes nothing.
 
@@ -72,7 +72,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 27 words spoken, 116 words a minute.
 
-## Shot 8: Two approvals, released (1:26 to 1:35, target 9 seconds) JSM
+## Shot 8: Two approvals, released (1:27 to 1:36, target 9 seconds) JSM
 
 **Caption:** Two other people approve. Four different people, so Safi writes the verified account.
 
@@ -82,7 +82,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 13 words spoken, 87 words a minute.
 
-## Shot 9: Moment 3: change and revert (1:35 to 1:54, target 19 seconds)
+## Shot 9: Moment 3: change and revert (1:36 to 1:54, target 18 seconds)
 
 **Caption:** Then the insider. They change the account in the ERP, export the payment file, and change it back. Safi checks every line against verified accounts. This one pays an account Safi never verified. Blocked.
 
@@ -90,7 +90,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 > Then the insider. They change the account in the E R P, export the payment file, and change it back. Sah-fee checks every line against verified accounts. This one pays an account Sah-fee never verified. Blocked.
 
-36 words spoken, 114 words a minute (was 22 seconds; cut to 19 to make room for the three new ideas).
+36 words spoken, 120 words a minute (was 22 seconds; cut to 19 for the three new ideas, then to 18 for the idea-first opening, Eddy 2026-11-17).
 
 ## Shot 10: Moment 4, new idea 2 of 3: another agent asks first (1:54 to 2:08, target 14 seconds)
 
@@ -144,7 +144,7 @@ Needs the tamper drill (designed, not built; Eddy decides). Without it, use the 
 
 10 words spoken, 100 words a minute.
 
-**Total:** 163 seconds (2:43), 309 words spoken with the drill (310 with the shot 11 fallback), 114 words a minute on average. Every block stays under 130 words a minute.
+**Total:** 163 seconds (2:43), 311 words spoken with the drill (312 with the shot 11 fallback), 114 words a minute on average. Every block stays under 130 words a minute.
 
 ## Optional: shot 9b, Jira refuses the status button (target 10 seconds)
 

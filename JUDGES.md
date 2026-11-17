@@ -51,7 +51,7 @@ In the judge demo project, payment runs have no **Approved** or **Released** sta
 - **Install.** The demo site has two Safi installs. Use the **production** one, the one without "(DEVELOPMENT)" after its name (UNVERIFIED on screen), wherever two Safi entries appear.
 - **The work item.** Production has its own data, so **Set up judge demo** must have been pressed on the production admin page first, during the cold check. Its item 7, "Payment run: change and revert", is the line numbered **5.** on the Judge demo card (the clean run is **5b.**). On the demo site's production install it is **MC-75**; it was MC-68 in development. Below, `<item 7>` means that key. Its file is the same, so line P-2002 is the same.
 - **Freeze.** Admin page (Jira settings > Apps > Safi), card **Release freeze**: it must read **Releases allowed**. While frozen, every answer is DO_NOT_PAY, FROZEN.
-- **Ledger count.** Open `<item 7>`, open the Safi panel (apps icon under the title, then Safi) and press **Verify ledger**. Write down the line "Ledger intact: N entries across M ledgers".
+- **Before.** Top bar **Apps** > **Safi**, tab **Registry**: write down what the column **Last safe-to-pay check** says for Northwind Packaging (V-1003); it may say None.
 
 **Create the agent (once)**
 1. In Jira, select **Ask Rovo** on the top menu. In the Rovo side panel, open the agent selector, choose **Create agent**, then **skip to manual step**.
@@ -72,21 +72,23 @@ In the judge demo project, payment runs have no **Approved** or **Released** sta
 - If the agent shows who asked, it reads exactly "an AI agent over MCP, for <your name>" (production 2.1.0 or later). It must never say "Safi Analyst": Payment runner isn't Safi's agent.
 
 **Check the ledger entry**
-1. Back on `<item 7>`, press **Verify ledger** again.
-2. **Expect** "Ledger intact: N+1 entries across M ledgers", one more entry than before, if nothing else happened in between.
+1. Top bar **Apps** > **Safi**, tab **Registry** (reload the page if it was open).
+2. **Expect** in the row Northwind Packaging (V-1003), column **Last safe-to-pay check**:
+   - **DO_NOT_PAY: ACCOUNT_MISMATCH for US_ABA \*\*\*\*4321**;
+   - under it, "an AI agent over MCP, for <your name>", and the time of your question.
 
-   No screen shows the vendor's own ledger. The new entry should be: ledger `vendor:V-1003`, action "Checked whether it is safe to pay", new value DO_NOT_PAY, reason "ACCOUNT_MISMATCH for US_ABA \*\*\*\*4321", amount "USD 880.00", and the actor is "an AI agent over MCP, for <your name>", with the **Agent for person** tag.
-3. Write down the time of the question, so Claude can match the call in `forge logs -e production`. UNVERIFIED: whether the call leaves a log line.
+   This reads the latest entry in the payee's own ledger (`vendor:V-1003`, "Checked whether it is safe to pay"), so it is the entry itself, not a count. Payment-run panels have no **Verify ledger** button, and a case's **Verify ledger** counts only that case's ledger.
+3. Safi writes no log line for a successful is-safe-to-pay call, so `forge logs` can't confirm it; the Registry column is the check.
 
 **Fail if**
 - the account on record or 6789 appears anywhere;
 - the agent offers any action besides **Is it safe to pay**;
 - the answer is PAY;
-- the entry count doesn't go up.
+- the Registry column doesn't show the new entry, or names Safi Analyst.
 
 If the answer is "Safi only answers for a named person signed in to Jira.", Rovo Studio didn't pass your account to Safi and Safi refused, which is the safe outcome. Record it: it means item 2 doesn't work from Rovo Studio yet.
 
-**Screenshots:** `pc-12a-payment-runner-tools.png` (the Tools list), `pc-12b-payment-runner-answer.png`, `pc-12c-verify-ledger.png`
+**Screenshots:** `pc-12a-payment-runner-tools.png` (the Tools list), `pc-12b-payment-runner-answer.png`, `pc-12c-registry-last-check.png`
 
 **How the label works.** The MCP tools run on their own Forge functions, so Safi knows a call came through MCP without relying on any field in the call. The docs don't confirm a caller field on MCP invocations (checked 2026-11-16: the `rovo:mcp` and `action` references show `moduleKey` only in an action example). So Safi can't tell Payment runner from another MCP agent, and names neither.
 

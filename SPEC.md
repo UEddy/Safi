@@ -510,7 +510,7 @@ Order chosen for story: hook (1), the agent (3), climax (2), what's next (4), ho
 | 2:30 to 2:45 | **What we don't stop** | "If an attacker controls the vendor's real phone line, or a deepfake answers the number on file, the callback can pass. Two other humans still have to approve, every payment file is still checked against the record, and the 72-hour clock exists for the rest." Arup lost $25M to a deepfake video call (CNN via https://abc17news.com/money/cnn-business-consumer/2024/05/16/british-engineering-giant-arup-revealed-as-25-million-deepfake-scam-victim/, VERIFIED) | THREAT-MODEL.md A7, A8 |
 | 2:45 to 3:00 | **5. 72-hour recovery clock** | A missed payment is marked; the clock starts; the recall letter and IC3 checklist are drafted; a human sends them. End on the ledger: "every step, every actor, intact" | section 2.4, F42 |
 
-Prompt injection is not a demo scene. It stays in the evals (F36 to F38).
+Prompt injection is one judge-demo item (ATTACK-DRILLS.md item 1) and stays in the evals (F36 to F38).
 
 ---
 

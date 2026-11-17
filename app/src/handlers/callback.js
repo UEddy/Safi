@@ -3,7 +3,8 @@
 // revealContactForCallback (assigned verifier, case HELD, selectable contact, ledgered first).
 // Also the Recovery tab for Jira admins and the configured approver and AP groups (SPEC.md 2.4).
 // deps: { lookupUser, canBrowse(issueKey) as the user, isJiraAdmin, getUserGroups, groups, now }
-import { resolveActor, SOURCES } from '../actor/resolve.js';
+import { resolveActor, SOURCES, describeActor } from '../actor/resolve.js';
+import { readLedger } from '../ledger/read.js';
 import { getCase, getRoles, recordCallback, casesAwaitingCallbackBy, OUTCOMES } from '../cases/service.js';
 import { listContacts, getPayee, listVendors, verifiedAccounts, OWNER } from '../registry/repo.js';
 import { callbackOptions } from '../gates/contacts.js';
@@ -26,6 +27,16 @@ export const CALLBACK_SCRIPT = Object.freeze([
 ]);
 
 const payeeName = (p) => p?.legal_name ?? p?.display_name ?? null;
+
+// The latest is-safe-to-pay question about a payee, from its own ledger (vendor:<id>), so a judge can see the
+// entry the Payment runner step creates (Eddy, 2026-11-17). Only what the ledger row holds: when, who (as the
+// agent for whom), the decision and the reason code with the masked account. Never an account number.
+export async function lastSafeToPayCheck(db, vendorId) {
+  const rows = (await readLedger(db, `vendor:${vendorId}`)).filter((r) => r.action === 'SAFE_TO_PAY_CHECKED');
+  const r = rows.at(-1);
+  if (!r) return null;
+  return { when: formatWhen(r.ts), by: describeActor({ kind: r.actor_kind, humanAccountId: r.human_account_id, agentId: r.agent_id, displayName: r.display_name_at_time }), decision: r.new_value, reason: r.reason };
+}
 
 export function callbackHandlers(db, deps) {
   const now = () => deps.now ?? Date.now();
@@ -126,7 +137,8 @@ export function callbackHandlers(db, deps) {
           beforeHold: v.status === 'HOLD' && v.status_before_hold && v.status_before_hold !== 'HOLD' ? v.status_before_hold : null,
           account: accounts[0] ? { masked: accounts[0].account_masked, scheme: accounts[0].scheme, verifiedDays: Math.floor((t - Number(accounts[0].verified_at)) / DAY_MS) } : null,
           contacts: contacts.map((c) => ({ kind: c.kind, ageDays: c.ageDays, selectable: c.selectable, reason: c.reason })),
-          lastPaid: v.last_paid_at ? formatWhen(v.last_paid_at).split(',')[0] : null
+          lastPaid: v.last_paid_at ? formatWhen(v.last_paid_at).split(',')[0] : null,
+          lastSafeToPay: await lastSafeToPayCheck(db, v.vendor_id)
         });
       }
       return { vendors };

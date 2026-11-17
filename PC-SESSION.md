@@ -147,8 +147,8 @@ Each place should show the Safi app icon: a Teal rounded square with the white a
 
 ### P12 Payment runner on production (after the cold check)
 Follow JUDGES.md "A payment agent asks Safi first" exactly, on the **production** install, after the P09 step 1 cold check and **Set up judge demo** there.
-- **Expect:** DO_NOT_PAY, ACCOUNT_MISMATCH, `****4321`, asked by "an AI agent over MCP, for <your name>" (never "Safi Analyst"), and one more ledger entry.
-- **Screenshots:** `pc-12a-payment-runner-tools.png`, `pc-12b-payment-runner-answer.png`, `pc-12c-verify-ledger.png`
+- **Expect:** DO_NOT_PAY, ACCOUNT_MISMATCH, `****4321`, asked by "an AI agent over MCP, for <your name>" (never "Safi Analyst"), and the Registry tab's **Last safe-to-pay check** for V-1003 showing that entry.
+- **Screenshots:** `pc-12a-payment-runner-tools.png`, `pc-12b-payment-runner-answer.png`, `pc-12c-registry-last-check.png`
 
 ## Results, session 4 (2026-11-17 06:09 to 06:30 WAT, Claude in Chrome, production 2.1.0)
 

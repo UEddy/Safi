@@ -112,3 +112,9 @@ All five steps VERIFIED, except the fields in step 3. Sharing is only possible b
 - `forge deploy -e production --non-interactive`: production **2.2.0**, eligible for Runs on Atlassian, no scope notice; `manifest.yml` unchanged since 2.1.0. The production install is still major version 2, "Up-to-date".
 - The production admin page was not opened.
 
+
+## Run log, 2026-11-17: production 2.3.0 (agent icon PNG, Registry last check)
+
+- `npm test` 371 of 371 pass; `forge lint` "No issues found."; plants P171 (agent icon back to the SVG) and P172 (first check instead of the latest) caught.
+- `manifest.yml` diff: only `safi-analyst` `icon` changed, to `resource:brand;safi-app-icon-256.png` (a 256 x 256 PNG). No scope or permission line changed.
+- `forge deploy -e production --non-interactive`: production **2.3.0**, eligible for Runs on Atlassian, no scope notice. Development not redeployed (no development install).
