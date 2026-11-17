@@ -51,16 +51,20 @@ const JudgeDemo = ({ c, act }) => {
               <Stack space="space.100">
                 <Heading size="xsmall">Attack drills</Heading>
                 <Text size="small" color="color.text.subtle">Each drill is an attack Safi stops by design. Blocked means Safi's ledger recorded your attempt and its refusal.</Text>
-                {c.judgeDemo.drills.map((d) => (
-                  <Stack key={d.id} space="space.050">
-                    <Inline space="space.100" alignBlock="center">
-                      <Lozenge appearance={d.blocked ? 'success' : 'default'} isBold={d.blocked}>{d.blocked ? 'Blocked' : 'Try it'}</Lozenge>
-                      <Text weight="medium">{d.title}</Text>
-                      {d.key ? <Link href={`/browse/${d.key}`}>{d.key}</Link> : <Text>{DRILL_HERE}</Text>}
-                    </Inline>
-                    <Text size="small" color="color.text.subtle">{d.attack}</Text>
-                  </Stack>
-                ))}
+                {/* 2026-11-17 (P16 review): a description sits tight under its own line (space.0), drills are spaced apart
+                    (space.200), and every line aligns on the text baseline so the key link and the Ledger tamper label line up. */}
+                <Stack space="space.200">
+                  {c.judgeDemo.drills.map((d) => (
+                    <Stack key={d.id} space="space.0">
+                      <Inline space="space.100" alignBlock="baseline">
+                        <Lozenge appearance={d.blocked ? 'success' : 'default'} isBold={d.blocked}>{d.blocked ? 'Blocked' : 'Try it'}</Lozenge>
+                        <Text weight="medium">{d.title}</Text>
+                        {d.key ? <Link href={`/browse/${d.key}`}>{d.key}</Link> : <Text>{DRILL_HERE}</Text>}
+                      </Inline>
+                      <Text size="small" color="color.text.subtle">{d.attack}</Text>
+                    </Stack>
+                  ))}
+                </Stack>
                 <Heading size="xsmall">Judge path</Heading>
               </Stack>
             )}

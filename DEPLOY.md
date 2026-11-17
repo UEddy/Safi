@@ -139,3 +139,8 @@ All five steps VERIFIED, except the fields in step 3. Sharing is only possible b
 
 - `npm test` 404 of 404 pass; `forge lint` "No issues found."; plants P198 to P205 caught.
 - `manifest.yml` unchanged. `forge deploy -e production --non-interactive`: production **2.7.0**, eligible for Runs on Atlassian, no scope notice.
+
+## Run log, 2026-11-17: production 2.8.0 (attack drills card layout)
+
+- `npm test` 405 of 405 pass; `forge lint` "No issues found."; plants P206 to P208 caught.
+- `manifest.yml` unchanged. `forge deploy -e production --non-interactive`: production **2.8.0**, eligible for Runs on Atlassian, no scope notice.

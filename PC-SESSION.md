@@ -191,6 +191,22 @@ Follow JUDGES.md "A payment agent asks Safi first" exactly, on the **production*
 3. After P13 (item 8) and P14 (tamper drill), reload. **Expect:** all five **Blocked**.
 - **Screenshot:** `pc-15-attack-drills.png`
 
+## Results, session 6 (2026-11-17, Claude in Chrome, production 2.7.0)
+
+| Step | Result | What was shown |
+|---|---|---|
+| P16 step 1, first click | PASS 4 of 4 | One click acted on Freeze all releases, Unfreeze, Run tamper drill and Close (2 of 2); an empty reason showed "Type a reason first." |
+| P16 step 1, panel Approve | Not tested | The demo data has no case awaiting Eddy's approval. Check on the clean install (DEPLOY.md section 4) |
+| P16 step 2, drill refusal | PASS | "One tamper drill every 10 minutes." under the Run tamper drill button |
+| P16 step 3, drill alarm text | PASS | The new drill alarm text |
+| P16 step 4, attack drills card | 2 layout issues, fixed in production 2.8.0 | Each description sat nearer the next drill line than its own; the Ledger tamper label sat lower than its name |
+
+### P17 Attack drills card layout (production 2.8.0)
+Admin page, card **Judge demo**, **Attack drills**. **Expect:**
+- each description directly under its own drill line, with a clearly bigger gap before the next drill;
+- on every line, the lozenge, the name and the key link (or "Release freeze card, Tamper drill, below") on one text baseline.
+- **Screenshot:** `pc-17-attack-drills.png` (this is the screenshot and video surface)
+
 ## Results, session 5 (2026-11-17, Claude in Chrome, production 2.6.0)
 
 | Step | Result | What was shown |

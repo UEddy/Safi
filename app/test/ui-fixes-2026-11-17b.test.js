@@ -66,3 +66,12 @@ test('fix 5: every attack drill line has the same layout; the ledger tamper line
   assert.match(admin, /<Text weight="medium">\{d\.title\}<\/Text>\s*\{d\.key \? <Link href=\{`\/browse\/\$\{d\.key\}`\}>\{d\.key\}<\/Link> : <Text>\{DRILL_HERE\}<\/Text>\}/);
   assert.match(admin, /const DRILL_HERE = 'Release freeze card, Tamper drill, below';/);
 });
+
+test('P16 layout: each description hugs its own drill line, drills are spaced apart, lines align on the baseline', () => {
+  const admin = src('frontend/admin.jsx');
+  const block = admin.slice(admin.indexOf('{c.judgeDemo.drills.map((d) => ('), admin.indexOf('<Heading size="xsmall">Judge path</Heading>'));
+  assert.match(admin, /<Stack space="space\.200">\s*\{c\.judgeDemo\.drills\.map/);
+  assert.match(block, /<Stack key=\{d\.id\} space="space\.0">/);
+  assert.match(block, /<Inline space="space\.100" alignBlock="baseline">/);
+  assert.doesNotMatch(block, /alignBlock="center"/);
+});
