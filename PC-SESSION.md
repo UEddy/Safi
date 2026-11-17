@@ -199,6 +199,15 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
 4. Tell Claude both times. Claude reads the two "Safi action field names" log lines and compares them.
 - **Screenshot:** `pc-19-studio-tools.png` (the picker)
 
+## Results, session 9 (2026-11-17, Claude in Chrome, production 2.10.0)
+
+| Step | Result | What was shown |
+|---|---|---|
+| P19 step 1, Studio picker | PASS | The four actions read "For Safi Analyst: Check role eligibility / Get Safi case status / Get vendor status / Is it safe to pay" (generic icon); the two MCP tools "Get Safi case status" and "Is it safe to pay" (Clasp icon) unchanged |
+| P19 step 3, Studio agent with an action tool | Answered | "Payment runner" with only "For Safi Analyst: Is it safe to pay", 10:55:06Z: "Do not pay. The decision is DO_NOT_PAY because of an ACCOUNT_MISMATCH." Log line 10:55:17.711Z |
+| P19 step 2, Safi Analyst | Answered | On MC-71, 10:56:35Z: "DO_NOT_PAY (ACCOUNT_MISMATCH). This account does not match the verified record. Do not pay." Log line 10:56:45.368Z |
+| Field names (forge logs) | Compared | Both calls carry `payload.context.agentId` (also `accountId`, `cloudId`, `moduleKey`, `userAccess`, plus top-level `contextToken`, `orgId`). Safi Analyst's call, made on a work item, adds `context.jira.*`. The platform invocation context (second argument) is identical in both and has no agent field: `installContext`, `installation.*`, `principal.accountId`, `workspaceId`. Values were not logged, so whether `agentId` differs between the two agents, and stays the same per agent, is unknown. Payment runner switched back to the MCP tool afterwards |
+
 ## Results, session 8 (2026-11-17 10:39 UTC, Claude in Chrome, production 2.9.0)
 
 | Step | Result | What was shown |
