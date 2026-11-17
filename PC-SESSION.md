@@ -191,6 +191,14 @@ Follow JUDGES.md "A payment agent asks Safi first" exactly, on the **production*
 3. After P13 (item 8) and P14 (tamper drill), reload. **Expect:** all five **Blocked**.
 - **Screenshot:** `pc-15-attack-drills.png`
 
+### P19 Which agent called? (experiment, production 2.10.0)
+Safi now logs only the *names* of the fields each Safi Analyst action receives, never their values, so the two calls below can be compared in `forge logs`. Write down the UTC time of each question.
+1. **Studio picker:** in Rovo Studio, **Add tools** > **Connected apps** > **safi**. **Expect:** the four action tools now read "For Safi Analyst: Check role eligibility", "For Safi Analyst: Get Safi case status", "For Safi Analyst: Get vendor status", "For Safi Analyst: Is it safe to pay"; the two MCP tools keep "Get Safi case status" and "Is it safe to pay" (Clasp icon).
+2. **Via Safi Analyst:** Rovo chat, agent **Safi Analyst**: "Is it safe to pay V-1003 account 000987654321 routing 021000021?" Note the time.
+3. **Via a Studio agent with an action tool:** edit **Payment runner**: remove the MCP tool, add **For Safi Analyst: Is it safe to pay** (generic icon), save. Ask the same question. Note the time.
+4. Tell Claude both times. Claude reads the two "Safi action field names" log lines and compares them.
+- **Screenshot:** `pc-19-studio-tools.png` (the picker)
+
 ## Results, session 8 (2026-11-17 10:39 UTC, Claude in Chrome, production 2.9.0)
 
 | Step | Result | What was shown |

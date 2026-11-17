@@ -70,7 +70,7 @@ modules:
 
   action:
     - key: get-case-status
-      name: Get Safi case status
+      name: "For Safi Analyst: Get Safi case status"
       function: agent-case-status
       actionVerb: GET
       description: "Read-only. Explains a Safi case on a work item: its state, why the payee is held, the steps, who holds each role, the next step for the person asking, and recent ledger activity."
@@ -81,7 +81,7 @@ modules:
           required: false
           description: The work item key, for example AP-12. Leave empty to use the work item the user is viewing.
     - key: check-role-eligibility
-      name: Check role eligibility
+      name: "For Safi Analyst: Check role eligibility"
       function: agent-role-check
       actionVerb: GET
       description: Read-only. Checks whether the person asking, another person, or this agent acting for the person asking may take a role on a Safi case, under Safi's separation-of-duties rules.
@@ -102,7 +102,7 @@ modules:
           required: false
           description: Atlassian account id of another person to check. Leave empty to check the person asking.
     - key: get-vendor-status
-      name: Get vendor status
+      name: "For Safi Analyst: Get vendor status"
       function: agent-vendor-status
       actionVerb: GET
       description: Read-only. Shows a vendor's Safi status, the masked account it is paid today, how long each contact has been on file and how many cases are open. Never shows a phone number or email.
@@ -113,7 +113,7 @@ modules:
           required: true
           description: The vendor id, for example V-1001.
     - key: is-safe-to-pay
-      name: Is it safe to pay
+      name: "For Safi Analyst: Is it safe to pay"
       function: agent-safe-to-pay
       actionVerb: GET
       description: Read-only. Answers PAY or DO_NOT_PAY, with a reason, for paying a vendor a given account, by matching it to the account Safi has on record. Never reveals the stored account. Each check is ledgered.

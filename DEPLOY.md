@@ -149,3 +149,10 @@ All five steps VERIFIED, except the fields in step 3. Sharing is only possible b
 
 - `npm test` 405 of 405 pass; `forge lint` "No issues found."; plants P209 and P210 caught.
 - `manifest.yml` unchanged. `forge deploy -e production --non-interactive`: production **2.9.0**, eligible for Runs on Atlassian, no scope notice.
+
+## Run log, 2026-11-17: production 2.10.0 (agent identity experiment, action names)
+
+- `npm test` 408 of 408 pass; `forge lint` "No issues found."; plants P211 (log a value) and P212 (log on an MCP function) caught.
+- `manifest.yml`: only the four Safi Analyst action names changed, to "For Safi Analyst: ...". `forge deploy -e production --non-interactive`: production **2.10.0**, eligible for Runs on Atlassian, no scope notice; the installation stays "Up-to-date".
+- Temporary: the four action functions log field names only (`Safi action field names`); remove once read.
+
