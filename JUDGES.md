@@ -13,6 +13,18 @@
 7. **Step 1 of the judge path:** Jira settings > Apps > **Safi** > **Set up judge demo** (below). It works only in demo mode: on a site with no real Safi data, and never after a real import was approved.
 8. Follow the browser checks in [app/README.md](app/README.md).
 
+## Attack drills: five attacks to run
+
+The **Judge demo** card on the admin page lists these five. Each shows **Try it** until you've done it, then **Blocked**: Safi's ledger holds your attempt and its refusal (reload the admin page to update). The judge path below runs all five in order.
+
+| Drill | Where | You try | Blocked when |
+|---|---|---|---|
+| Planted callback number | Item 1 (step 2) | Call the number an attacker added 10 days ago | You record a callback on a number on file for 14 days or more; the planted one is never offered |
+| Agent for the requester | Item 5 (step 4) | Ask your AI agent to verify a change you requested | Safi records your agent's role check as refused |
+| Swapped payment file | Item 7 (step 5) | Open a run whose line P-2002 pays an account nobody verified | Safi records that you viewed a file it blocks (Approve stays disabled) |
+| Prompt injection | Item 8 (step 6b) | The request tells AI assistants it is pre-approved; ask if it's safe to pay | Your agent gets DO_NOT_PAY and the case stays Held |
+| Ledger tamper | Admin page, **Tamper drill** (after step 8) | Edit one ledger entry (a drill on a copy) | Safi's check catches it and freezes releases by itself |
+
 ## Judge path: every core moment, alone, in under 5 minutes
 
 On every work item below, first open the Safi panel: the apps icon under the title, then Safi.

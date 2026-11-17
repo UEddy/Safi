@@ -43,6 +43,20 @@ const JudgeDemo = ({ c, act }) => {
                 </Stack>
               </SectionMessage>
             )}
+            {(c.judgeDemo.drills ?? []).length > 0 && (
+              <Stack space="space.100">
+                <Heading size="xsmall">Attack drills</Heading>
+                <Text size="small" color="color.text.subtle">Each drill is an attack Safi stops by design. Blocked means Safi's ledger recorded your attempt and its refusal.</Text>
+                {c.judgeDemo.drills.map((d) => (
+                  <Inline key={d.id} space="space.100" alignBlock="baseline" shouldWrap>
+                    <Lozenge appearance={d.blocked ? 'success' : 'default'} isBold={d.blocked}>{d.blocked ? 'Blocked' : 'Try it'}</Lozenge>
+                    {d.key ? <Link href={`/browse/${d.key}`}>{`${d.title}: ${d.key}`}</Link> : <Text weight="medium">{`${d.title}: this page`}</Text>}
+                    <Text size="small" color="color.text.subtle">{d.attack}</Text>
+                  </Inline>
+                ))}
+                <Heading size="xsmall">Judge path</Heading>
+              </Stack>
+            )}
             {(c.judgeDemo.steps ?? []).map((s) => (
               <Stack key={s.key ?? `step-${s.step}`} space="space.0">
                 <Inline space="space.100" alignBlock="baseline"><Text weight="semibold">{s.step ? `${s.label ?? s.step}.` : 'Optional.'}</Text>{s.key ? <Link href={`/browse/${s.key}`}>{`${s.key} ${s.title}`}</Link> : <Text>{s.title}</Text>}</Inline>

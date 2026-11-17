@@ -129,3 +129,8 @@ All five steps VERIFIED, except the fields in step 3. Sharing is only possible b
 - `npm test` 390 of 390 pass; `forge lint` "No issues found."; plants P179 to P190 caught.
 - Four new tables (`drill_ledger`, `drill_anchor_meta`, `drill_anchor_log`, `drill_case_heads`) are created by migrations on the first load after deploy. UNVERIFIED on TiDB until the self-test (12 of 12, PC-SESSION P14 step 1).
 - `manifest.yml` unchanged. `forge deploy -e production --non-interactive`: production **2.5.0**, eligible for Runs on Atlassian, no scope notice.
+
+## Run log, 2026-11-17: production 2.6.0 (attack drills card)
+
+- `npm test` 398 of 398 pass; `forge lint` "No issues found."; plants P191 to P197 caught (P192 after the test was moved to item 5, where the drill reads).
+- `manifest.yml` unchanged. `forge deploy -e production --non-interactive`: production **2.6.0**, eligible for Runs on Atlassian, no scope notice.

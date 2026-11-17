@@ -178,6 +178,19 @@ Follow JUDGES.md "A payment agent asks Safi first" exactly, on the **production*
 - **Fail if:** the freeze is engaged by a person, there is no Drill tag, or Verify whole ledger reports problems.
 - **Screenshots:** `pc-14a-drill-frozen.png`, `pc-14b-drill-alarm.png`
 
+### P15 Attack drills on the Judge demo card (production 2.6.0)
+1. Admin page, card **Judge demo**. **Expect:** a heading **Attack drills** above **Judge path**, with five lines, each **Try it** or **Blocked**:
+   - "Planted callback number: MC-69";
+   - "Agent for the requester: MC-73";
+   - "Swapped payment file: MC-75";
+   - "Prompt injection: <item 8's key>";
+   - "Ledger tamper: this page".
+
+   Lines for steps you did on 2026-11-17 may already read **Blocked**; only the swapped file needs a new view, because its event is new in 2.6.0.
+2. Open item 7 (MC-75), open the Safi panel, come back and reload the admin page. **Expect:** "Swapped payment file" reads **Blocked**.
+3. After P13 (item 8) and P14 (tamper drill), reload. **Expect:** all five **Blocked**.
+- **Screenshot:** `pc-15-attack-drills.png`
+
 ## Results, session 4 (2026-11-17 06:09 to 06:30 WAT, Claude in Chrome, production 2.1.0)
 
 | Step | Result | What was shown |

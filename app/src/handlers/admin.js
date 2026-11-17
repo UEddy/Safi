@@ -17,6 +17,7 @@ import { formatWhen } from '../cases/view.js';
 import { setUpJudgeDemo, judgeDemoChecklist, PANEL_HINT, demoAdminAssist, FREEZE_STEP, addMissingJudgeItems, missingJudgeItems } from '../judge/seed.js';
 import { judgeSteps } from '../judge/steps.js';
 import { runTamperDrill, lastDrill } from '../controls/drill.js';
+import { drillStatus } from '../judge/drills.js';
 import { isDrillAlarm } from '../controls/alarms.js';
 import { isDemoPersonId, demoPersonName } from '../actor/demoPeople.js';
 import { CONFIG } from '../config.js';
@@ -72,7 +73,7 @@ export function adminHandlers(db, deps) {
         demo,
         demoBanner: CONFIG.demoBanner,
         lastDrill: demo.on ? await lastDrill(db).then((d) => (d ? { ...d, at: formatWhen(d.at) } : null)) : null,
-        judgeDemo: judge ? { ...judge, items: [...judge.items, FREEZE_STEP], steps: judgeSteps(judge.items), missing: missingJudgeItems(judge) } : null,
+        judgeDemo: judge ? { ...judge, items: [...judge.items, FREEZE_STEP], steps: judgeSteps(judge.items), missing: missingJudgeItems(judge), drills: demo.on ? await drillStatus(db, judge, actor.humanAccountId) : [] } : null,
         panelHint: PANEL_HINT,
         recoveries
       };

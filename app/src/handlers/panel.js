@@ -11,7 +11,7 @@ import { runCaseId } from '../gates/inCodeHold.js';
 import { loadDemoData } from '../registry/demo.js';
 import { progressStages, whyHeld, nextAction, actorBadge, actionText, formatWhen } from '../cases/view.js';
 import { CALLBACK_SCREEN_MODULE_KEY } from '../reveal/contactReveal.js';
-import { previewRun, approveRun, releaseRun, confirmFirstPayment, getRun, firstPaymentExclusions, registerRun } from '../payments/service.js';
+import { previewRun, approveRun, releaseRun, confirmFirstPayment, getRun, firstPaymentExclusions, registerRun, recordBlockedView } from '../payments/service.js';
 import { looksLikeRun } from '../gates/inCodeHold.js';
 import { CONFIG } from '../config.js';
 import { isDemoPersonId, demoPersonName } from '../actor/demoPeople.js';
@@ -75,6 +75,7 @@ export function panelHandlers(db, deps) {
     const base = { isPaymentRun: true, timeline: timeline(runRows), state: run?.state ?? 'DRAFT', file: info.file ? { name: info.file.name, size: info.file.size, tooLarge: Boolean(info.file.tooLarge) } : null };
     if (!info.file || info.file.tooLarge) return { ...base, check: null, next: null };
     const check = await previewRun(db, issueKey, info.file.text, { now: now(), creatorAccountId: info.creatorAccountId });
+    await recordBlockedView(db, issueKey, actor, check, { now: now(), priorRows: runRows });
     const me = actor.kind === 'HUMAN' ? actor.humanAccountId : null;
     const isCreator = me && me === info.creatorAccountId;
     let next = null;

@@ -103,6 +103,24 @@ export async function previewRun(db, issueKey, fileText, { now = Date.now(), cre
   return { stage: run?.state ?? 'DRAFT', parseErrors: [], lines: lineResults(f.lines, res.blocks), runBlocks, fileHash: f.fileHash, totals: f.totals, ok: res.ok && (run?.state !== RUN_STATES.RELEASED) };
 }
 
+/**
+ * Attack drill 3 (ATTACK-DRILLS.md item 2, Eddy 2026-11-17): when a person views a payment file Safi blocks, record
+ * it once per person per file hash, so the judge's attempt and Safi's refusal are in the ledger. Approve stays
+ * disabled; nothing else changes. Returns true when a row was written.
+ */
+export async function recordBlockedView(db, issueKey, actor, check, { now = Date.now(), priorRows = [] } = {}) {
+  if (actor?.kind !== KINDS.HUMAN || !actor.humanAccountId || !check || check.parseErrors?.length) return false;
+  const codes = [...new Set([...(check.runBlocks ?? []).map((b) => b.code), ...(check.lines ?? []).flatMap((l) => (l.blocks ?? []).map((b) => b.code))])];
+  if (codes.length === 0) return false;
+  const seen = priorRows.some((r) => {
+    if (r.action !== 'RUN_CHECKED' || r.human_account_id !== actor.humanAccountId) return false;
+    try { return JSON.parse(r.evidence_ref ?? '{}').fileHash === check.fileHash; } catch { return false; }
+  });
+  if (seen) return false;
+  await appendLedger(db, runCaseId(issueKey), { actor, action: 'RUN_CHECKED', reason: `Viewed a payment file Safi blocks: ${codes.join(', ')}`, evidenceRef: { fileHash: check.fileHash, codes, viewed: true } }, { now });
+  return true;
+}
+
 async function block(db, issueKey, actor, step, blocks, now) {
   await appendLedger(db, runCaseId(issueKey), { actor, action: 'RUN_BLOCKED', reason: `${step} blocked: ${formatBlocks(blocks)}`.slice(0, 2000), evidenceRef: { step, codes: [...new Set(blocks.map((b) => b.code))] } }, { now });
   throw fail('RUN_BLOCKED', `${step} blocked. ${blocks.length} problem${blocks.length === 1 ? '' : 's'}: ${formatBlocks(blocks.slice(0, 5)).replaceAll('\n', '; ')}`, { blocks });
