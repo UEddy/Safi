@@ -191,6 +191,14 @@ Follow JUDGES.md "A payment agent asks Safi first" exactly, on the **production*
 3. After P13 (item 8) and P14 (tamper drill), reload. **Expect:** all five **Blocked**.
 - **Screenshot:** `pc-15-attack-drills.png`
 
+## Results, session 8 (2026-11-17 10:39 UTC, Claude in Chrome, production 2.9.0)
+
+| Step | Result | What was shown |
+|---|---|---|
+| P12, Payment runner | PASS | Rovo Studio draft agent "Payment runner" with only the MCP tool **Is it safe to pay** answered "Do not pay... DO_NOT_PAY because of an ACCOUNT_MISMATCH"; no account on record shown. Registry > Northwind Packaging > Last safe-to-pay check: "DO_NOT_PAY: ACCOUNT_MISMATCH for US_ABA \*\*\*\*4321, an AI agent over MCP, for Eddy Hamez" |
+| Developer console | Closed | Overview now lists API scopes "Jira Service Management API, Jira API". The earlier "API scopes: None" (2026-11-16) was before the first production deploy |
+| Gap found | Open | Studio's **Add tools** picker offers custom agents six Safi tools: the two MCP tools (Clasp icon) and Safi Analyst's four Rovo actions (Check role eligibility, Get Safi case status, Get vendor status, Is it safe to pay; generic icon). A custom agent using one of those four would be ledgered as "Safi Analyst", which is false. Proposal pending (Eddy) |
+
 ## Results, session 7 (2026-11-17, Claude in Chrome, production 2.8.0)
 
 | Step | Result | What was shown |
