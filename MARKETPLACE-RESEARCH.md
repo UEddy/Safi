@@ -1,6 +1,8 @@
 # Marketplace listing: research for the bonus prize (2026-11-20)
 
-Research only. Nothing was submitted, published or changed. Eddy decides.
+Research only. Nothing was submitted, published or changed.
+
+**Decision (Eddy, 2026-11-20): no Marketplace listing before judging ends.** Nothing is submitted and the developer space stays unpublished; revisit after judging.
 
 Sources, read on 2026-11-20:
 - [List a Forge app](https://developer.atlassian.com/platform/marketplace/listing-forge-apps/)

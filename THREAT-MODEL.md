@@ -75,13 +75,13 @@ Tests 469 of 469; each has a planted bug that fails its test. Browser checks are
 | Surface | What was built | Evidence |
 |---|---|---|
 | F5 Sensitive data in logs | Every console line in `src` is built by `platform/logLine.js`: listed fields only, each with a value shape no account number, IBAN, contact, hash, account id or free-text reason can match; errors by type and code, never message; a configured salt or key is withheld whatever its shape | `log-hygiene.test.js` scans every call site (P242 to P244). Limit: a letters-only value fits a code field; no account or contact value is letters only |
-| H3 Replayed actions | Approve and a deciding callback (Confirmed, Denied) sent twice count once, keyed on case, role and person; the repeat writes nothing. Unreachable stays one row per call attempt | `replays.test.js`, in a row and racing (P236) |
+| H3 Replayed actions | Approve and a deciding callback (Confirmed, Denied) sent twice count once, keyed on case, role and person; the repeat writes nothing. Unreachable stays one row per call attempt (Eddy, 2026-11-20: keep unmerged) | `replays.test.js`, in a row and racing (P236) |
 | H1 Concurrent approvals | Two approvers racing for one slot: one counts, the other is told to reload; the release happens once | `replays.test.js` (P237) |
 | H6 Clock and time zones | 13 d 23 h 59 m refused, 14 d 0 m allowed, 1 ms short refused, across the UK and US clock changes | `replays.test.js` (P238) |
 | G3 Ledger growth | The Registry reads the latest safe-to-pay check by the `(case_id, action)` index, one row per vendor. Verify ledger and the hourly check still read every row | `registry-bounded.test.js` (P239, P240). Local demo data at 500 checks per vendor: 3,514 ledger rows read per load before, 7 after; 22.5 ms to 0.7 ms. Statements stay 22 (one per vendor per table), so live time is round trips: baseline median 843 ms (8 loads); after: P22 step 5. Partial: case timelines still read their own case's ledger |
 | A5 Hijacked email thread | No comment event in the manifest, no comment read route, no `fields.comment` read; a comment with an IBAN and "approved" changes no case | `comments-never-evidence.test.js` (P241) |
 | E1 Malicious npm packages | `app/.npmrc` `ignore-scripts=true`; the only install script in the lockfile (iframe-resizer, a banner) no longer runs; `npm ci`, tests, `forge lint` and `forge deploy` (2.15.0) all worked with it | `supply-chain.test.js` (P248) |
-| G1 Request floods | An alarm (ledgered, two admins to close) when more than 10 bank-change cases open on the site in 1 hour, or more than 3 for one payee in 24 hours. It never approves, releases, lifts or freezes; demo cases are not counted | `case-flood.test.js` (P245 to P247) |
+| G1 Request floods | An alarm (ledgered, two admins to close) when more than 10 bank-change cases open on the site in 1 hour, or more than 3 for one payee in 24 hours; vendor and payroll bank changes both count (Eddy, 2026-11-20). It never approves, releases, lifts or freezes; demo cases are not counted | `case-flood.test.js` (P245 to P247) |
 
 ### (c) Limitations by design: 9 surfaces
 
