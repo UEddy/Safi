@@ -86,7 +86,9 @@ test('F18 one person cannot take both approvals; the verifier cannot approve', a
   await verifyCall(db, c.case_id, PEOPLE.tunde, confirmed(oldContactId), { now: NOW + 1 });
   await assert.rejects(approve(db, c.case_id, PEOPLE.tunde, ok, { now: NOW + 2 }), { code: 'IS_VERIFIER' });
   await approve(db, c.case_id, PEOPLE.amara, ok, { now: NOW + 3 });
-  await assert.rejects(approve(db, c.case_id, PEOPLE.amara, ok, { now: NOW + 4 }), { code: 'IS_OTHER_APPROVER' });
+  // H3: the same approval again counts once; it never fills the second slot.
+  assert.equal((await approve(db, c.case_id, PEOPLE.amara, ok, { now: NOW + 4 })).state, STATES.AWAITING_APPROVAL);
+  assert.equal(Number(db.raw.prepare('SELECT COUNT(*) AS n FROM approvals WHERE case_id = ?').get(c.case_id).n), 1);
   assert.equal((await getCase(db, c.case_id)).state, STATES.AWAITING_APPROVAL);
 });
 

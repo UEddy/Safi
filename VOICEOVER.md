@@ -7,7 +7,7 @@ How Eddy makes the narration audio for [VIDEO.md](VIDEO.md) with ElevenLabs text
 1. Open ElevenLabs > **Text to Speech**. Pick one voice and keep the same voice, model and settings for every clip (write them down below, so a re-take matches).
 2. For each block in [NARRATION.md](NARRATION.md), paste **only the Spoken line** of that block (the text after `>`), one block at a time. Never paste the Caption line: the spoken line has the forms text-to-speech reads correctly ("Sah-fee", "A I", "E R P", "U S").
 3. Generate, listen, and check the length against the target in the table. If a clip runs more than a second long, regenerate it, or lower the voice's speaking-rate setting slightly; never cut words.
-4. Download it as MP3 and save it with the exact file name in the table, in `video/public/vo/` of the video project.
+4. Download it as MP3 and save it with the exact file name in the table, in `public/vo/` of the video project (`~/safi-video/public/vo/` in the cloud session).
 
 | Block | File name | Starts at | Start frame (30 fps) | Target length | Frames |
 |---|---|---|---|---|---|
@@ -29,6 +29,28 @@ How Eddy makes the narration audio for [VIDEO.md](VIDEO.md) with ElevenLabs text
 **Clip changes (2026-11-17, the idea-first opening):** `vo-01` and `vo-02` have new text: regenerate both. `vo-09` keeps its words; regenerate it only if it runs over 18 s. Blocks 3 to 9 start 30 frames later; blocks 10 to 13 keep their start frames; the total stays 4,890 frames.
 
 **Clip changes (2026-11-16, the three new-idea beats):** `vo-09` keeps its words; regenerate it only if it runs over 19 s. `vo-10` and `vo-11` have new text: regenerate both, `vo-11` from the drill block or the fallback block, whichever shot 11 uses. Blocks 12 and 13 keep their start frames (4380 and 4710); the total stays 4,890 frames.
+
+## One sitting (checked 2026-11-20)
+
+`~/safi-video/public/vo/` is empty: **all 13 clips are missing**, so generate every one in the same sitting, same voice and settings. `vo-01` and `vo-02` have new text (2026-11-17), and `vo-10` and `vo-11` (2026-11-16): any copy made before those dates is stale. Paste exactly the line below (it is the NARRATION.md Spoken line). The longest line needs about 128 words a minute to fit, so a normal voice fits every slot.
+
+| File | Must be at most | Words | Paste this |
+|---|---|---|---|
+| `vo-01.mp3` | 6 s | 11 | A payment control that A I agents can't talk into anything. |
+| `vo-02.mp3` | 14 s | 29 | Your supplier emails new bank details. Emails like that cost U S victims over three billion dollars last year. Spotting the fake fails when the real mailbox was hacked. |
+| `vo-03.mp3` | 10 s | 21 | Sah-fee is for accounts payable and payroll teams in Jira Service Management, and the finance lead who answers for each payment. |
+| `vo-04.mp3` | 13 s | 26 | Here is that request, arriving through the service desk portal. Within a minute, Sah-fee puts the payee on hold. Nothing in the request can lift it. |
+| `vo-05.mp3` | 20 s | 37 | The attacker changed the phone number ten days ago, too. Sah-fee only offers a number that has been on file for two weeks. The planted one can't be called. And every number it shows is logged first. |
+| `vo-06.mp3` | 10 s | 15 | I record the call. The person who calls can't approve, so two other people must. |
+| `vo-07.mp3` | 14 s, ideally done by 12 s (the record cut starts at 12 s) | 27 | Can my A I teammate approve it for me? It counts as the person it works for. I'm the verifier, so it refuses. And it changes nothing. |
+| `vo-08.mp3` | 9 s | 13 | Two other people approve. Four different people, so Sah-fee writes the verified account. |
+| `vo-09.mp3` | 18 s | 36 | Then the insider. They change the account in the E R P, export the payment file, and change it back. Sah-fee checks every line against verified accounts. This one pays an account Sah-fee never verified. Blocked. |
+| `vo-10.mp3` | 14 s ("Logged as acting for me" lands on the record cut at 12 s) | 30 | Other A I agents can ask Sah-fee first. This payment agent from Rovo Studio calls Sah-fee's M C P tool. Do not pay: account mismatch. Logged as acting for me. |
+| `vo-11.mp3` | 18 s | 34 | Now a drill. Someone edits one ledger entry. Sah-fee's check catches it, and freezes every release by itself. Unfreezing takes two admins. Here a demo admin gives the first, and I give the second. |
+| `vo-12.mp3` | 11 s | 22 | What we don't stop: a deepfake on the number on file, four people working together, or money sent outside a checked run. |
+| `vo-13.mp3` | 6 s | 10 | Sah-fee. Every change, every person, every agent, on the record. |
+
+`vo-11` is the drill line, which shot 11 uses (`src/shots.js`). Only if shot 11 switches to the fallback, use the NARRATION.md fallback line instead. `vo-09b` is only for the optional shot 9b.
 
 Settings used: voice ____ , model ____ , stability ____ , similarity ____ , speed ____ (fill in when generating).
 

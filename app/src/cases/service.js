@@ -8,6 +8,7 @@ import { ROLES, checkRoleEligibility, fourDistinctHumans } from '../actor/rules.
 import { KINDS, accountableHuman, describeActor } from '../actor/resolve.js';
 import { authorize } from '../gates/policy.js';
 import { isFrozen } from '../controls/freeze.js';
+import { checkCaseFlood } from '../controls/flood.js';
 import { assertSelectableContact } from '../gates/contacts.js';
 import { canonicalJson, sha256Hex, saltedHash, maskTail, normalizeContact, currentKeyVersion } from '../crypto/hash.js';
 import {
@@ -143,6 +144,11 @@ export async function openCase(db, request, { now = Date.now() } = {}) {
   if (!payee) {
     await appendLedger(db, caseId, { actor: SAFI_ACTOR, action: 'NEEDS_TRIAGE', reason: 'Request does not name a registry payee; nothing can be released from this case.' }, { now });
   }
+  // G1: demo cases are marked before the flood count, and are not counted (only the judge demo seeder sets isDemo).
+  if (request.isDemo === true) await db.exec('UPDATE cases SET is_demo = 1 WHERE case_id = ?', [caseId]);
+  // The hold is already on; a failed flood check is ledgered and never stops the case opening.
+  try { await checkCaseFlood(db, await getCase(db, caseId), { now }); }
+  catch (e) { await appendLedger(db, caseId, { actor: SAFI_ACTOR, action: 'FLOOD_CHECK_FAILED', reason: 'Safi could not count recent bank-change requests for the flood alarm.', evidenceRef: { code: e?.code ?? null } }, { now }); }
   return getCase(db, caseId);
 }
 
@@ -203,8 +209,25 @@ export async function assignVerifier(db, caseId, assigner, verifier, { now = Dat
   return getCase(db, caseId);
 }
 
+// H3 replays (Eddy, 2026-11-20): an approve or a deciding callback sent twice counts once, keyed on case, role and
+// person. The repeat returns the case as it is and writes nothing. An UNREACHABLE callback is a real call attempt
+// each time, so it is not folded.
+const DECIDING = new Set([OUTCOMES.CONFIRMED, OUTCOMES.DENIED]);
+async function priorApproval(db, caseId, humanAccountId) {
+  const [row] = await db.query('SELECT slot FROM approvals WHERE case_id = ? AND approver = ?', [caseId, humanAccountId]);
+  return row ?? null;
+}
+async function priorCallback(db, caseId, humanAccountId, outcome) {
+  const [row] = await db.query('SELECT callback_id FROM callbacks WHERE case_id = ? AND called_by = ? AND outcome = ?', [caseId, humanAccountId, outcome]);
+  return row ?? null;
+}
+const isReplayOf = (actor, auth) => actor?.kind === KINDS.HUMAN && Boolean(actor.humanAccountId) && auth.ok;
+
 /** Gate row "Make callback and record outcome": the assigned HUMAN verifier, on-file contact. */
 export async function recordCallback(db, caseId, actor, input, { now = Date.now() } = {}) {
+  const before = await getCase(db, caseId);
+  if (before && before.state !== STATES.HELD && DECIDING.has(input?.outcome) && isReplayOf(actor, authorize('RECORD_CALLBACK', actor))
+    && (await priorCallback(db, caseId, actor.humanAccountId, input.outcome))) return before;
   const c = await loadOpenCase(db, caseId);
   const auth = authorize('RECORD_CALLBACK', actor);
   if (!auth.ok) return refuse(db, caseId, actor, 'CALLBACK_REFUSED', auth.code, auth.message, now);
@@ -225,13 +248,23 @@ export async function recordCallback(db, caseId, actor, input, { now = Date.now(
   const to = nextState(c.state, event);
   const callbackId = randomUUID();
   await appendIntent(db, caseId, actor, 'RECORD_CALLBACK', { callbackId, outcome: input.outcome }, { now });
+  // H3: a deciding outcome claims the state before its row is written, so two identical calls racing write one row.
+  // Only the assigned verifier's CONFIRMED moves HELD to AWAITING_APPROVAL, so finding that state means this person's
+  // other call won; a REJECTED case counts as a replay only if this person's DENIED row is there.
+  if (to !== c.state) {
+    try { await setState(db, caseId, c.state, to, now); }
+    catch (e) {
+      const after = e.code === 'CONCURRENT_UPDATE' ? await getCase(db, caseId) : null;
+      if (after?.state === to && (to === STATES.AWAITING_APPROVAL || (await priorCallback(db, caseId, actor.humanAccountId, input.outcome)))) return after;
+      throw e;
+    }
+  }
   await db.exec(
     `INSERT INTO callbacks (callback_id, case_id, contact_id, contact_age_days, called_by, started_at, duration_s, person_reached, outcome, notes_hash)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [callbackId, caseId, contact.contact_id, sel.ageDays, actor.humanAccountId, now, input.durationS ?? null, input.personReached ?? null,
       input.outcome, input.notes ? sha256Hex(input.notes) : null]
   );
-  if (to !== c.state) await setState(db, caseId, c.state, to, now);
   await appendLedger(db, caseId, {
     actor, action: 'CALLBACK_RECORDED', newValue: input.outcome, reason: input.reason ?? 'Callback recorded',
     meaning: input.outcome === OUTCOMES.CONFIRMED ? CALLBACK_MEANING : null,
@@ -244,6 +277,8 @@ export async function recordCallback(db, caseId, actor, input, { now = Date.now(
 
 /** Gate row "Approve (x2)": HUMAN, re-confirmed, distinct from requester, verifier and each other. */
 export async function approve(db, caseId, actor, input, { now = Date.now() } = {}) {
+  const before = await getCase(db, caseId);
+  if (before && isReplayOf(actor, authorize('APPROVE', actor)) && (await priorApproval(db, caseId, actor.humanAccountId))) return before;
   const c = await loadOpenCase(db, caseId);
   const auth = authorize('APPROVE', actor);
   if (!auth.ok) return refuse(db, caseId, actor, 'APPROVAL_REFUSED', auth.code, auth.message, now);
@@ -260,8 +295,17 @@ export async function approve(db, caseId, actor, input, { now = Date.now() } = {
 
   const recordHash = await caseRecordHash(db, caseId);
   await appendIntent(db, caseId, actor, 'APPROVE', { slot }, { now });
-  await db.exec('INSERT INTO approvals (case_id, approver, slot, meaning, ts, record_hash) VALUES (?, ?, ?, ?, ?, ?)',
-    [caseId, actor.humanAccountId, slot, APPROVAL_MEANING, now, recordHash]);
+  // H1 and H3: the key (case_id, slot) lets one approval into each slot. A loser that finds its own approval there
+  // (the same call twice, racing) returns the case; one that finds someone else's is told to reload.
+  try {
+    await db.exec('INSERT INTO approvals (case_id, approver, slot, meaning, ts, record_hash) VALUES (?, ?, ?, ?, ?, ?)',
+      [caseId, actor.humanAccountId, slot, APPROVAL_MEANING, now, recordHash]);
+  } catch (e) {
+    if (await priorApproval(db, caseId, actor.humanAccountId)) return getCase(db, caseId);
+    const [taken] = await db.query('SELECT approver FROM approvals WHERE case_id = ? AND slot = ?', [caseId, slot]);
+    if (taken) throw fail('CONCURRENT_UPDATE', 'Someone else approved this case at the same moment. Reload to see it, then approve again if a second approval is still needed.');
+    throw e;
+  }
   await setRole(db, caseId, slot, actor.humanAccountId, now);
   await appendLedger(db, caseId, {
     actor, action: 'APPROVED', meaning: APPROVAL_MEANING, reason: input.reason ?? APPROVAL_MEANING, recordHash, evidenceRef: { slot }

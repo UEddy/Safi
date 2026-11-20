@@ -17,6 +17,7 @@ const FN = /^[A-Za-z][A-Za-z0-9]{0,47}$/;
 // handler keys at module load). A value can look like a name (an IBAN is letters and digits), so the shape alone
 // is not enough: an unregistered fn throws.
 const KNOWN_FNS = new Set(['unknown']);
+export const isKnownFn = (v) => typeof v === 'string' && KNOWN_FNS.has(v);
 const STEP = new RegExp(`^(sql (${VERBS.join('|')}) (${TABLES.join('|')}|other)|${FIXED_STEPS.join('|')})$`);
 
 /** A SQL statement's step name: its verb and its first table, only if that is one of Safi's tables. */

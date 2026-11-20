@@ -4,7 +4,7 @@
 // Also the Recovery tab for Jira admins and the configured approver and AP groups (SPEC.md 2.4).
 // deps: { lookupUser, canBrowse(issueKey) as the user, isJiraAdmin, getUserGroups, groups, now }
 import { resolveActor, SOURCES, describeActor } from '../actor/resolve.js';
-import { readLedger } from '../ledger/read.js';
+import { latestOfAction } from '../ledger/read.js';
 import { getCase, getRoles, recordCallback, casesAwaitingCallbackBy, OUTCOMES } from '../cases/service.js';
 import { listContacts, getPayee, listVendors, verifiedAccounts, OWNER } from '../registry/repo.js';
 import { callbackOptions } from '../gates/contacts.js';
@@ -32,8 +32,8 @@ const payeeName = (p) => p?.legal_name ?? p?.display_name ?? null;
 // entry the Payment runner step creates (Eddy, 2026-11-17). Only what the ledger row holds: when, who (as the
 // agent for whom), the decision and the reason code with the masked account. Never an account number.
 export async function lastSafeToPayCheck(db, vendorId) {
-  const rows = (await readLedger(db, `vendor:${vendorId}`)).filter((r) => r.action === 'SAFE_TO_PAY_CHECKED');
-  const r = rows.at(-1);
+  // G3: one indexed row, not the vendor's whole ledger, on every Registry load.
+  const r = await latestOfAction(db, `vendor:${vendorId}`, 'SAFE_TO_PAY_CHECKED');
   if (!r) return null;
   return { when: formatWhen(r.ts), by: describeActor({ kind: r.actor_kind, humanAccountId: r.human_account_id, agentId: r.agent_id, displayName: r.display_name_at_time }), decision: r.new_value, reason: r.reason };
 }

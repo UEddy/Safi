@@ -144,7 +144,8 @@ describe('row 7: Approve x2 (HUMAN, UI-only, re-confirmation, distinct people)',
     await assert.rejects(approve(db, c.case_id, PEOPLE.amara, { ...ok, reconfirm: false }, { now: NOW }), { code: 'NOT_RECONFIRMED' });
     for (const a of ALL_NON_HUMANS) await assert.rejects(approve(db, c.case_id, a, ok, { now: NOW }));
     await approve(db, c.case_id, PEOPLE.amara, ok, { now: NOW });
-    await assert.rejects(approve(db, c.case_id, PEOPLE.amara, ok, { now: NOW }), { code: 'IS_OTHER_APPROVER' });
+    // H3: amara again counts once (no second slot), so the release still needs kemi.
+    assert.equal((await approve(db, c.case_id, PEOPLE.amara, ok, { now: NOW })).state, STATES.AWAITING_APPROVAL);
     assert.equal((await approve(db, c.case_id, PEOPLE.kemi, ok, { now: NOW })).state, STATES.RELEASED);
   });
 });

@@ -2,6 +2,7 @@
 import Resolver from '@forge/resolver';
 import { resolverResponse } from './platform/respond.js';
 import { asEntry } from './platform/diag.js';
+import { logLine, errorFields, issueCreatedLog, inCodeHoldLog, hourlyLog, countsLog } from './platform/logLine.js';
 import { forgeDb, ensureSchema, runMigrations, listMigrations, expectedMigrationNames } from './platform/db.js';
 import { lookupUser, getIssue, getRequestFields, getChannel, transitionTo, addComment, isJiraAdmin, getStatusName, getRunFile, listProjects, getProjectIssueTypes, createWorkItem, addAttachment, probeScopes, getUserGroups, canBrowseAsUser, groupExists } from './platform/jira.js';
 import { validateTransition } from './payments/service.js';
@@ -20,7 +21,7 @@ const deps = { lookupUser, getIssue, getRequestFields, getChannel, transitionTo,
 
 // Expected refusals (SoD, UI-only, cooling-off) go back to the UI as data, not as crashes.
 // Every refusal is ledgered on the daily refusals ledger first (review R12).
-const safe = (name, fn) => asEntry(name, resolverResponse(forgeDb, name, fn, { ensureSchema, onError: (e) => console.error('Safi resolver error', e?.message) }));
+const safe = (name, fn) => asEntry(name, resolverResponse(forgeDb, name, fn, { ensureSchema, onError: (e) => console.error(logLine('Safi resolver error', { fn: name, ...errorFields(e) })) }));
 
 const resolverFor = (handlers) => {
   const r = new Resolver();
@@ -36,14 +37,14 @@ export const adminResolver = resolverFor(adminHandlers(forgeDb, { ...deps, isJir
 export const onIssueCreated = asEntry('onIssueCreated', async (event) => {
   await ensureSchema();
   const r = await handleIssueCreated(forgeDb, event, deps);
-  console.log('Safi issue-created', JSON.stringify({ key: event?.issue?.key, ...r }));
+  console.log(issueCreatedLog(event?.issue?.key, r));
   return r;
 });
 
 export const onIssueUpdated = asEntry('onIssueUpdated', async (event) => {
   await ensureSchema();
   const r = await handleIssueUpdated(forgeDb, event, { ...deps, getRunFile });
-  if (r.action !== 'NONE') console.log('Safi in-code hold', JSON.stringify({ key: event?.issue?.key, ...r }));
+  if (r.action !== 'NONE') console.log(inCodeHoldLog(event?.issue?.key, r));
   return r;
 });
 
@@ -53,10 +54,10 @@ export const hourly = asEntry('hourly', async () => {
   await ensureSchema();
   const r = await hourlyIntegrityCheck(forgeDb, verifyAnchor, { now: Date.now() });
   const overdue = await checkRecoveryClocks(forgeDb, Date.now());
-  console.log('Safi hourly ledger check', JSON.stringify({ ok: r.ok, frozen: r.frozen, overdueRecoveries: overdue, message: r.message }));
+  console.log(hourlyLog(r, overdue));
   // 2026-11-15: the check once reported 0 entries on a non-empty ledger. Log what it read and an independent count.
-  const counted = await independentCounts(forgeDb).catch((e) => ({ error: String(e?.message ?? e).slice(0, 80) }));
-  console.log('Safi hourly ledger counts', JSON.stringify(counted));
+  const counted = await independentCounts(forgeDb).catch(() => ({ error: true }));
+  console.log(countsLog(counted));
   return r;
 });
 
@@ -73,10 +74,10 @@ export const validatePaymentRun = asEntry('validatePaymentRun', async (args) => 
     // Evidence for the health check: Forge can't read workflow configuration without manage:jira-configuration.
     await setControl(forgeDb, 'validator_last_seen', JSON.stringify({ at: Date.now(), issueKey: key, to }), Date.now()).catch(() => null);
     const r = await validateTransition(forgeDb, key, to, info.file?.text ?? '');
-    if (!r.result) console.log('Safi validator refused', JSON.stringify({ key, to }));
+    if (!r.result) console.log(logLine('Safi validator refused', { key, to }));
     return r;
   } catch (e) {
-    console.error('Safi validator error', e?.message);
+    console.error(logLine('Safi validator error', errorFields(e)));
     return { result: false, errorMessage: 'Safi could not check this payment run, so it stays where it is. Nothing was sent.' };
   }
 });

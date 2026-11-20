@@ -13,7 +13,8 @@ export const RUN_STAGE = Object.freeze({ DRAFT: ['default', 'Draft'], APPROVED: 
 export const ALARM_LABEL = Object.freeze({
   LEDGER_INTEGRITY_FAILED: 'Ledger check failed', LEDGER_CHECK_BLIND: 'Ledger check blind', FREEZE_ENGAGED: 'Releases frozen', FREEZE_LIFTED: 'Releases unfrozen',
   BREAK_GLASS_USED: 'Break-glass used', INCODE_HOLD_REVERT_FAILED: 'Run not moved back', PAYMENT_SENT_TO_WRONG_ACCOUNT: 'Paid to a wrong account',
-  RECOVERY_CLOCK_OVERDUE: 'Recovery overdue', RUN_MOVED_BACK: 'Released run moved back'
+  RECOVERY_CLOCK_OVERDUE: 'Recovery overdue', RUN_MOVED_BACK: 'Released run moved back',
+  CASE_FLOOD_SITE: 'Many bank changes at once', CASE_FLOOD_PAYEE: 'Many bank changes for one payee'
 });
 // Lozenge per alarm (2026-11-17): the good-news alarm (releases unfrozen by two admins) is green; every other
 // alarm, and any kind not listed, stays red so a new alarm can never look reassuring by accident.

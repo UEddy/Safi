@@ -58,23 +58,30 @@ Browser evidence since then:
 | D10 Rovo credit exhaustion | (b) on 2026-11-20 | Seen live: on safi-judge-test, a site with no Rovo at all (session 11), the callback, two approvals and both payment-run steps all worked. No gate calls Rovo |
 | H7 Migrations | partial | Migrations compared by name, append-only (`migrations.test.js`); self-test 12 of 12 on production (P14); release steps in DEPLOY.md |
 
-### (b) Buildable before the freeze: 11 surfaces
+### (b) Buildable before the freeze: 3 surfaces left
 
-Each fits the rules: no new scope, no egress, no major version. They're ranked in section 7.
+Each fits the rules: no new scope, no egress, no major version. They're ranked in section 7. Eddy chose to skip these three for now (2026-11-20; F6 would change PRIVACY.md, which the live install screen links).
 
 | Surface | Missing | Effort |
 |---|---|---|
-| F5 Sensitive data in logs | A test that no `console` line in `src` writes an account, contact value or reason | 1 h |
-| H3 Replayed actions | Tests that sending approve or record-callback twice counts once | 1 h |
-| G3 Ledger growth | Bounded reads: the latest safe-to-pay check by one indexed query instead of reading the whole vendor ledger (today the Registry reads every vendor ledger on each load), and timelines limited to recent rows | 2 h |
-| A5 Hijacked email thread | A test that the manifest has no comment trigger and intake never reads comments (true today, untested) | 0.5 h |
-| E1 Malicious npm packages | `ignore-scripts` for installs, after checking the Forge CLI still builds | 0.5 h |
-| G1 Request floods | An alarm when more than N cases open in an hour, or M on one payee (needs Eddy's N and M) | 2 h |
 | H5 Partial failures | An hourly reconciler that alarms when a VERIFIED account, ACTIVE contact, approval or callback has no ledger row (INV4 second property) | 3 h |
-| H1 Concurrent approvals | A service-level test of two approvals racing (the database key `PRIMARY KEY (case_id, slot)` already prevents doubles) | 1.5 h |
-| H6 Clock and time zones | Boundary tests: a contact at exactly 14 days, at 13 days 23 hours (epoch milliseconds, so daylight saving can't shift them) | 1 h |
 | C1 Phished verifier | An advisory signal on very short callbacks, shown to approvers | 2 h |
 | F6 Retention | Clear retired contacts' full values after N days, keeping hash and mask (needs Eddy's N; PRIVACY.md would change) | 3 h |
+
+### Built 2026-11-20 (production 2.15.0): 8 surfaces moved from (b) to YES
+
+Tests 469 of 469; each has a planted bug that fails its test. Browser checks are P22 steps 5 to 9 (not yet run).
+
+| Surface | What was built | Evidence |
+|---|---|---|
+| F5 Sensitive data in logs | Every console line in `src` is built by `platform/logLine.js`: listed fields only, each with a value shape no account number, IBAN, contact, hash, account id or free-text reason can match; errors by type and code, never message; a configured salt or key is withheld whatever its shape | `log-hygiene.test.js` scans every call site (P242 to P244). Limit: a letters-only value fits a code field; no account or contact value is letters only |
+| H3 Replayed actions | Approve and a deciding callback (Confirmed, Denied) sent twice count once, keyed on case, role and person; the repeat writes nothing. Unreachable stays one row per call attempt | `replays.test.js`, in a row and racing (P236) |
+| H1 Concurrent approvals | Two approvers racing for one slot: one counts, the other is told to reload; the release happens once | `replays.test.js` (P237) |
+| H6 Clock and time zones | 13 d 23 h 59 m refused, 14 d 0 m allowed, 1 ms short refused, across the UK and US clock changes | `replays.test.js` (P238) |
+| G3 Ledger growth | The Registry reads the latest safe-to-pay check by the `(case_id, action)` index, one row per vendor. Verify ledger and the hourly check still read every row | `registry-bounded.test.js` (P239, P240). Local demo data at 500 checks per vendor: 3,514 ledger rows read per load before, 7 after; 22.5 ms to 0.7 ms. Statements stay 22 (one per vendor per table), so live time is round trips: baseline median 843 ms (8 loads); after: P22 step 5. Partial: case timelines still read their own case's ledger |
+| A5 Hijacked email thread | No comment event in the manifest, no comment read route, no `fields.comment` read; a comment with an IBAN and "approved" changes no case | `comments-never-evidence.test.js` (P241) |
+| E1 Malicious npm packages | `app/.npmrc` `ignore-scripts=true`; the only install script in the lockfile (iframe-resizer, a banner) no longer runs; `npm ci`, tests, `forge lint` and `forge deploy` (2.15.0) all worked with it | `supply-chain.test.js` (P248) |
+| G1 Request floods | An alarm (ledgered, two admins to close) when more than 10 bank-change cases open on the site in 1 hour, or more than 3 for one payee in 24 hours. It never approves, releases, lifts or freezes; demo cases are not counted | `case-flood.test.js` (P245 to P247) |
 
 ### (c) Limitations by design: 9 surfaces
 
@@ -105,7 +112,7 @@ Each fits the rules: no new scope, no egress, no major version. They're ranked i
 | E6 Developer Space access | A written rule: one contributor |
 | F4 Salt loss or leak | Eddy keeps the offline copy of the production key; a leaked key means re-verifying affected payees |
 
-**Counts now (73 surfaces):** 43 covered (YES), 11 buildable (b), 9 limitations by design (c), 10 process only (d). (Updated 2026-11-20 after 2.12.0: G2 and D10 moved from (b) to covered.) On 2026-11-14 they were 23 YES, 38 partial and 11 NO, out of 72.
+**Counts now (73 surfaces):** 51 covered (YES), 3 buildable (b), 9 limitations by design (c), 10 process only (d). (Updated 2026-11-20 after 2.15.0: F5, H3, H1, H6, G3, A5, E1 and G1 moved from (b) to covered; after 2.12.0, G2 and D10.) On 2026-11-14 they were 23 YES, 38 partial and 11 NO, out of 72.
 
 **New surface from judge mode (2026-11-14, version 3.9.0): demo people.** Sample people of kind `DEMO_PERSON` can hold deciding roles, which would break separation of duties if they could reach a real case. Controls: a demo person is an object issued only by `src/actor/demoPeople.js` and tracked in a WeakSet (a lookalike object is refused by `authorize` and the eligibility rules); `resolveActor` never produces one; only `src/judge/seed.js` issues them (static test); the seeder runs only in demo mode, which can't start on a site with real Safi data and ends for good after a real import; seeded cases are marked `is_demo`. Tests: `judge.test.js`. Status: YES (unit tests and planted bugs; not yet seen in a browser).
 
@@ -888,7 +895,7 @@ Forge applies every minor version to all installs automatically (E5). There's no
 | A2 | Lookalike domains | yes (hold); S1 no | GT F03 | F04 | none | S1 signal |
 | A3 | Display-name spoofing | yes, `actor/resolve.js` | AC F15, AC R2 | F15 | none | none |
 | A4 | Reply-to mismatch | yes (hold); S2 no | GT F03 | F05 | none | S2 signal |
-| A5 | Hijacked email thread | partial, `intake/parse.js` (by construction) | IN form-first | F45 | none | comment test |
+| A5 | Hijacked email thread | yes, `intake/parse.js`, `handlers/issueCreated.js` (no comment event, no comment read) | IN form-first, `comments-never-evidence.test.js` (P241) | F45 | none | none (2.15.0) |
 | A6 | Planted callback numbers | yes, `gates/contacts.js`, `intake/` | CL F09, F10; IN signature, REQUESTED | F09, F10, F38 | 1 | none (prior-contact notice not pursued) |
 | A7 | Deepfake or vishing on callback | partial, `cases/service.js` | CL F01, GT B7 | F11 | L | first-payment wiring; F11 test |
 | A8 | SIM swap or porting | partial | none specific | F46 | L | last-four script step; second channel |
@@ -932,7 +939,7 @@ Forge applies every minor version to all installs automatically (E5). There's no
 | D8 | Data leaking through agent answers | partial, `reveal/contactReveal.js` | CR agent block | F61 | none | per-user browse check |
 | D9 | Hallucinated evidence | partial | GT signals not input | F28, F31 | 3 | faithfulness eval |
 | D10 | Rovo credit exhaustion | partial (by construction) | none | F43, F62 | none | no-Rovo state |
-| E1 | Malicious npm packages | partial (pins, lockfile) | none | none | none | `--ignore-scripts` |
+| E1 | Malicious npm packages | yes, pins, lockfile, `app/.npmrc` ignore-scripts | `supply-chain.test.js` (P248) | none | none | none (2.15.0) |
 | E2 | Known Forge SDK advisories | partial, SECURITY.md | none | none | none | bundle grep script |
 | E3 | Compromised GitHub account | no | none | none | none | 2FA, branch protection |
 | E4 | Leaked Forge token | partial (process) | secrets scan | none | none | short expiry, rotation |
@@ -942,18 +949,18 @@ Forge applies every minor version to all installs automatically (E5). There's no
 | F2 | Account number exposure | yes, `crypto/hash.js`, `gates/safeToPay.js` | GT F33, HD masked | F33 | 4 | none |
 | F3 | Brute-forcing account hashes | partial (keyed, not HMAC), `crypto/hash.js` | none | F64 | none | HMAC, key version, test |
 | F4 | Salt loss or leak | no | none | none | none | rotation, offline copy |
-| F5 | Sensitive data in logs | partial, `index.js` | none | F65 | none | log-hygiene test |
+| F5 | Sensitive data in logs | yes, `platform/logLine.js`, `platform/diag.js` | `log-hygiene.test.js` (P242 to P244), `diag.test.js` | F65 | none | none (2.15.0) |
 | F6 | Retention | partial | none | none | none | policy, export |
-| G1 | Request floods | no | none | F66 | none | flood alarm, bulk triage |
+| G1 | Request floods | yes, `controls/flood.js` (alarm only) | `case-flood.test.js` (P245 to P247) | F66 | P22 step 8 (optional) | bulk triage |
 | G2 | Forge quotas | partial (fail closed) | none | F67 | none | load test |
-| G3 | Ledger growth | no | none | none | none | sizing, paging, rate limit |
+| G3 | Ledger growth | yes for the Registry (Eddy's scope, 2026-11-20), `ledger/read.js` `latestOfAction` (Registry: one row per vendor) | `registry-bounded.test.js` (P239, P240) | none | P22 step 5 | timelines still read one case's whole ledger; paging, rate limit |
 | G4 | Fail-closed blocks payroll | no | none | F68 | none | break-glass |
-| H1 | Concurrent approvals | partial, `db/schema.js` keys | AN race, LG race | F69 | none | service-level concurrency test |
+| H1 | Concurrent approvals | yes, `db/schema.js` keys, `cases/service.js` slot collision | AN race, LG race, `replays.test.js` (P237) | F69 | none | none (2.15.0) |
 | H2 | TOCTOU approval to release | partial, `gates/paymentRun.js` | GT B1 to B4, GT row 8 | F20 to F22 | 2 | run gate wiring |
-| H3 | Replayed actions | partial | CL F18, CL unreachable | none | none | replay tests |
+| H3 | Replayed actions | yes, `cases/service.js` (count once, keyed on case, role and person) | `replays.test.js` (P236) | none | P22 step 7 | none (2.15.0) |
 | H4 | Event idempotency | yes, `cases/service.js` | CL redelivery, HD no double revert | none | none | none |
 | H5 | Partial failures | no (gap) | none | F70 | none | intent rows, reconciler, PBT5 |
-| H6 | Clock and time zones | partial | GT row 5 | none | none | boundary and DST tests |
+| H6 | Clock and time zones | yes, `gates/contacts.js` (whole UTC days from epoch ms) | GT row 5, `replays.test.js` (P238) | none | none | none (2.15.0) |
 | H7 | Migrations | partial, `db/schema.js` | SC (5), ST (2) | F63 | none | release procedure |
 | H8 | Split vendor records | partial, `gates/paymentRun.js` | GT F23, F24 | F23, F24 | none | run gate wiring |
 
@@ -961,7 +968,7 @@ Forge applies every minor version to all installs automatically (E5). There's no
 
 **The rows above are the 2026-11-14 baseline; the status block at the top (2026-11-20) supersedes their "Implemented" and "Missing" columns.**
 
-**Counts (2026-11-20, 73 surfaces including D11, after 2.12.0):** 43 covered (YES), 11 buildable before the freeze (b), 9 limitations by design (c), 10 process only (d).
+**Counts (2026-11-20, 73 surfaces including D11, after 2.15.0):** 51 covered (YES), 3 buildable before the freeze (b), 9 limitations by design (c), 10 process only (d).
 
 **Buildable (b), ranked by risk reduced per hour** (G2, rank 1 before, built in 2.12.0; D10 covered by session 11):
 

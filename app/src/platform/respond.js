@@ -3,6 +3,7 @@
 // from where, which function and which code. The message is kept (it never holds an account number or a
 // contact value); the request payload is not. A failed ledger write never changes the answer (it stays refused).
 import { appendLedger } from '../ledger/append.js';
+import { logLine } from './logLine.js';
 
 const SAFI = Object.freeze({ kind: 'SYSTEM', via: 'system', displayName: 'Safi', humanAccountId: null, agentId: null });
 export const refusalsLedgerId = (now) => `refusals:${new Date(now).toISOString().slice(0, 10)}`;
@@ -18,7 +19,7 @@ export async function logRefusal(db, { surface, fn, code, accountId, message, no
 export const resolverResponse = (db, name, fn, { ensureSchema = async () => {}, now = () => Date.now(), onError = () => {} } = {}) => async (req) => {
   const t0 = Date.now();
   let t1 = t0;
-  const timing = (outcome) => console.log('Safi resolver timing', JSON.stringify({ fn: name, schemaMs: t1 - t0, handlerMs: Date.now() - t1, outcome }));
+  const timing = (outcome) => console.log(logLine('Safi resolver timing', { fn: name, schemaMs: t1 - t0, handlerMs: Date.now() - t1, outcome }));
   try {
     await ensureSchema();
     t1 = Date.now();

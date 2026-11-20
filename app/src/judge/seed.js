@@ -59,8 +59,7 @@ const callable = async (db, ownerId, now) => {
 
 async function demoCase(db, issueKey, ownerId, requester, account, now) {
   const requestedAccount = { ...hashAccount(account), bankCountry: account.bankCountry ?? null };
-  const c = await openCase(db, { issueKey, type: CASE_TYPES.VENDOR_BANK_CHANGE, ownerType: OWNER.VENDOR, ownerId, requester, filer: requester, requestedAccount, intakeSource: 'FORM' }, { now });
-  await db.exec('UPDATE cases SET is_demo = 1 WHERE case_id = ?', [c.case_id]);
+  const c = await openCase(db, { issueKey, type: CASE_TYPES.VENDOR_BANK_CHANGE, ownerType: OWNER.VENDOR, ownerId, requester, filer: requester, requestedAccount, intakeSource: 'FORM', isDemo: true }, { now });
   return c;
 }
 

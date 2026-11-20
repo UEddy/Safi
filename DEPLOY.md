@@ -193,6 +193,16 @@ The install screen shows the app name in lower case, "safi". Leave it until judg
 - **Never rename with `forge register`:** it gives the app a new id and disconnects environments, variables and storage.
 
 
+## Run log, 2026-11-20: production 2.15.0 (threat-model build: F5, H3, H1, H6, G3, A5, E1, G1)
+
+- `npm test` 469 of 469 pass; `forge lint` "No issues found."; plants P236 to P248 caught (each restored).
+- E1: `app/.npmrc` `ignore-scripts=true`. A clean `npm ci` worked; the only install script in the lockfile (iframe-resizer postinstall, a banner) did not run; tests, lint and this deploy all worked with it.
+- Standing-rule check before: `manifest.yml` unchanged (0 changed lines); both installations (one-atlas-huex, safi-judge-test) major version 2, "Up-to-date".
+- `forge deploy -e production --non-interactive`: production **2.15.0**, eligible for Runs on Atlassian, no scope notice.
+- Standing-rule check after: both installations major version **2**, "Up-to-date".
+- Log lines change shape from this release (`platform/logLine.js`): no message text; the hourly line keeps ok, frozen and overdue recoveries, and the counts line keeps the row counts.
+- `npm audit` (E2, process only): 13 findings (5 moderate, 8 high) in the dependency tree, unchanged by this release; not acted on.
+
 ## Run log, 2026-11-20: production 2.14.0 (F2 server fix, read error copy)
 
 - `npm test` 431 of 431 pass; `forge lint` "No issues found."; plants P233, P234 (error copy) and P235 (no wait) caught.

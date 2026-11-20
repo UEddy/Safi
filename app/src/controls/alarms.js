@@ -19,7 +19,9 @@ export const ALARM_TEXT = Object.freeze({
   PAYMENT_SENT_TO_WRONG_ACCOUNT: 'A payment was reported as sent to a wrong account. The 72-hour recovery clock is running.',
   RECOVERY_CLOCK_OVERDUE: 'A recovery deadline passed with steps still open.',
   LEDGER_CHECK_BLIND: 'The hourly ledger check could not see the ledger, so tampering would go unnoticed. Run Verify whole ledger now and tell your Safi developer.',
-  RUN_MOVED_BACK: 'A released payment run was moved back in Jira. Check it is not sent again with a different file.'
+  RUN_MOVED_BACK: 'A released payment run was moved back in Jira. Check it is not sent again with a different file.',
+  CASE_FLOOD_SITE: 'More than 10 bank-change requests opened in one hour. Check they are real before anyone calls back or approves. Every one stays held.',
+  CASE_FLOOD_PAYEE: 'More than 3 bank-change requests for one payee in 24 hours. Check with the payee on a number on file. Every one stays held.'
 });
 
 // A tamper drill's alarm (src/controls/drill.js): its detail starts with this. Only Safi writes alarm details.

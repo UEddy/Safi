@@ -9,6 +9,13 @@ export async function latestRow(db, caseId) {
   return rows[0] ?? null;
 }
 
+// G3 (Eddy, 2026-11-20): the latest row of one action, by the (case_id, action) index, one row back. For screens that
+// show only the latest entry. Verify ledger and the hourly check still read every row (readLedger, verifyCaseChain).
+export async function latestOfAction(db, caseId, action) {
+  const rows = await db.query(`SELECT ${COLS} FROM ledger WHERE case_id = ? AND action = ? ORDER BY seq DESC LIMIT 1`, [caseId, action]);
+  return rows[0] ?? null;
+}
+
 export const readLedger = (db, caseId) =>
   db.query(`SELECT ${COLS} FROM ledger WHERE case_id = ? ORDER BY seq ASC`, [caseId]);
 
