@@ -27,7 +27,7 @@ Rule numbers refer to SPEC.md: core rules 1 to 8, actor rules R1 to R5, payment-
 - Moved to YES in the 2026-11-14 block: A13, A14, B1, B10, F3, G4, H2, H8.
 
 Browser evidence since then:
-- A1: AP-1 held from the portal, B03.
+- A1: AP-1 held from the portal, B03, on the development install (2026-11-15; that install and its data were removed on 2026-11-17). Not yet seen on production: PC-SESSION P22 step 9.
 - A6: judge path step 2, session 4.
 - B1 and H2: step 5, sessions 4 and 7.
 - G4 and B8: the freeze, the tamper drill and Verify whole ledger, P06, P14.

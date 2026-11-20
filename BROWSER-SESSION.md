@@ -295,7 +295,7 @@ Run with a stopwatch from C01. Each step shows the JUDGES.md time window; note t
 | A06 | PASS |  | 2026-11-15 | |
 | B01 | PASS | The panel was not open on any work item; opened via the apps icon under the title (fix 3) | 2026-11-15 | |
 | B02 | PASS (session 2) | Session 1 PARTIAL. Session 2: Dormant Paper "On hold" with "Dormant before this change"; payees tagged "Demo data" | 2026-11-15 | |
-| B03 | PASS (session 2) | First time live. AP-1 raised from the portal as Eddy (agent on his own behalf) in JSM space AP: held in the same minute (16:03 UTC); Held, Acme Supplies Ltd, Paid today IBAN ****5432, Requested IBAN ****5555, On hold, requester Eddy Hamez, "Opened the case" and "Put the payee on hold" by Safi, Verify ledger "Intact, Ledger intact (3 entries)" | 2026-11-15 | |
+| B03 | PASS (session 2, development install 4.10.0; that install and its data were removed on 2026-11-17, so AP-1 has no Safi case on production: PC-SESSION session 13) | First time live. AP-1 raised from the portal as Eddy (agent on his own behalf) in JSM space AP: held in the same minute (16:03 UTC); Held, Acme Supplies Ltd, Paid today IBAN ****5432, Requested IBAN ****5555, On hold, requester Eddy Hamez, "Opened the case" and "Put the payee on hold" by Safi, Verify ledger "Intact, Ledger intact (3 entries)" | 2026-11-15 | |
 | B04 | NOT RUN |  | 2026-11-15 | |
 | B05 | BLOCKED | MC workflow has only To Do > Planning; no Approved or Released status (decision for Eddy) | 2026-11-15 | |
 | B06 | NOT RUN |  | 2026-11-15 | |

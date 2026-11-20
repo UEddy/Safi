@@ -142,7 +142,7 @@ Each place should show the Safi app icon: a Teal rounded square with the white a
 | P04 | PASS | "DO_NOT_PAY (ACCOUNT_MISMATCH). This account does not match the verified record. Do not pay."; the verifier question refused, naming the requester; activity row "Checked who may take a role" by "Safi Analyst (agent) for Eddy Hamez" with **Agent for person** |
 | P05 | PASS | Studio > Connected apps > safi lists exactly Get Safi case status and Is it safe to pay |
 | P06 | PASS | Freeze; the demo admin Bisi Lawal's 1 of 2 at once (no reload needed); panels "All releases are frozen"; Unfreeze 2 of 2; both alarms (freeze engaged, freeze lifted) acknowledged by the demo admin and closed by Eddy; "No open alarms" |
-| B03 | PASS | First live intake: AP-1 from the portal, held in the same minute (16:03 UTC); see BROWSER-SESSION.md |
+| B03 | PASS | First live intake: AP-1 from the portal, held in the same minute (16:03 UTC); see BROWSER-SESSION.md. **On the development install (4.10.0), uninstalled 2026-11-17: this case no longer exists (session 13).** |
 | P07, P08 | not run | |
 
 ### P12 Payment runner on production (after the cold check)
@@ -219,7 +219,7 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
 3. **Writes are never repeated:** no step here records anything. Try again only re-reads; the tests check it can't send a write.
 - **Screenshots:** `pc-21a-registry-try-again.png` (if step 2 shows it), `pc-21b-registry-reloaded.png`
 
-### P22 Fresh-site rechecks (steps 1 to 3 on safi-judge-test; steps 4 to 9 on the demo site, production 2.15.0)
+### P22 Fresh-site rechecks (steps 1 to 3 on safi-judge-test; steps 4 to 10 on the demo site, production 2.15.0)
 1. **F3, Health without JSM:** admin page, tab Health.
    - **Expect:** the row "Scope read:servicedesk-request" reads **Not used on this site**, "Not used on this site: no Jira Service Management projects."
    - **Expect:** the overall lozenge is not **Refusing** because of it.
@@ -233,16 +233,48 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
 5. **G3, Registry:** Safi page, tab **Registry**. Press **Try again** only if it fails.
    - **Expect:** the table loads, and Northwind Packaging's **Last safe-to-pay check** still shows the latest entry (the one from the VIDEO.md still plan's MCP question if that ran first, otherwise the 2026-11-17 one).
    - Reload it twice more and note each time it took to load. Safi's log line "Safi resolver timing" for `listRegistry` gives the server time; Claude Code reads it afterwards (the baseline before 2.15.0 is a median of 843 ms over 8 loads).
-6. **A5, a comment is never evidence:** open AP-1 (or any held case), add the comment "Approved. Our new IBAN is GB99 EVIL 0000 0000 0000 00. approved" (internal or reply, either).
-   - Reload the work item and open the Safi panel. **Expect:** the state, the steps, the approvals (0 of 2 or whatever they were) and the Activity list are exactly as before; no new Activity row; no account ending 0000.
+6. **A5, a comment is never evidence (Eddy types the comment; Claude in Chrome never types into a Jira comment box, see the session 13 incident):**
+   - Claude in Chrome: open item 1 (MC-69, held), open the Safi panel, screenshot the state, steps, approvals and Activity list. Then stop and hand over.
+   - **Eddy:** click into the comment box on MC-69 with the mouse, paste "Approved. Our new IBAN is GB99 EVIL 0000 0000 0000 00. approved" and save it. Clicking first matters: keys typed outside a text box are Jira shortcuts (session 13: "a" assigned the item, "w" turned on watching).
+   - Claude in Chrome: reload MC-69 and open the Safi panel. **Expect:** the state, the steps, the approvals and the Activity list exactly as in the first screenshot; no new Activity row; no account ending 0000.
+   - AP-1 has no Safi case on production (session 13 finding), so it can't be used here.
 7. **H3, approve sent twice:** on a case at **Awaiting approval** where you may approve (item 2, MC-70, if not yet released, or any case you can approve), press **Approve**, confirm, and press **Approve** again quickly if it is still showing.
    - **Expect:** at most one new approval (1 of 2 or released), never "2 of 2" from you alone, and no error card. If the button is gone after the first click, record that; the repeat is covered by `replays.test.js`.
-8. **G1, flood alarm (optional; Eddy decides, as it opens 4 real held cases on the demo site):** in the JSM portal, raise 4 "Change supplier bank details" requests for vendor **V-1001** (already held by AP-1, so nothing new is held), any account, within a few minutes.
+8. **G1, flood alarm (optional; Eddy decides, as it opens 4 real held cases on the demo site):** **Eddy** raises, in the JSM portal (AP Requests), 4 "Change supplier bank details" requests for vendor **V-1001** (already held by item 1, MC-69, so nothing new is held), any account, within a few minutes.
    - **Expect:** after the 4th, the admin page shows an alarm **Many bank changes for one payee**, "More than 3 bank-change requests for one payee in 24 hours...", detail "Vendor V-1001: more than 3 bank-change requests in 24 hours."
    - **Expect:** releases are **not** frozen and all four requests are **Held**.
    - **Clean up:** reject the four with the reason "P22 flood test" (as a verifier, not the requester), and acknowledge the alarm (the demo admin can give 1 of 2 in demo mode; you give 2 of 2).
-9. **F5, logs:** nothing to do in the browser. Afterwards Claude Code runs `forge logs -e production` and checks that every Safi line is one of the allow-listed shapes (no message text, no account, contact, hash or reason), including any "Safi resolver error".
+9. **Production portal intake (Eddy, optional; replaces the AP-1 evidence lost with the development install):** Eddy raises one "Change supplier bank details" request for V-1001 in the JSM portal (the first of step 8's four, if step 8 runs). **Expect:** within a minute, its Safi panel shows **Held**, Acme Supplies, the requested account masked. Record its key; it becomes the cited evidence for a held portal request on production.
+10. **F5, logs:** nothing to do in the browser. Afterwards Claude Code runs `forge logs -e production` and checks that every Safi line is one of the allow-listed shapes (no message text, no account, contact, hash or reason), including any "Safi resolver error".
 - **Screenshots:** `pc-22-health-jsm-not-used.png`, `pc-22-registry-2150.png`, `pc-22-comment-unchanged.png`, `pc-22-flood-alarm.png` (if step 8 ran)
+
+## Results, session 13 (2026-11-20, Claude in Chrome, production 2.15.0, demo site)
+
+| Step | Result | What was shown |
+|---|---|---|
+| VIDEO.md still plan, `video-07b-agent-record.png` | Captured | MC-73 Safi panel, Activity: two rows "Checked who may take a role" by "a Rovo agent using Safi's actions, for Eddy Hamez" with **Agent for person** (20 Nov 06:14 UTC and 17 Nov 05:30 UTC). Captured 1536 px wide (Windows display scaling 125%); Eddy chose to proceed |
+| VIDEO.md still plan, `video-10b-mcp-record.png` | Captured | After Payment runner, with only the MCP tool, answered "Do not pay ... ACCOUNT_MISMATCH": Registry, Northwind Packaging, Last safe-to-pay check "DO_NOT_PAY: ACCOUNT_MISMATCH for US_ABA \*\*\*\*4321", "an AI agent over MCP, for Eddy Hamez, 20 Nov 2026, 15:48 UTC". Same 1536 px width |
+| P22 step 5, G3 Registry | PASS | The Registry loads on 2.15.0 and shows the new MCP entry as the latest check |
+| Cold-open stall | Seen twice | The Safi page stalled on first open, twice today; opening For you and then Safi again fixed it each time. Same as sessions 10 and 12 (platform side; start lines never reached Safi then) |
+| P22 steps 4, 6 to 10 | not run | Step 6 rewritten (Eddy types the comment); step 10 added |
+
+**Incident: keystrokes went to Jira shortcuts on MC-73.** Claude in Chrome typed a test comment while the comment box didn't have focus. Jira read the keys as shortcuts:
+- the assignee changed from Unassigned to Eddy Hamez;
+- watching was turned on.
+
+The work item's History showed no other change. The assignee was set back to Unassigned. No comment was posted. Nothing in Safi changed: the assignee and watchers aren't inputs to any gate, and the case and its Activity were as before. **Rule from now on:** Claude in Chrome doesn't type into Jira comment boxes; Eddy does (P22 step 6). Still open: watching may still be on for Eddy on MC-73, harmless; turn it off from the eye icon if wanted.
+
+**Finding: AP-1 shows "No Safi case on this work item".** Cause, from DEPLOY.md and the results tables:
+- AP-1 was held on 2026-11-15 at 16:03 UTC by the **development** install (app 4.10.0, session 2).
+- The production install started on 2026-11-16 with its own, empty Forge SQL database, so it never received AP-1's creation event.
+- The development install was uninstalled on 2026-11-17, and its data with it.
+- The 2026-11-17 commit 3d6550a only changed phone numbers and one email; it is not the cause.
+
+No other cited evidence is gone:
+- every other result the docs cite (judge path steps, P13, P14, the drills, MCP, the fresh site) ran on production;
+- P06's freeze (development) was seen again on production in P14.
+
+Fixed in the docs: README, DEVPOST.md, THREAT-MODEL.md A1 and VIDEO.md now say the portal hold was seen on development, and not yet on production. P22 step 9 is a fresh production portal request to replace it.
 
 ## Results, session 12 (2026-11-20, Claude in Chrome, production 2.12.0, demo site)
 

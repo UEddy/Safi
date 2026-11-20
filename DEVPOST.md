@@ -1,6 +1,6 @@
 # Safi: Payment Verification (Devpost draft)
 
-Draft of every Devpost field, updated 2026-11-20 (production 2.14.0; browser results from PC-SESSION.md sessions 2 to 12). **Rule for this draft: claim only what is built and tested.** Where something is built but not yet seen working in a browser, it says so. Before submitting, re-read every line against PC-SESSION.md and delete or reword anything that didn't pass.
+Draft of every Devpost field, updated 2026-11-20 (production 2.15.0; browser results from PC-SESSION.md sessions 2 to 13). **Rule for this draft: claim only what is built and tested.** Where something is built but not yet seen working in a browser, it says so. Before submitting, re-read every line against PC-SESSION.md and delete or reword anything that didn't pass.
 
 UNVERIFIED: the exact field list and character limits of the Codegeist 2026 submission form. The fields below are the ones Eddy listed; check them against the live form before pasting.
 
@@ -122,13 +122,12 @@ Sources:
   - **Seen on the production app:**
     - judge path steps 2 to 8, including the freeze, the demo admin's 1 of 2 and unfreezing;
     - the self-test (12 of 12);
-    - a JSM portal request held in the same minute;
     - the tamper drill freezing releases by itself;
     - all five attack drills reading Blocked;
     - the prompt-injection item answered from records;
     - a Rovo Studio agent calling Safi's MCP tool, with the call in the ledger;
     - installing from the shared link on a fresh site, where steps 2, 3, 5 and 5b passed.
-  - **Not yet seen in a browser:** a request arriving by email, the recovery clock, break-glass, a two-admin settings change, Jira's own status button refused by the workflow validator, and Safi's MCP tools called from a client outside Atlassian. [Update this line after each browser session.]
+  - **Not yet seen in a browser:** a JSM portal request held on the production app (it was seen on the development app on 2026-11-15; that install's data is gone), a request arriving by email, the recovery clock, break-glass, a two-admin settings change, Jira's own status button refused by the workflow validator, and Safi's MCP tools called from a client outside Atlassian. [Update this line after each browser session.]
 - A deepfake voice or a hijacked phone line answering the number on file can pass the callback. Two other people still approve, and the payment file is still bound to the registry.
 - Four colluding people, or an admin who makes a collaborator eligible, can get a change through.
 - Payments made outside a Safi-gated payment run, QR codes or links on invoices, and files edited after release on the way to the bank are outside what Safi can see.

@@ -59,7 +59,7 @@ TODO: images are taken in the next PC session ([PC-SESSION.md](PC-SESSION.md), p
 
 ## What is not built or not yet shown
 
-- **Not seen live yet:** a JSM email request being held (a portal request was: AP-1, 2026-11-15); Jira's own status button refused by the workflow validator; break-glass; the recovery clock; two-admin settings changes; Safi's MCP tools called from a client outside Atlassian (a Rovo Studio agent has called them, P12).
+- **Not seen live yet:** a JSM email request being held; a JSM portal request held on the production app (one was held on the development app, AP-1 on 2026-11-15; that install and its data were removed on 2026-11-17); Jira's own status button refused by the workflow validator; break-glass; the recovery clock; two-admin settings changes; Safi's MCP tools called from a client outside Atlassian (a Rovo Studio agent has called them, P12).
 - **Not built:** the setup wizard; settings beyond groups; invoice PDF scanning; a ledger export.
 - **Not pursued:** notifying the contact on file before a change; the callback to a contact on file for 14 days is the control.
 - **Not available yet:** the video and the Devpost page.

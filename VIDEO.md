@@ -56,6 +56,8 @@
 
 ## Stills for the record cuts in shots 7 and 10 (Claude in Chrome, production demo site)
 
+**Captured in PC-SESSION session 13 (2026-11-20)** at 1536 px wide (Windows display scaling 125%; Eddy chose to proceed). The video fits each still between the cut's label and the shot caption, at about its captured size, on Paper: nothing is cropped or covered. To use them, put the two PNGs in `~/safi-video/public/stills/` and run `python3 scripts/build-shots.py`; it picks them up in place of the placeholders.
+
 These cuts are 2 s inside their shots, so shot lengths, narration and the 163 s total don't change. The Remotion project is not changed yet.
 
 **Setup for both stills:** desktop Chrome, window **1920 x 1080**, light theme, browser zoom 110%, bookmarks bar hidden, site one-atlas-huex.atlassian.net (production install). Take each screenshot of the whole window at 1920 x 1080; no crop.
@@ -100,7 +102,7 @@ Recorded on a project Eddy sets up for it, not the judge demo project (its workf
 ## Open items before recording (UNVERIFIED until checked on the site)
 
 - **Rovo paraphrases.** Record what it actually says and caption that, never the other way round. Shots 7 and 10 are judged on behaviour: it refuses, and it starts with "DO_NOT_PAY (ACCOUNT_MISMATCH)".
-- **Live intake.** That a portal request in the new JSM project is picked up and held within 3 minutes has never been seen live; it is check B03 and JSM-SETUP.md.
+- **Live intake.** A portal request was picked up and held in the same minute on the development app (B03, AP-1, 2026-11-15); that install and its data are gone. On production it is PC-SESSION P22 step 9; do it before recording shot 4.
 - **The demo admin's 1 of 2** on a manual freeze was seen in session 2 (P06 PASS). On a drill freeze it needs the drill's rule change.
 - **Payment runner** (shot 10): no agent other than Safi Analyst has called is-safe-to-pay yet (JUDGES.md, "A payment agent asks Safi first"). From version 4.14.0 (development) and 2.1.0 (production), its calls are ledgered as "an AI agent over MCP, for Eddy Hamez"; the shot may show that.
 - **Tamper drill** (shot 11): not built; Eddy's go needed.
