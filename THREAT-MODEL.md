@@ -8,28 +8,104 @@ Rule numbers refer to SPEC.md: core rules 1 to 8, actor rules R1 to R5, payment-
 
 ---
 
-## Status update (2026-11-14, after the backlog build, version 3.7.0)
+## Status update (2026-11-20, production 2.11.0, full re-audit)
 
-The per-surface entries in section 4 describe the baseline at commit `1d78529`. These surfaces changed status since. "YES" still means code that runs in the deployed app with a passing test; none of it has been checked in a browser yet (app/README.md checks 0 to 17).
+**Scope and method.** All 72 surfaces in section 4 plus D11 (added 2026-11-17), 73 in all, re-checked against `main` (production 2.11.0) on 2026-11-20:
+- **Code:** grep of `app/src` and `manifest.yml`.
+- **Tests:** 409 tests in `app/test`.
+- **Browser:** PC-SESSION.md sessions 2 to 10.
+- **What counts as YES:** code that runs in the deployed app with a passing test, as before. Browser results are cited where they exist.
+- **Buckets:** every surface that isn't YES is in exactly one:
+  - **(a) covered now, docs were stale**, which makes it YES;
+  - **(b) buildable** before the Dec 20 freeze, with no new scopes, no egress and no major version;
+  - **(c) limitation by design**;
+  - **(d) process only**.
+- **Section 4:** the per-surface entries still describe their baseline; this block supersedes their "Today" lines.
 
-| Surface | Was | Now | What changed | Tests |
-|---|---|---|---|---|
-| A13 Fake new vendors | NO | YES | Pending-only onboarding; the dual-approved admin import is the only path to a payable payee and to an earlier on-file date (backlog #1) | `registry.test.js`; `payments.test.js` F48 |
-| A14 Dormant reactivation | PARTIAL | YES | B8 blocks non-active payees at approve and release; `is_safe_to_pay` never answers PAY for them (backlog #2). S8 still not built | `gate-table.test.js` F50; `payments.test.js` |
-| B1 Change-and-revert | PARTIAL | YES | Payment-run gate wired: approve and release in Safi, workflow validator, in-code hold | `payments.test.js`; INV1 property |
-| B10 Demo loader | NO | YES | Admin only, demo mode only, ends for good after a real import; demo payees marked (backlog #4) | `registry.test.js`; `handlers.test.js` |
-| F3 Brute-forcing hashes | PARTIAL | YES | HMAC-SHA-256 with key versions; keyed-hash test against an independently computed value (backlog #8) | `hash.test.js` |
-| F4 Salt loss or leak | NO | PARTIAL | Rotation by key versioning; runbook in JUDGES.md. A leaked key still needs affected payees re-verified | `hash.test.js` rotation tests |
-| G4 Fail-closed blocks payroll | NO | YES | Break-glass for one run by two admins, B4 and B7 only, 24 hours, alarm on use (backlog #3) | `controls.test.js` |
-| H2 Approval to release | PARTIAL | YES | B1 to B8 rechecked at release and again by the validator | `payments.test.js`; INV1 property |
-| H5 Partial failures | NO | PARTIAL | Intent row before every change; no intent, no change (backlog #6 minimal). The reconciler is not built | `intent.test.js` |
-| H8 Split vendor records | PARTIAL | YES | B5 and B6 enforced in the wired gate | `gate-table.test.js`; `payments.test.js` |
-| E5 Bad minor auto-applied | NO | PARTIAL | Rollback procedure in JUDGES.md; no drill yet | none (process) |
-| B8 Deleting ledger rows | YES | YES | Now also checked hourly; a failure raises an alarm and freezes releases automatically (backlog #7) | `controls.test.js` F72; INV4 property |
+**Already YES (23):**
+- From before 2026-11-14: A1, A2, A3, A4, A6, A15, A17, B2, B8, C5, D5, D6, F1, F2, H4.
+- Moved to YES in the 2026-11-14 block: A13, A14, B1, B10, F3, G4, H2, H8.
 
-New controls from section 6: the release freeze (6.1), break-glass (6.1), alarms (6.2), the runbook (6.3, in JUDGES.md), salt rotation (6.4 option 1) and rollback (6.5) are built or documented as above. Property tests cover INV1, INV2 and INV4 (section 5).
+Browser evidence since then:
+- A1: AP-1 held from the portal, B03.
+- A6: judge path step 2, session 4.
+- B1 and H2: step 5, sessions 4 and 7.
+- G4 and B8: the freeze, the tamper drill and Verify whole ledger, P06, P14.
+- B10: Set up judge demo and Add new demo items, P13.
 
-**Counts now (72 surfaces):** 23 covered (YES), 38 partial, 11 uncovered (NO). Was 15, 40 and 17.
+### (a) Covered now, docs were stale: 18 surfaces, now YES
+
+| Surface | Was | Evidence |
+|---|---|---|
+| A9 SMS phishing of the supplier | partial | The same hold and callback as A1 whatever channel the attacker used; no Safi path trusts the channel (`handlers.test.js`, `intake.test.js`) |
+| A16 Urgency and holiday timing | partial | No code path releases a hold with time: no expiry or timer in `src/cases` or `src/gates` (grep, 2026-11-20); an unreachable callback stays HELD (`case-lifecycle.test.js`). Signals S3 and S6 were advisory only |
+| B3 Admin adds self to groups | partial | Group roles are checked at decision time (`requireGroupRole`, `settings.test.js`, `refusals.test.js`); group settings changes need two admins and a delay; four distinct humans still apply (B2) |
+| B4 Validator removed or edited | partial | The in-code hold moves any run back that reaches Approved or Released without Safi's record (`r4-incode-hold.test.js`, F26); Health reports when the validator last ran (`health.test.js`) |
+| B5 Changing Safi settings | partial | Dual control with a delay, and approver and AP groups can't be emptied (`settings.test.js`) |
+| B7 Automation or apps editing protected fields | partial | Protected state lives only in Safi's Forge SQL; Safi writes no Jira mirror (`platform/jira.js` only reads `request.channel.type`), so SPEC.md's "tamper path for mirrors, if any mirror field is added" does not apply; payment-run moves are caught by the in-code hold (F26) |
+| B9 Direct REST API edits | partial | As B7, plus every state change runs only from Safi's UI modules (`gates/policy.js` UI-only, `gate-table.test.js` F40) |
+| C3 Stolen user API tokens | partial | As B9: a token can't call Safi's UI resolvers (F40); Jira-side moves of runs are reverted (F26) |
+| C4 Remote agents with appUserToken | partial | As C3; agents count as their person and can't hold a deciding role (`actor.test.js`, F25, F30) |
+| C6 Request-participant abuse | partial | Safi never comments on JSM requests (its only `addComment` is the payment-run revert in `handlers/issueUpdated.js`); panels show masked values only (`contact-reveal.test.js`) |
+| D1 Direct prompt injection | partial | The agent has only GET actions (`manifest-authority.test.js`); refusals seen live (P04, P20) |
+| D2 Indirect prompt injection | partial | F36 now tested (`injection.test.js` I1 to I6); judge item 8 seen live, records-only answer (P13) |
+| D3 Context poisoning | partial | No Confluence or graph scope (the scope list is pinned, `manifest-authority.test.js`); no state reads context (`injection.test.js` I5) |
+| D4 Tool misuse by chaining | partial | Every agent and MCP action is GET (`manifest-authority.test.js`, `mcp.test.js`) |
+| D7 MCP shadowing or rug pull | partial | `rovo:mcp` built; tool definitions pinned per version (`mcp.test.js` F35); called live from a Rovo Studio agent (P12) |
+| D8 Data leaking through agent answers | partial | The per-user browse check is built: an agent answers about a work item only if the person can see it (`agent/handlers.js` `canBrowse`, `agent.test.js`) |
+| D11 A custom agent recorded as Safi Analyst | new | Generic labels, `agentId` never read (`agent-label.test.js`, plants P215 to P220); seen live (P20) |
+| H7 Migrations | partial | Migrations compared by name, append-only (`migrations.test.js`); self-test 12 of 12 on production (P14); release steps in DEPLOY.md |
+
+### (b) Buildable before the freeze: 13 surfaces
+
+Each fits the rules: no new scope, no egress, no major version. They're ranked in section 7.
+
+| Surface | Missing | Effort |
+|---|---|---|
+| G2 Forge quotas and stalls | A **Try again** on the Safi page's read errors, and a start line plus a slow-step warning so a 25-second platform timeout can be traced (2026-11-20 Registry timeout, PC-SESSION session 10) | 2 to 3 h |
+| F5 Sensitive data in logs | A test that no `console` line in `src` writes an account, contact value or reason | 1 h |
+| H3 Replayed actions | Tests that sending approve or record-callback twice counts once | 1 h |
+| G3 Ledger growth | Bounded reads: the latest safe-to-pay check by one indexed query instead of reading the whole vendor ledger (today the Registry reads every vendor ledger on each load), and timelines limited to recent rows | 2 h |
+| A5 Hijacked email thread | A test that the manifest has no comment trigger and intake never reads comments (true today, untested) | 0.5 h |
+| E1 Malicious npm packages | `ignore-scripts` for installs, after checking the Forge CLI still builds | 0.5 h |
+| G1 Request floods | An alarm when more than N cases open in an hour, or M on one payee (needs Eddy's N and M) | 2 h |
+| H5 Partial failures | An hourly reconciler that alarms when a VERIFIED account, ACTIVE contact, approval or callback has no ledger row (INV4 second property) | 3 h |
+| H1 Concurrent approvals | A service-level test of two approvals racing (the database key `PRIMARY KEY (case_id, slot)` already prevents doubles) | 1.5 h |
+| D10 Rovo credit exhaustion | A test that no gate imports or calls an agent module, so gates work with no Rovo credit | 1 h |
+| H6 Clock and time zones | Boundary tests: a contact at exactly 14 days, at 13 days 23 hours (epoch milliseconds, so daylight saving can't shift them) | 1 h |
+| C1 Phished verifier | An advisory signal on very short callbacks, shown to approvers | 2 h |
+| F6 Retention | Clear retired contacts' full values after N days, keeping hash and mask (needs Eddy's N; PRIVACY.md would change) | 3 h |
+
+### (c) Limitations by design: 9 surfaces
+
+| Surface | Why |
+|---|---|
+| A7 Deepfake or vishing on the callback | The callback goes to a number on file for 14 days; a convincing fake voice on that line is listed in "What we don't stop" (section 9). The first-payment watch (B7) adds a check, but can't detect a voice |
+| A8 SIM swap or porting | The attacker answers the real on-file number. Same limit as A7; only the bank-side check of the first payment helps |
+| A10 Bank details in invoice PDFs | Safi protects payments made through a Safi-checked payment run; it checks the payment file, not documents. Paying from an invoice outside a checked run is in section 9 |
+| A11 QR codes in invoices | As A10 |
+| A18 Customer refund redirection | Out of scope: Safi covers supplier and payroll payees |
+| A19 Escrow and closing wires | Out of scope |
+| B6 Disabling or uninstalling Safi | A site admin can uninstall any app; Safi can't prevent it. Data is kept by Atlassian per PRIVACY.md |
+| C2 Session hijack | Forge offers no step-up re-authentication for app actions (UNVERIFIED); every decision needs an explicit re-confirmation and a reason |
+| C9 Help-desk MFA reset | A pitch-level identity risk outside the app |
+
+### (d) Process only: 10 surfaces
+
+| Surface | Process |
+|---|---|
+| A12 Fake vendor portals | A README line: suppliers' new details only count through Safi's callback |
+| C7 Fake "Safi" notification emails | A product copy line: Safi never emails or messages you; everything is in Jira |
+| C8 Consent phishing of admins | Publish the app id and the five scopes in the README, so admins can check an install screen |
+| D9 Hallucinated evidence | A manual faithfulness check of agent answers in PC-SESSION (Rovo can't be driven from tests) |
+| E2 Known Forge SDK advisories | `npm audit` before each production deploy |
+| E3 Compromised GitHub account | 2FA and branch protection on UEddy/Safi |
+| E4 Leaked Forge token | Token expiry and rotation |
+| E5 Bad minor auto-applied | Rehearse the rollback in JUDGES.md once on development |
+| E6 Developer Space access | A written rule: one contributor |
+| F4 Salt loss or leak | Eddy keeps the offline copy of the production key; a leaked key means re-verifying affected payees |
+
+**Counts now (73 surfaces):** 41 covered (YES), 13 buildable (b), 9 limitations by design (c), 10 process only (d). On 2026-11-14 they were 23 YES, 38 partial and 11 NO, out of 72.
 
 **New surface from judge mode (2026-11-14, version 3.9.0): demo people.** Sample people of kind `DEMO_PERSON` can hold deciding roles, which would break separation of duties if they could reach a real case. Controls: a demo person is an object issued only by `src/actor/demoPeople.js` and tracked in a WeakSet (a lookalike object is refused by `authorize` and the eligibility rules); `resolveActor` never produces one; only `src/judge/seed.js` issues them (static test); the seeder runs only in demo mode, which can't start on a site with real Safi data and ends for good after a real import; seeded cases are marked `is_demo`. Tests: `judge.test.js`. Status: YES (unit tests and planted bugs; not yet seen in a browser).
 
@@ -881,7 +957,29 @@ Forge applies every minor version to all installs automatically (E5). There's no
 | H7 | Migrations | partial, `db/schema.js` | SC (5), ST (2) | F63 | none | release procedure |
 | H8 | Split vendor records | partial, `gates/paymentRun.js` | GT F23, F24 | F23, F24 | none | run gate wiring |
 
-**Counts (72 surfaces):** 15 covered (YES), 40 partial, 17 uncovered (NO). Of the 17, six are documented limitations, pitch-only or process-only (A11, A18, A19, B6, C9, E3); the other 11 are buildable gaps (A13, B5, B10, C7, C8, E5, F4, G1, G3, G4, H5).
+| D11 | A custom agent recorded as Safi Analyst | yes, `actor/resolve.js`, `agent.js` | agent-label (P215 to P220) | none | 3 | none |
+
+**The rows above are the 2026-11-14 baseline; the status block at the top (2026-11-20) supersedes their "Implemented" and "Missing" columns.**
+
+**Counts (2026-11-20, 73 surfaces including D11):** 41 covered (YES), 13 buildable before the freeze (b), 9 limitations by design (c), 10 process only (d).
+
+**Buildable (b), ranked by risk reduced per hour:**
+
+| Rank | Surface | Hours | Why this rank | Rubric criterion raised |
+|---|---|---|---|---|
+| 1 | G2 stall recovery and diagnostics | 2 to 3 | A judge already hit it (session 10); today the only fix is reloading | Design, Presentation, Technological Implementation |
+| 2 | F5 log hygiene test | 1 | Locks in a privacy promise PRIVACY.md makes | Technological Implementation |
+| 3 | H3 replay tests | 1 | Double counting would break the two-approver rule | Technological Implementation |
+| 4 | G3 bounded ledger reads | 2 | The Registry reads every vendor ledger on each load, and these grow with every agent question | Technological Implementation, Design (speed) |
+| 5 | A5 comment test | 0.5 | Cheap proof of a by-construction property | Technological Implementation |
+| 6 | E1 ignore-scripts | 0.5 | Cheap supply-chain hardening, if the build still works | Technological Implementation |
+| 7 | G1 flood alarm | 2 | Real abuse case, but needs thresholds from Eddy | Technological Implementation, Potential Impact |
+| 8 | H5 reconciler | 3 | Closes INV4's second property; partial failures are rare | Technological Implementation |
+| 9 | H1 concurrency test | 1.5 | The database key already prevents doubles; the test proves it at service level | Technological Implementation |
+| 10 | D10 no-Rovo test | 1 | True by construction today | Technological Implementation |
+| 11 | H6 boundary tests | 1 | Epoch times make it low risk | Technological Implementation |
+| 12 | C1 short-callback signal | 2 | Advisory only | Innovation, Potential Impact |
+| 13 | F6 retired contact clearing | 3 | Needs a retention period decision and a PRIVACY.md change | Potential Impact |
 
 ---
 

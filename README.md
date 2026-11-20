@@ -13,8 +13,8 @@
 Callbacks and dual approval are long-standing practice. These three are not:
 
 1. **An agent counts as the person it acts for.** Safi Analyst never takes a deciding role, and when it acts for you, Safi treats it as you: if you requested a change, your agent can't verify it. Seen live (2026-11-15). **Where:** JUDGES.md judge path, step 4 (item 5, Dormant Paper, then Rovo chat).
-2. **Other AI agents ask Safi before paying.** Any agent built in Rovo Studio can add Safi's read-only **Is it safe to pay** tool (`is-safe-to-pay`, from Safi's `rovo:mcp` module) and get PAY or DO_NOT_PAY with a reason, never the account on record. Every question is written to Safi's ledger as an agent acting for the signed-in person. UNVERIFIED live: no agent other than Safi Analyst has called it yet. **Where:** JUDGES.md, "A payment agent asks Safi first (Rovo Studio)".
-3. **The ledger freezes releases by itself.** Safi checks its hash-chained ledger every hour. If an entry was edited, deleted or forged, Safi raises the alarm "Ledger check failed" and freezes every release, and two admins must unfreeze. In demo mode a judge can trigger it: **Run tamper drill** edits one entry in a copy of a demo case's ledger, and Safi's real check catches it and freezes. UNVERIFIED live: unit-tested; not yet seen on the demo site. **Where:** admin page, card **Release freeze** > **Tamper drill**, then tab **Alarms**.
+2. **Other AI agents ask Safi before paying.** Any agent built in Rovo Studio can add Safi's read-only **Is it safe to pay** tool (`mcp-is-safe-to-pay`, from Safi's `rovo:mcp` module) and get PAY or DO_NOT_PAY with a reason, never the account on record. Every question is written to Safi's ledger as "an AI agent over MCP, for <person>". Seen live (2026-11-17, PC-SESSION.md P12): a Rovo Studio agent got DO_NOT_PAY (ACCOUNT_MISMATCH), and the Registry showed the ledger entry. Not yet called from a client outside Atlassian. **Where:** JUDGES.md, "A payment agent asks Safi first (Rovo Studio)".
+3. **The ledger freezes releases by itself.** Safi checks its hash-chained ledger every hour. If an entry was edited, deleted or forged, Safi raises the alarm "Ledger check failed" and freezes every release, and two admins must unfreeze. In demo mode a judge can trigger it: **Run tamper drill** edits one entry in a copy of a demo case's ledger, and Safi's real check catches it and freezes. Seen live (2026-11-17, PC-SESSION.md P14 and P16): automatic freeze with a Drill tag, unfrozen by two admins, whole ledger still intact. **Where:** admin page, card **Release freeze** > **Tamper drill**, then tab **Alarms**.
 
 ## The problem
 
@@ -26,13 +26,13 @@ Accounts payable and payroll teams running requests in Jira Service Management, 
 
 ## The five judge moments
 
-**Seen live** = worked in a browser on the demo site, 2026-11-15. **Unit-tested** = automated tests only.
+**Seen live** = worked in a browser on the demo site (2026-11-15 to 2026-11-20, PC-SESSION.md). **Unit-tested** = automated tests only.
 
 1. **The planted callback number** (seen live). The callback screen offers only a contact on file for at least 14 days; one added 10 days ago is greyed out, "Cooling off".
 2. **The agent for the requester** (seen live). Asked to let the requester verify their own change, Safi Analyst refuses: an agent counts as the person it acts for.
 3. **Change and revert at the payment file** (seen live). A payment line that pays an account Safi never verified blocks the run; approve is disabled.
 4. **Ask before paying** (seen live). "Is it safe to pay?" answers DO_NOT_PAY for a mismatched account and never reveals the account on record.
-5. **When something looks wrong** (unit-tested). One admin freezes every release; two must unfreeze. In demo mode a demo admin gives the first approval so a judge alone can give the second.
+5. **When something looks wrong** (seen live). One admin freezes every release; two must unfreeze. In demo mode a demo admin gives the first approval so a judge alone can give the second.
 
 ## Try it in 5 minutes
 
@@ -53,13 +53,13 @@ TODO: images are taken in the next PC session ([PC-SESSION.md](PC-SESSION.md), p
 
 - **Runs on Atlassian.** Forge (UI Kit, Forge SQL, triggers, a workflow validator, a Rovo agent, MCP tools); `forge deploy` reports it eligible.
 - **No egress.** No external servers or AI spend; account numbers stored only as a mask and a keyed hash.
-- **Tamper-evident ledger.** Every step is written to an insert-only, hash-chained ledger; Verify whole ledger passed live; auto-freeze on tampering is unit-tested.
+- **Tamper-evident ledger.** Every step is written to an insert-only, hash-chained ledger; Verify whole ledger passed live; the automatic freeze on a failed ledger check was seen live through the tamper drill (P14).
 - **Separation of duties.** Four different people per change, three per payment run (seen live); group roles and settings dual control are unit-tested.
 - **An agent counts as its person.** Safi Analyst has no deciding action (a test fails the build if one appears); every call is ledgered as "agent for" that person.
 
 ## What is not built or not yet shown
 
-- **Not seen live yet:** a JSM portal or email request being held (the demo site has no JSM project; the judge demo seeds cases); Jira's status button refused; the freeze path; break-glass; the recovery clock; two-admin settings changes; MCP from an external client.
+- **Not seen live yet:** a JSM email request being held (a portal request was: AP-1, 2026-11-15); Jira's own status button refused by the workflow validator; break-glass; the recovery clock; two-admin settings changes; Safi's MCP tools called from a client outside Atlassian (a Rovo Studio agent has called them, P12).
 - **Not built:** the setup wizard; settings beyond groups; invoice PDF scanning; a ledger export.
 - **Not pursued:** notifying the contact on file before a change; the callback to a contact on file for 14 days is the control.
 - **Not available yet:** the video and the Devpost page.
@@ -77,7 +77,7 @@ Read on 2026-11-15 from public pages (sources below); most are the vendors' own 
 | **PaymentWorks** (supplier onboarding) | Verifies new or changed bank details at submission, reviewed by a fraud operations team [4] | Safi holds the change inside the AP desk until people other than the requester verify it; there is no external review team |
 | **Confirmation of Payee (UK) and Verification of Payee (EU)** | The paying bank checks that the payee name matches the account before a payment (EU: Regulation (EU) 2024/886, mandatory from 9 October 2025) [5][6] | Complementary: it checks the payee name against the account at payment time [5]; it doesn't hold a change of bank details, or check who asked for the change and who verified it |
 | **Jira Service Management approvals, and approval apps on the Atlassian Marketplace** | Approval steps with several approvers and a required number of approvals [7]; some apps add a separation-of-duties rule so people can't approve what they added or assigned [8] | Safi's rules count an AI agent as the person it acts for (not in their public material); its activity is a hash-chained ledger that freezes releases on tampering (not in their public material) |
-| **MCP for AI agents** | An Eftsure MCP integration has been proposed, not confirmed as shipped [9] | Safi's `is-safe-to-pay` is a read-only MCP tool today: match or no match, never the stored account, every call ledgered as the agent for its person (built and unit-tested; not yet called from an external client) |
+| **MCP for AI agents** | An Eftsure MCP integration has been proposed, not confirmed as shipped [9] | Safi's `is-safe-to-pay` is a read-only MCP tool today: match or no match, never the stored account, every call ledgered as the agent for its person (seen live from a Rovo Studio agent, 2026-11-17; not yet from a client outside Atlassian) |
 
 What Safi does **not** do that some of these do: check accounts against bank data, source phone numbers independently, or offer indemnification.
 
