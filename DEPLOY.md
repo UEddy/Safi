@@ -193,6 +193,14 @@ The install screen shows the app name in lower case, "safi". Leave it until judg
 - **Never rename with `forge register`:** it gives the app a new id and disconnects environments, variables and storage.
 
 
+## Run log, 2026-11-20: production 2.14.0 (F2 server fix, read error copy)
+
+- `npm test` 431 of 431 pass; `forge lint` "No issues found."; plants P233, P234 (error copy) and P235 (no wait) caught.
+- Standing-rule check before: `manifest.yml` unchanged (0 changed lines); both installations (one-atlas-huex, safi-judge-test) major version 2, "Up-to-date".
+- `forge deploy -e production --non-interactive`: production **2.14.0**, eligible for Runs on Atlassian, no scope notice.
+- Standing-rule check after: both installations major version **2**, "Up-to-date".
+- In this release: the schema gate waits for another migration run (poll every 2 s, up to 18 s, then one more run; fails closed), and read errors print "Safi couldn't be reached." and end with a full stop.
+
 ## Run log, 2026-11-20: production 2.13.0 (fresh-site fixes F2 client, F3, F5)
 
 - `npm test` 424 of 424 pass; `forge lint` "No issues found."; plants P228 to P232 caught.

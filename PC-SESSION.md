@@ -226,7 +226,7 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
    - This also confirms that `project/search?typeKey=service_desk` behaves as documented (UNVERIFIED until then).
 2. **F2, admin page Try again:** if "Safi controls could not load" ever shows, press **Try again**. **Expect:** the controls load without reloading the page.
    - On a brand-new install, Health should start only after the controls have loaded or failed.
-   - The server-side migration fix is not in 2.13.0 (held for Eddy).
+   - The server-side migration fix shipped in 2.14.0: after a failed run, Safi waits up to 18 s for the other run to finish, then runs once more only if it never did (`migration-race.test.js`, plant P235). Not yet seen on a new install (UNVERIFIED).
 3. **F5, step numbers:** only new demo work items carry the new text; KAN-4 to KAN-11 keep "item N".
    - To see it, set up the judge demo on another new site or project: each new description should read "Safi judge demo, step 2." (item 1), "step 5" (item 7), "step 5b" (item 6), "step 6b" (item 8), "optional step" (item 3).
 - **Screenshot:** `pc-22-health-jsm-not-used.png`
@@ -267,7 +267,7 @@ UNVERIFIED: the exact wording and current state; I couldn't open the pages thems
 - **A third `getControls`** (06:47:21.3) finished the migrations in 14.4 s, past the page's 16 s limit.
 - **After the reload:** every read answered in under 1.1 s.
 
-Cause: ours. The schema gate stops repeat runs only inside one invocation, so two invocations on a new install race.
+Cause: ours. The schema gate stops repeat runs only inside one invocation, so two invocations on a new install race. Fix: client side in 2.13.0 (Health waits for the controls; Try again); server side in 2.14.0 (wait for the other run, then run once more only if it never finished).
 
 The broken app icon on that first open is not explained by the logs (UNVERIFIED; it cleared with the reload).
 

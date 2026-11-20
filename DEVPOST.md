@@ -1,10 +1,10 @@
 # Safi: Payment Verification (Devpost draft)
 
-Draft of every Devpost field, 2026-11-14, app version 4.1.0. **Rule for this draft: claim only what is built and tested.** Where something is built but not yet seen working in a browser, it says so. Before submitting, re-read every line against the browser checks in [app/README.md](app/README.md) and delete or reword anything that didn't pass.
+Draft of every Devpost field, updated 2026-11-20 (production 2.14.0; browser results from PC-SESSION.md sessions 2 to 12). **Rule for this draft: claim only what is built and tested.** Where something is built but not yet seen working in a browser, it says so. Before submitting, re-read every line against PC-SESSION.md and delete or reword anything that didn't pass.
 
 UNVERIFIED: the exact field list and character limits of the Codegeist 2026 submission form. The fields below are the ones Eddy listed; check them against the live form before pasting.
 
-Placeholders to fill before submitting: `[INSTALL LINK]`, `[VIDEO LINK]`, `[SCREENSHOTS]`.
+Placeholders to fill before submitting: `[VIDEO LINK]`, `[SCREENSHOTS]`. The install link is filled in (Links).
 
 ---
 
@@ -57,7 +57,7 @@ Read on 2026-11-15 from public pages (sources below); most are the vendors' own 
 | **PaymentWorks** (supplier onboarding) | Verifies new or changed bank details at submission, reviewed by a fraud operations team [4] | Safi holds the change inside the AP desk until people other than the requester verify it; there is no external review team |
 | **Confirmation of Payee (UK) and Verification of Payee (EU)** | The paying bank checks that the payee name matches the account before a payment (EU: Regulation (EU) 2024/886, mandatory from 9 October 2025) [5][6] | Complementary: it checks the payee name against the account at payment time [5]; it doesn't hold a change of bank details, or check who asked for the change and who verified it |
 | **Jira Service Management approvals, and approval apps on the Atlassian Marketplace** | Approval steps with several approvers and a required number of approvals [7]; some apps add a separation-of-duties rule so people can't approve what they added or assigned [8] | Safi's rules count an AI agent as the person it acts for (not in their public material); its activity is a hash-chained ledger that freezes releases on tampering (not in their public material) |
-| **MCP for AI agents** | An Eftsure MCP integration has been proposed, not confirmed as shipped [9] | Safi's `is-safe-to-pay` is a read-only MCP tool today: match or no match, never the stored account, every call ledgered as the agent for its person (built and unit-tested; not yet called from an external client) |
+| **MCP for AI agents** | An Eftsure MCP integration has been proposed, not confirmed as shipped [9] | Safi's `is-safe-to-pay` is a read-only MCP tool today: match or no match, never the stored account, every call ledgered as the agent for its person (seen live from a Rovo Studio agent, 2026-11-17; not yet from a client outside Atlassian) |
 
 What Safi does **not** do that some of these do: check accounts against bank data, source phone numbers independently, or offer indemnification.
 
@@ -110,7 +110,7 @@ Sources:
 
 ## What's next for Safi
 
-- Run every browser check on a clean site, installed from the install link.
+- Run judge path steps 4, 6, 6b, 7 and 8 on a clean site that has Rovo (a fresh Standard trial installed from the link passed the other steps, 2026-11-20).
 - Health check items not built yet: workflow condition present, request types present, MCP external access, and the `forge eligibility` result.
 - Invoice PDF scanning (today Safi checks CSV payment files only).
 - Attributing remote agents that write as a user, instead of only refusing them.
@@ -118,7 +118,17 @@ Sources:
 
 ## Known limitations (state these on the page)
 
-- **Only part of it has been seen in a browser.** On 2026-11-15 the judge path steps 1 to 6, the self-test (11 of 11) and the Health tab were seen working on the demo site. The freeze path, the recovery clock, break-glass, a request arriving through the JSM portal or email, and MCP from an external client have not been seen in a browser yet. [Update this line after each browser session.]
+- **What has and hasn't been seen in a browser (2026-11-15 to 2026-11-20).**
+  - **Seen on the production app:**
+    - judge path steps 2 to 8, including the freeze, the demo admin's 1 of 2 and unfreezing;
+    - the self-test (12 of 12);
+    - a JSM portal request held in the same minute;
+    - the tamper drill freezing releases by itself;
+    - all five attack drills reading Blocked;
+    - the prompt-injection item answered from records;
+    - a Rovo Studio agent calling Safi's MCP tool, with the call in the ledger;
+    - installing from the shared link on a fresh site, where steps 2, 3, 5 and 5b passed.
+  - **Not yet seen in a browser:** a request arriving by email, the recovery clock, break-glass, a two-admin settings change, Jira's own status button refused by the workflow validator, and Safi's MCP tools called from a client outside Atlassian. [Update this line after each browser session.]
 - A deepfake voice or a hijacked phone line answering the number on file can pass the callback. Two other people still approve, and the payment file is still bound to the registry.
 - Four colluding people, or an admin who makes a collaborator eligible, can get a change through.
 - Payments made outside a Safi-gated payment run, QR codes or links on invoices, and files edited after release on the way to the bank are outside what Safi can see.
@@ -127,8 +137,9 @@ Sources:
 - A remote agent writing as a user is refused, not attributed.
 - An admin must add the workflow validator to the payment-run workflow by hand (one step, guided in JUDGES.md).
 - Forge panels don't render in the Jira mobile app; use a desktop browser.
+- Rovo isn't included on Jira Free, and an admin turns it on for paid plans; judge steps 4, 6 and 6b need it (JUDGES.md).
 - The recovery clock's 72 hours is Safi's own urgency deadline, not an IC3 rule. IC3's Recovery Asset Team works on complaints that meet "established thresholds", which are not published.
-- Connecting the MCP tools from Rovo Studio and from Claude Code is documented in JUDGES.md but not yet tested.
+- Safi's MCP tools have been called from a Rovo Studio agent (2026-11-17); calling them from a client outside Atlassian, such as Claude Code, is documented in JUDGES.md but not yet tested.
 
 ## Built with
 
