@@ -15,6 +15,7 @@ import { getControl } from '../controls/store.js';
 import { demoModeState } from '../registry/demo.js';
 import { recoveryAccess, startRecovery, markRecoveryStep, listRecoveries } from '../recovery/service.js';
 import { requireGroupRole, currentGroups } from '../settings/groups.js';
+import { isAuthError } from '../platform/authError.js';
 
 // The guided script (SPEC.md 2.2 step 4). Asking for the current account's last four digits before
 // anything is revealed follows the Bitdefender template cited in THREAT-MODEL.md A8.
@@ -48,7 +49,11 @@ export function callbackHandlers(db, deps) {
   const mayBrowse = async (caseId) => {
     const c = await getCase(db, caseId);
     if (!c) return;
-    const ok = deps.canBrowse ? await deps.canBrowse(c.issue_key).catch(() => false) : false;
+    // A missing user permission is not "can't see": it goes up to Forge, which asks the user to grant access
+    // (2026-11-20, AP-2). Jira saying no (403, 404) or any other error still refuses: the check is never weakened.
+    let ok = false;
+    try { ok = deps.canBrowse ? await deps.canBrowse(c.issue_key) : false; }
+    catch (e) { if (isAuthError(e)) throw e; ok = false; }
     if (ok !== true) throw Object.assign(new Error("You can't see this case's work item in Jira, so Safi won't show or record anything for it. Nothing was changed."), { code: 'NO_ISSUE_ACCESS' });
   };
   const access = async () => ({ isJiraAdmin: deps.isJiraAdmin, getUserGroups: deps.getUserGroups, groups: deps.groups ?? (await currentGroups(db, now())) });

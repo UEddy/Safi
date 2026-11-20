@@ -193,6 +193,14 @@ The install screen shows the app name in lower case, "safi". Leave it until judg
 - **Never rename with `forge register`:** it gives the app a new id and disconnects environments, variables and storage.
 
 
+## Run log, 2026-11-20: production 2.17.0 (let Forge prompt for the user's permission; "Nothing was changed" once)
+
+- `npm test` 485 of 485 pass; `forge lint` "No issues found."; plants P254 to P256 caught (each restored).
+- Standing-rule check before: `manifest.yml` unchanged (0 changed lines); both installations (one-atlas-huex, safi-judge-test) major version 2, "Up-to-date".
+- `forge deploy -e production --non-interactive` at about 18:24 UTC: production **2.17.0**, eligible for Runs on Atlassian, no scope notice.
+- Standing-rule check after: both installations major version **2**, "Up-to-date".
+- Why: PC-SESSION "Incident during recording, part 2" (`NEEDS_AUTHENTICATION_ERR` swallowed by Safi's resolvers and the browse check).
+
 ## Run log, 2026-11-20: production 2.16.0 (writes Safi didn't confirm: say so and check, never "Nothing was changed")
 
 - `npm test` 478 of 478 pass; `forge lint` "No issues found."; plants P250 to P253 caught (each restored).

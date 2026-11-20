@@ -4,6 +4,7 @@
 // contact value); the request payload is not. A failed ledger write never changes the answer (it stays refused).
 import { appendLedger } from '../ledger/append.js';
 import { logLine } from './logLine.js';
+import { isAuthError } from './authError.js';
 
 const SAFI = Object.freeze({ kind: 'SYSTEM', via: 'system', displayName: 'Safi', humanAccountId: null, agentId: null });
 export const refusalsLedgerId = (now) => `refusals:${new Date(now).toISOString().slice(0, 10)}`;
@@ -28,6 +29,8 @@ export const resolverResponse = (db, name, fn, { ensureSchema = async () => {}, 
     return { ok: true, data };
   } catch (e) {
     if (t1 === t0) t1 = Date.now();
+    // The user hasn't granted access: let it through so Forge prompts them (platform/authError.js). Never swallowed.
+    if (isAuthError(e)) { timing('NEEDS_AUTHENTICATION'); throw e; }
     timing(e?.code ?? 'error');
     if (e?.code) {
       await logRefusal(db, { surface: req?.context?.extension?.type ?? 'unknown', fn: name, code: e.code, accountId: req?.context?.accountId, message: e.message, now: now() });

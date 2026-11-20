@@ -9,7 +9,7 @@ import ForgeReconciler, {
 import { invoke, router } from '@forge/bridge';
 import { useLatest, firstMissing } from './formCheck.js';
 import { callbackPath } from './callbackRoute.js';
-import { withReadRetry, readWithRetry, makeCallOnce, isOutcomeUnknown, reportWriteError } from './readRetry.js';
+import { withReadRetry, readWithRetry, makeCallOnce, isOutcomeUnknown, reportWriteError, nothingChanged } from './readRetry.js';
 import { CASE_STATE, RUN_STAGE, PAYEE_STATUS, label as statusLabel, demoTags, money } from './labels.js';
 
 const STATE = CASE_STATE;
@@ -273,7 +273,7 @@ const App = () => {
   const demo = () => { setBusy(true); call('loadDemoData').then(load).catch(fail).finally(() => setBusy(false)); };
 
   if (!data && !error) return <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>{slow ? 'Still loading. Safi can take a few more seconds after a quiet period; trying again.' : 'Loading the Safi case...'}</Text></Inline>;
-  if (!data) return <SectionMessage appearance="error" title="Safi could not load this case"><Text>{error} Nothing was changed. Reload the page to try again.</Text></SectionMessage>;
+  if (!data) return <SectionMessage appearance="error" title="Safi could not load this case"><Text>{nothingChanged(error)} Reload the page to try again.</Text></SectionMessage>;
   const c = data.case;
   // Kill switch and open alarms (SPEC.md 6.7): shown on every Safi panel.
   const demoBanner = data.controls?.demoBanner ? <SectionMessage appearance="discovery" title="Demo mode"><Text>{data.controls.demoBanner.replace(/^Demo mode\. /, '')}</Text></SectionMessage> : null;
@@ -291,7 +291,7 @@ const App = () => {
       <Stack space="space.200">
         {demoBanner}
         {controlBanner}
-        {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
+        {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{nothingChanged(error)}</Text></SectionMessage>}
         {noticeBox}
         {data.run?.isPaymentRun
           ? <RunPanel run={data.run} reload={load} fail={fail} />
@@ -314,7 +314,7 @@ const App = () => {
     <Stack space="space.250">
       {demoBanner}
       {controlBanner}
-      {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
+      {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{nothingChanged(error)}</Text></SectionMessage>}
       {noticeBox}
       <Stack space="space.100">
         <Inline space="space.100" alignBlock="center" shouldWrap>

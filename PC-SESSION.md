@@ -249,6 +249,40 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
 11. **Write not confirmed (optional; 2.16.0):** see "Incident during recording" below: DevTools Network Offline, then press **Assign me as verifier** on a held case. **Expect:** "Safi didn't confirm in time", never "Nothing was changed".
 - **Screenshots:** `pc-22-health-jsm-not-used.png`, `pc-22-registry-2150.png`, `pc-22-comment-unchanged.png`, `pc-22-flood-alarm.png` (if step 8 ran)
 
+## Incident during recording, part 2 (2026-11-20, 17:58 to 18:17 UTC, production 2.15.0 then 2.16.0)
+
+**Symptoms:**
+1. **Callback screen, AP-2:** refused Eddy (site admin, JSM agent, assigned verifier) with "You can't see this case's work item in Jira... Nothing was changed. Nothing was changed." AP-2 is a JSM portal request in AP from customer Jo Okeke; case `522be8da-8c1a-4c73-9a16-ac158d2cf461`.
+2. **Admin page:** "Safi controls could not load" on every try from about 18:06 to 18:16, the Health tab too; once it stalled on grey bars.
+
+**Logs (forge logs, production):**
+- 16:20: the last good admin reads (`getControls` ok, `getHealth` ok).
+- 17:58:51 and 18:00:08: `getCallbackScreen` outcome `NO_ISSUE_ACCESS`, with `handlerMs` 0: a failure at once, not a slow Jira answer.
+- 18:06:04 to 18:16:59: 12 failures. Every `getControls` and `getHealth` ended `outcome:"error"` with `Safi resolver error {"errorType":"NEEDS_AUTHENTICATION_ERR"}`.
+
+**Cause:**
+- **What the error is:** `NEEDS_AUTHENTICATION_ERR` is Forge's error for an `asUser()` call made when the user hasn't granted the app permission.
+- **Where Safi calls Jira as the user:** the admin check (`isJiraAdmin`) and the callback screen's browse check (`canBrowseAsUser`).
+- **What Safi did with it (ours):** the UI resolvers turned it into the generic error, and the browse check turned it into "can't see this work item". The Forge docs (requestJira, VERIFIED 2026-11-20): "If this error isn't caught, the user is prompted to grant access to the app." So Safi's catching is why Eddy never saw the prompt.
+- **Not 2.16.0:** the callback refusals at 17:58 and 18:00 were on 2.15.0, before the 2.16.0 deploy (commit 18:05:54).
+- **Not JSM:** the browse check asks about the JSM request (AP-2) like any work item.
+
+**Linking the two symptoms:** the callback refusals logged no error type, because the browse check swallowed it. That they were the same `NEEDS_AUTHENTICATION_ERR` is inferred from the instant failure and the overlapping times (UNVERIFIED). The browse check now logs Jira's status.
+
+**Why Eddy's permission went missing between 16:20 and 17:58:** UNVERIFIED. No scope or manifest change; the docs read don't say when a user's grant ends.
+
+**Fix in 2.17.0:**
+- The UI resolvers let `NEEDS_AUTHENTICATION_ERR` through, so Forge can prompt.
+- The callback screen's browse check lets it through too. A "no" from Jira (403, 404) or any other error still refuses, so the check is not weakened.
+- The browse check logs `Safi browse check {"status":...,"ok":...}`.
+- "Nothing was changed." is never printed twice: one helper, `nothingChanged`, adds it only if Safi's reason doesn't already say it.
+- **Tests:** `user-permission.test.js`, with a JSM-shaped AP-2; plants P254 to P256.
+- Rovo actions keep failing closed: an agent can't show a prompt.
+
+**To confirm in the browser (not yet seen):**
+1. Open the Safi admin page. **Expect:** Forge asks Eddy to allow access; after allowing, the controls and Health load. In the logs: `getControls` `"outcome":"ok"`.
+2. Open AP-2's callback screen. **Expect:** it loads, and the logs show `Safi browse check {"status":200,"ok":true}` and `getCallbackScreen` `"outcome":"ok"`.
+
 ## Incident during recording (2026-11-20, about 17:54 UTC, production 2.15.0, AP-2)
 
 **What happened:** on AP-2, **Assign me as verifier** showed "That didn't go through... Nothing was changed", but Safi had done it: the ledger shows Eddy Hamez assigned as verifier at 17:54 UTC.

@@ -7,7 +7,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ReasonAction, Recovery } from './recovery.jsx';
-import { withReadRetry, readWithRetry, makeCallOnce, isOutcomeUnknown, reportWriteError, NO_CONFIRM_UNCHECKED } from './readRetry.js';
+import { withReadRetry, readWithRetry, makeCallOnce, isOutcomeUnknown, reportWriteError, NO_CONFIRM_UNCHECKED, nothingChanged } from './readRetry.js';
 import { useLatest, firstMissing } from './formCheck.js';
 import { readOnly } from './useRead.js';
 import { ALARM_LABEL, BREAK_GLASS_STATE, IMPORT_STATE, alarmAppearance, label as statusLabel } from './labels.js';
@@ -239,7 +239,7 @@ const Settings = () => {
   // A change Safi didn't confirm in time is checked by reading the settings again (readRetry.js); never retried.
   const [unsure, setUnsure] = useState(null);
   const act = (fn, payload) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); setError(null); setUnsure(null); return load(); })
-    .catch((e) => { setNotice(null); if (!isOutcomeUnknown(e)) { setError(`${e.message} Nothing was changed.`); return; } setError(null); return reportWriteError(e, { show: setUnsure, reread: () => load().then((ok) => { if (!ok) throw new Error('not re-read'); }) }); });
+    .catch((e) => { setNotice(null); if (!isOutcomeUnknown(e)) { setError(nothingChanged(e.message)); return; } setError(null); return reportWriteError(e, { show: setUnsure, reread: () => load().then((ok) => { if (!ok) throw new Error('not re-read'); }) }); });
   if (!s && !error) return <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Loading settings...</Text></Inline>;
   if (!s) return <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>;
   return (
@@ -324,12 +324,12 @@ const App = () => {
   // 2026-11-15: the page used to wait for every section before showing anything. Now the header, the tabs and
   // the Health tab render at once; the controls fill in when they arrive; Settings loads only when opened.
   const loading = <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>{slow ? 'Still loading. Safi can take a few more seconds after a quiet period; trying again.' : 'Loading Safi controls...'}</Text></Inline>;
-  const failed = <SectionMessage appearance="error" title="Safi controls could not load"><Stack space="space.100"><Text>{error} Nothing was changed.</Text><Inline><Button onClick={retry}>Try again</Button></Inline></Stack></SectionMessage>;
+  const failed = <SectionMessage appearance="error" title="Safi controls could not load"><Stack space="space.100"><Text>{nothingChanged(error)}</Text><Inline><Button onClick={retry}>Try again</Button></Inline></Stack></SectionMessage>;
   const ready = Boolean(c);
   return (
     <Stack space="space.200">
       <Stack space="space.050"><Heading size="large">Safi</Heading><Text color="color.text.subtle">Controls for Jira admins. Every action here needs a reason and is recorded in Safi's ledger.</Text></Stack>
-      {ready && error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
+      {ready && error && <SectionMessage appearance="error" title="That didn't go through"><Text>{nothingChanged(error)}</Text></SectionMessage>}
       {unsure && <SectionMessage appearance={unsure.appearance} title={unsure.title}><Text>{unsure.text}</Text></SectionMessage>}
       {notice && !error && <SectionMessage appearance="success"><Text>{notice}</Text></SectionMessage>}
       {ready && c.demo.on && <SectionMessage appearance="discovery" title="Demo mode"><Text>{c.demoBanner.replace(/^Demo mode\. /, '')}</Text></SectionMessage>}

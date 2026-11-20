@@ -20,10 +20,10 @@ const FIELDS = Object.freeze({
   fn: 'fn', key: 'key', caseId: 'caseId', state: 'word', type: 'word', intakeSource: 'word', channel: 'word', action: 'word',
   outcome: 'word', code: 'word', errorType: 'word', to: 'status', paymentRun: 'bool', skipped: 'bool', accountUnreadable: 'bool',
   moved: 'bool', ok: 'bool', frozen: 'bool', blind: 'bool', countError: 'bool', schemaMs: 'count', handlerMs: 'count',
-  overdueRecoveries: 'count', ledgerRows: 'count', anchorCounter: 'count'
+  overdueRecoveries: 'count', ledgerRows: 'count', anchorCounter: 'count', status: 'count'
 });
 export const EVENTS = Object.freeze(['Safi resolver timing', 'Safi resolver error', 'Safi issue-created', 'Safi in-code hold',
-  'Safi hourly ledger check', 'Safi hourly ledger counts', 'Safi validator refused', 'Safi validator error']);
+  'Safi hourly ledger check', 'Safi hourly ledger counts', 'Safi validator refused', 'Safi validator error', 'Safi browse check']);
 export const WITHHELD = '[withheld]';
 
 // Belt and braces: a value holding a configured salt or hash key is withheld whatever its shape.

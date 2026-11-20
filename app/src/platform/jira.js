@@ -1,6 +1,7 @@
 // Jira REST calls, as the app. Scopes: read:jira-work, write:jira-work, read:jira-user.
 import api, { route } from '@forge/api';
 import { timed } from './diag.js';
+import { logLine } from './logLine.js';
 
 async function json(res, what) {
   if (!res.ok) throw new Error(`${what} failed: ${res.status}`);
@@ -104,8 +105,11 @@ export async function getRunFile(issueKey) {
 // D8 (THREAT-MODEL.md): can the invoking user see this work item? Asked as the user, so Jira's own
 // permissions decide. Any error counts as "no" (fail closed). Whether asUser() is available inside a
 // Rovo action invocation is UNVERIFIED until checked on the demo site.
+// 2026-11-20 (AP-2): the status is logged, so a refusal can be told apart from a missing user permission (which
+// throws before any status and is let through by the callers that can prompt; platform/authError.js).
 export async function canBrowseAsUser(issueKey) {
   const res = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary`);
+  console.log(logLine('Safi browse check', { status: res.status, ok: res.ok }));
   return res.ok;
 }
 

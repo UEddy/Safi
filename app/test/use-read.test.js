@@ -38,7 +38,7 @@ test('the three tabs use useRead, show Try again bound to the read, and reload w
   assert.match(src, /<ReadError what="recoveries" message=\{error\} onRetry=\{load\} \/>/);
   assert.match(src, /<Tabs id="safi-tabs" onChange=\{\(i\) => setVisits\(\(v\) => \(\{ \.\.\.v, \[i\]: \(v\[i\] \?\? 0\) \+ 1 \}\)\)\}>/);
   for (const [comp, i] of [['MyCallbacks', 0], ['Registry', 1], ['RecoveryTab', 2]]) assert.match(src, new RegExp(`<${comp} reloadKey=\\{visits\\[${i}\\]\\} />`));
-  assert.match(src, /<Text>\{message\} Nothing was changed\.<\/Text>/);
+  assert.match(src, /<Text>\{nothingChanged\(message\)\}<\/Text>/); // never twice (2026-11-20)
   assert.equal((src.match(/onRetry=\{/g) ?? []).length, 3, 'only the three read errors offer Try again');
 });
 
@@ -48,5 +48,5 @@ test('admin page (session 11): Health waits for the first controls read; the con
   assert.match(src, /\{firstSettled \? <Health key=\{`health-\$\{healthKey\}`\} \/> : loading\}/);
   assert.match(src, /readWithRetry\(\(\) => callOnce\(readOnly\('getControls'\)\)/);
   assert.match(src, /const retry = \(\) => \{ setError\(null\); setSlow\(false\); load\(\); \};/);
-  assert.match(src, /title="Safi controls could not load"><Stack space="space\.100"><Text>\{error\} Nothing was changed\.<\/Text><Inline><Button onClick=\{retry\}>Try again<\/Button><\/Inline><\/Stack>/);
+  assert.match(src, /title="Safi controls could not load"><Stack space="space\.100"><Text>\{nothingChanged\(error\)\}<\/Text><Inline><Button onClick=\{retry\}>Try again<\/Button><\/Inline><\/Stack>/);
 });

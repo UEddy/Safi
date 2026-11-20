@@ -68,10 +68,17 @@ export const makeCallOnce = (invoke) => async (name, payload) => {
   return r.data;
 };
 
+/** A reason plus "Nothing was changed.", added only if the reason doesn't already say it (many of Safi's refusals do,
+ * and its generic error says "Nothing was changed or released"): never printed twice (2026-11-20, AP-2). */
+export function nothingChanged(message) {
+  const s = readableReason(message);
+  return /Nothing was changed/i.test(s) ? s : `${s} Nothing was changed.`;
+}
+
 /** What a screen shows for a failed call: a refusal or read error ends "Nothing was changed."; an unknown write never does. */
 export function failureMessage(e) {
   if (isOutcomeUnknown(e)) return { appearance: 'warning', title: NO_CONFIRM_TITLE, text: NO_CONFIRM_CHECKING, unknown: true };
-  return { appearance: 'error', title: "That didn't go through", text: `${readableReason(e?.message)} Nothing was changed.`, unknown: false };
+  return { appearance: 'error', title: "That didn't go through", text: nothingChanged(e?.message), unknown: false };
 }
 
 /**

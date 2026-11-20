@@ -12,7 +12,7 @@ import { caseFromPath, LIST_PATH } from './callbackRoute.js';
 import { useLatest, firstMissing } from './formCheck.js';
 import { makeUseRead } from './useRead.js';
 import { Recovery } from './recovery.jsx';
-import { withReadRetry, makeCallOnce, isOutcomeUnknown, reportWriteError } from './readRetry.js';
+import { withReadRetry, makeCallOnce, isOutcomeUnknown, reportWriteError, nothingChanged } from './readRetry.js';
 import { PAYEE_STATUS, label as statusLabel } from './labels.js';
 
 // Network failures read "Safi couldn't be reached."; every reason ends with a full stop (readRetry.js).
@@ -25,7 +25,7 @@ const useRead = makeUseRead(call);
 const ReadError = ({ what, message, onRetry }) => (
   <SectionMessage appearance="error" title={`Couldn't load ${what}`}>
     <Stack space="space.100">
-      <Text>{message} Nothing was changed.</Text>
+      <Text>{nothingChanged(message)}</Text>
       <Inline><Button onClick={onRetry}>Try again</Button></Inline>
     </Stack>
   </SectionMessage>
@@ -67,7 +67,7 @@ const CallbackCase = ({ caseId, onBack, onDone }) => {
   };
 
   if (!s && !error) return <Loading what="the callback" />;
-  if (!s?.case) return <SectionMessage appearance="error"><Text>{error ?? 'This case was not found.'} Nothing was changed.</Text></SectionMessage>;
+  if (!s?.case) return <SectionMessage appearance="error"><Text>{nothingChanged(error ?? 'This case was not found.')}</Text></SectionMessage>;
   const c = s.case;
   return (
     <Stack space="space.250">
@@ -77,7 +77,7 @@ const CallbackCase = ({ caseId, onBack, onDone }) => {
         <Heading size="medium">Call {c.payee}</Heading>
         <Text>Paid today: {c.currentAccount ?? 'no verified account'}. Requested: {c.requested.account ?? c.requested.contact ?? 'nothing readable'}.</Text>
       </Stack>
-      {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
+      {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{nothingChanged(error)}</Text></SectionMessage>}
       {notice && <SectionMessage appearance={notice.appearance} title={notice.title}><Text>{notice.text}</Text></SectionMessage>}
       {!s.isAssignedVerifier && <SectionMessage appearance="warning"><Text>Only the assigned verifier can see the numbers on file or record this callback.</Text></SectionMessage>}
       <Box xcss={card}>
@@ -193,7 +193,7 @@ const RecoveryTab = ({ reloadKey = 0 }) => {
   const { data: r, error, reload: load } = useRead('getRecoveries', { reloadKey });
   const [notice, setNotice] = useState(null);
   const act = (name, payload) => call(name, payload).then(() => { setNotice(null); return load(); })
-    .catch((e) => (isOutcomeUnknown(e) ? reportWriteError(e, { show: (f) => setNotice(f.text), reread: load }) : setNotice(`${e.message} Nothing was changed.`)));
+    .catch((e) => (isOutcomeUnknown(e) ? reportWriteError(e, { show: (f) => setNotice(f.text), reread: load }) : setNotice(nothingChanged(e.message))));
   if (error) return <ReadError what="recoveries" message={error} onRetry={load} />;
   if (!r) return <Loading what="recoveries" />;
   if (!r.allowed) return <SectionMessage appearance="information" title="Recovery clock"><Text>{r.message}</Text></SectionMessage>;
