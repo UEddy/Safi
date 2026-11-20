@@ -62,3 +62,27 @@ test('no number shows twice on the card: the clean run is 5b (Claude in Chrome, 
   assert.equal(judgeSteps(items).find((l) => l.key === 'MC-67').label, '5');
   assert.match(read('../src/frontend/admin.jsx'), /\$\{s\.label \?\? s\.step\}\./);
 });
+
+test('F5: every demo work item names the same step as the JUDGES.md row for its item (P232)', async () => {
+  const { makeDb, NOW } = await import('./helpers/db.js');
+  const { setUpJudgeDemo, stepLabel } = await import('../src/judge/seed.js');
+  const created = [];
+  await setUpJudgeDemo(makeDb(), { kind: 'HUMAN', humanAccountId: 'u-judge', displayName: 'J', via: 'ui' }, { projectKey: 'MC' },
+    { isAdmin: true, now: NOW, getProjectIssueTypes: async () => [{ id: '1', name: 'Task', subtask: false }], createWorkItem: async (w) => { created.push(w); return { key: `MC-${created.length}`, creatorAccountId: 'app' }; }, addAttachment: async () => true });
+  assert.equal(created.length, JUDGE_ITEMS.length);
+  for (const [i, item] of JUDGE_ITEMS.entries()) {
+    const text = [].concat(created[i].description).join(' ');
+    assert.doesNotMatch(text, /\bitem \d/, `MC-${i + 1} still says "item N"`);
+    const s = JUDGE_STEPS.find((x) => x.item === item.n);
+    if (!s || s.step === null) { assert.match(text, /Safi judge demo, optional step\./); continue; }
+    const label = s.label ?? String(s.step);
+    assert.match(text, new RegExp(`Safi judge demo, step ${label}\\.`), `item ${item.n}`);
+    const row = rows.get(s.step);
+    assert.match(row.where, new RegExp(`\\bitem ${item.n}\\b`, 'i'), `JUDGES.md step ${s.step} names item ${item.n}`);
+  }
+  assert.equal(stepLabel(1), 'step 2');
+  assert.equal(stepLabel(7), 'step 5');
+  assert.equal(stepLabel(6), 'step 5b');
+  assert.equal(stepLabel(8), 'step 6b');
+  assert.equal(stepLabel(3), 'optional step');
+});

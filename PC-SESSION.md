@@ -219,6 +219,26 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
 3. **Writes are never repeated:** no step here records anything. Try again only re-reads; the tests check it can't send a write.
 - **Screenshots:** `pc-21a-registry-try-again.png` (if step 2 shows it), `pc-21b-registry-reloaded.png`
 
+### P22 Fresh-site rechecks (safi-judge-test, production 2.13.0)
+1. **F3, Health without JSM:** admin page, tab Health.
+   - **Expect:** the row "Scope read:servicedesk-request" reads **Not used on this site**, "Not used on this site: no Jira Service Management projects."
+   - **Expect:** the overall lozenge is not **Refusing** because of it.
+   - This also confirms that `project/search?typeKey=service_desk` behaves as documented (UNVERIFIED until then).
+2. **F2, admin page Try again:** if "Safi controls could not load" ever shows, press **Try again**. **Expect:** the controls load without reloading the page.
+   - On a brand-new install, Health should start only after the controls have loaded or failed.
+   - The server-side migration fix is not in 2.13.0 (held for Eddy).
+3. **F5, step numbers:** only new demo work items carry the new text; KAN-4 to KAN-11 keep "item N".
+   - To see it, set up the judge demo on another new site or project: each new description should read "Safi judge demo, step 2." (item 1), "step 5" (item 7), "step 5b" (item 6), "step 6b" (item 8), "optional step" (item 3).
+- **Screenshot:** `pc-22-health-jsm-not-used.png`
+
+## Results, session 12 (2026-11-20, Claude in Chrome, production 2.12.0, demo site)
+
+| Step | Result | What was shown |
+|---|---|---|
+| P21 step 1, reload on reopen | PASS | Matched in `forge logs -e production`. The page load started all three tabs at 07:01:01 (`listMyCallbacks`, `listRegistry`, `getRecoveries`). Registry opened and reopened: `listRegistry` started again at 07:01:14.98 and 07:01:23.77. Recovery opened and reopened: `getRecoveries` at 07:01:36.85 and 07:01:42.95. Every read answered in 0.3 to 1.0 s; no errors |
+| P21 step 2, forced error | Not run | Needs Chrome DevTools |
+| Cold-open stall | Seen again, platform side | The first load of the day stalled; reopening Safi from the sidebar needed two tries. The production logs have no Safi function start line and no timeout between 06:54:36 and 07:01:01, so the stalled loads never reached Safi (like 16 Nov). The 2.12.0 start lines make this provable now |
+
 ## Results, session 11 (2026-11-20, Claude in Chrome, fresh site safi-judge-test.atlassian.net, production 2.12.0)
 
 **The site:** a new Atlassian account; a Jira Standard trial; a team-managed space, KAN; dark theme.

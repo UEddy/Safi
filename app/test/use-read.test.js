@@ -41,3 +41,12 @@ test('the three tabs use useRead, show Try again bound to the read, and reload w
   assert.match(src, /<Text>\{message\} Nothing was changed\.<\/Text>/);
   assert.equal((src.match(/onRetry=\{/g) ?? []).length, 3, 'only the three read errors offer Try again');
 });
+
+test('admin page (session 11): Health waits for the first controls read; the controls error offers Try again, reads only', () => {
+  const src = readFileSync(new URL('../src/frontend/admin.jsx', import.meta.url), 'utf8');
+  assert.match(src, /\.finally\(\(\) => setFirstSettled\(true\)\);/);
+  assert.match(src, /\{firstSettled \? <Health key=\{`health-\$\{healthKey\}`\} \/> : loading\}/);
+  assert.match(src, /readWithRetry\(\(\) => callOnce\(readOnly\('getControls'\)\)/);
+  assert.match(src, /const retry = \(\) => \{ setError\(null\); setSlow\(false\); load\(\); \};/);
+  assert.match(src, /title="Safi controls could not load"><Stack space="space\.100"><Text>\{error\} Nothing was changed\.<\/Text><Inline><Button onClick=\{retry\}>Try again<\/Button><\/Inline><\/Stack>/);
+});

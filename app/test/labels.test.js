@@ -47,5 +47,5 @@ test('1: the admin page renders before the controls arrive and loads Settings on
   const a = src('frontend/admin.jsx');
   assert.doesNotMatch(a, /if \(!c && !error\) return/, 'no full-page wait');
   assert.match(a, /\{visited\[1\] \? <Settings \/> : loading\}/);
-  assert.match(a, /<TabPanel><Box xcss=\{pad\}><Health key=\{`health-\$\{healthKey\}`\} \/><\/Box><\/TabPanel>/, 'Health renders at once, not gated on the controls; its key only makes it check again after an action');
+  assert.match(a, /<TabPanel><Box xcss=\{pad\}>\{firstSettled \? <Health key=\{`health-\$\{healthKey\}`\} \/> : loading\}<\/Box><\/TabPanel>/, 'Health starts once the first controls read has settled (success or failure), never alongside it (session 11)');
 });

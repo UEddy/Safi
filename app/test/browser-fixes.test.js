@@ -20,7 +20,7 @@ test('6e: demo account masks are unique (Kestrel no longer shares ****6819 with 
 });
 test('3: every judge demo item description and the judge card tell people how to open the panel', () => {
   assert.equal(PANEL_HINT, 'Open the Safi panel: the apps icon under the title, then Safi.');
-  assert.match(src('judge/seed.js'), /const hint = `Safi judge demo, item \$\{item\.n\}\. \$\{PANEL_HINT\} /);
+  assert.match(src('judge/seed.js'), /const hint = `Safi judge demo, \$\{stepLabel\(item\.n\)\}\. \$\{PANEL_HINT\} /);
   assert.match(src('judge/seed.js'), /description: requestText \? \[\.\.\.requestText, hint\] : hint/, 'item 8 keeps the hint after its request text');
   assert.match(src('frontend/admin.jsx'), /<Text>\{c\.panelHint\}<\/Text>/);
   assert.match(src('handlers/admin.js'), /panelHint: PANEL_HINT/);

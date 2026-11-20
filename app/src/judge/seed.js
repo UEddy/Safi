@@ -17,6 +17,7 @@ import { RUN_LABEL } from '../gates/inCodeHold.js';
 import { demoWindow } from '../controls/demoWindow.js';
 import { approveFreezeLiftAsDemoAdmin } from '../controls/freeze.js';
 import { acknowledgeAlarmAsDemoAdmin, openAlarms } from '../controls/alarms.js';
+import { JUDGE_STEPS } from './steps.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 export const DEMO_LABEL = 'safi-demo';
@@ -97,8 +98,15 @@ export async function judgeDemoChecklist(db) {
   return ctl?.value ? JSON.parse(ctl.value) : null;
 }
 
+// A work item names its judge path step, as the admin card and JUDGES.md do (PC-SESSION session 11, F5: KAN-4 said
+// "item 1" for step 2). Items without a numbered step (item 3) are optional.
+export function stepLabel(n) {
+  const s = JUDGE_STEPS.find((x) => x.item === n);
+  return s && s.step !== null ? `step ${s.label ?? s.step}` : 'optional step';
+}
+
 const makeCreate = (deps, projectKey, type, items) => async (item, extraLabels = [], requestText = null) => {
-  const hint = `Safi judge demo, item ${item.n}. ${PANEL_HINT} ${item.does}`;
+  const hint = `Safi judge demo, ${stepLabel(item.n)}. ${PANEL_HINT} ${item.does}`;
   const w = await deps.createWorkItem({ projectKey, issueTypeId: type.id, summary: `[Safi demo] ${item.title}`, labels: [DEMO_LABEL, ...extraLabels],
     description: requestText ? [...requestText, hint] : hint });
   items.push({ ...item, key: w.key });

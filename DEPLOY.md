@@ -185,3 +185,18 @@ All five steps VERIFIED, except the fields in step 3. Sharing is only possible b
 - Standing-rule check before: `manifest.yml` unchanged (0 changed lines, no permission change); `forge install list`: production major version 2, "Up-to-date".
 - `forge deploy -e production --non-interactive`: production **2.12.0**, eligible for Runs on Atlassian, no scope notice.
 - Standing-rule check after: `forge install list`: production major version **2**, "Up-to-date".
+
+## App name (F4, Eddy, 2026-11-20)
+
+The install screen shows the app name in lower case, "safi". Leave it until judging ends.
+- **Why:** the developer docs say only that the console app name "can be changed in Settings". They don't say whether a rename changes the shared installation link or affects existing installations (UNVERIFIED; PC-SESSION.md session 11).
+- **Never rename with `forge register`:** it gives the app a new id and disconnects environments, variables and storage.
+
+
+## Run log, 2026-11-20: production 2.13.0 (fresh-site fixes F2 client, F3, F5)
+
+- `npm test` 424 of 424 pass; `forge lint` "No issues found."; plants P228 to P232 caught.
+- Standing-rule check before: `manifest.yml` unchanged (0 changed lines); both installations (one-atlas-huex, safi-judge-test) major version 2, "Up-to-date".
+- `forge deploy -e production --non-interactive`: production **2.13.0**, eligible for Runs on Atlassian, no scope notice.
+- Standing-rule check after: both installations major version **2**, "Up-to-date".
+- Not in this release: F2's server-side migration retry (held for Eddy; the decided 2 s x 3 retry fails a realistic race in simulation).

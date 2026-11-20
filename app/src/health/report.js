@@ -1,6 +1,7 @@
 // Health check (SPEC.md 10, admin page tab "Health"). Pure: facts in, a list of checks out. Every check says
 // what Safi refuses while it isn't OK (fail closed), and "check by hand" where Forge can't see the answer.
-// Statuses: OK, WARN (works, needs attention), FAIL (Safi is refusing something), MANUAL (Safi can't tell).
+// Statuses: OK, WARN (works, needs attention), FAIL (Safi is refusing something), MANUAL (Safi can't tell),
+// NOT_USED (the feature has nothing to do on this site; never counted in the overall status).
 import { HOUR_MS } from '../config.js';
 
 export const DECLARED_SCOPES = Object.freeze(['read:jira-work', 'write:jira-work', 'read:jira-user', 'read:servicedesk-request', 'read:chat:rovo']);
@@ -44,7 +45,11 @@ export function buildHealth(f) {
   for (const s of DECLARED_SCOPES) {
     const p = f.scopeProbes.find((x) => x.scope === s);
     if (!p) add(`scope_${s}`, `Scope ${s}`, 'MANUAL', 'Declared in the manifest; Safi has no safe read-only probe for it.');
-    else add(`scope_${s}`, `Scope ${s}`, p.ok ? 'OK' : 'FAIL', p.ok ? `Granted (probe answered ${p.status}).` : `Probe failed (${p.status ?? p.error}).`,
+    // A site without Jira Service Management (PC-SESSION session 11): the JSM probe answers 403 and Safi finds no
+    // service projects. Then the scope has nothing to read: "Not used on this site", not counted as Refusing. If
+    // service projects exist, or Safi couldn't count them (jsmProjects null), it stays Refusing (fail closed).
+    else if (!p.ok && s === 'read:servicedesk-request' && p.status === 403 && p.jsmProjects === 0) add(`scope_${s}`, `Scope ${s}`, 'NOT_USED', 'Not used on this site: no Jira Service Management projects.');
+    else add(`scope_${s}`, `Scope ${s}`, p.ok ? 'OK' : 'FAIL', p.ok ? `Granted (probe answered ${p.status}).` : `Probe failed (${p.status ?? p.error})${p.jsmProjects > 0 ? `, although this site has ${p.jsmProjects} Jira Service Management project${p.jsmProjects === 1 ? '' : 's'}` : ''}.`,
       'The features that need it refuse to work rather than guess.');
   }
 

@@ -33,7 +33,7 @@ Browser evidence since then:
 - G4 and B8: the freeze, the tamper drill and Verify whole ledger, P06, P14.
 - B10: Set up judge demo and Add new demo items, P13.
 
-### (a) Covered now, docs were stale: 18 surfaces, now YES
+### (a) Covered now, docs were stale: 20 surfaces, now YES
 
 | Surface | Was | Evidence |
 |---|---|---|
@@ -54,15 +54,16 @@ Browser evidence since then:
 | D7 MCP shadowing or rug pull | partial | `rovo:mcp` built; tool definitions pinned per version (`mcp.test.js` F35); called live from a Rovo Studio agent (P12) |
 | D8 Data leaking through agent answers | partial | The per-user browse check is built: an agent answers about a work item only if the person can see it (`agent/handlers.js` `canBrowse`, `agent.test.js`) |
 | D11 A custom agent recorded as Safi Analyst | new | Generic labels, `agentId` never read (`agent-label.test.js`, plants P215 to P220); seen live (P20) |
+| G2 Forge quotas and stalls | (b) on 2026-11-20 | Built in 2.12.0: Try again on the Safi page's reads (reads only), reload on reopen, a start line per function and a warning for any platform call over 5 s (`use-read.test.js`, `diag.test.js`, plants P221 to P227). Seen live: P21 step 1 (session 12). The start lines then showed this morning's cold-open stall never reached Safi |
+| D10 Rovo credit exhaustion | (b) on 2026-11-20 | Seen live: on safi-judge-test, a site with no Rovo at all (session 11), the callback, two approvals and both payment-run steps all worked. No gate calls Rovo |
 | H7 Migrations | partial | Migrations compared by name, append-only (`migrations.test.js`); self-test 12 of 12 on production (P14); release steps in DEPLOY.md |
 
-### (b) Buildable before the freeze: 13 surfaces
+### (b) Buildable before the freeze: 11 surfaces
 
 Each fits the rules: no new scope, no egress, no major version. They're ranked in section 7.
 
 | Surface | Missing | Effort |
 |---|---|---|
-| G2 Forge quotas and stalls | A **Try again** on the Safi page's read errors, and a start line plus a slow-step warning so a 25-second platform timeout can be traced (2026-11-20 Registry timeout, PC-SESSION session 10) | 2 to 3 h |
 | F5 Sensitive data in logs | A test that no `console` line in `src` writes an account, contact value or reason | 1 h |
 | H3 Replayed actions | Tests that sending approve or record-callback twice counts once | 1 h |
 | G3 Ledger growth | Bounded reads: the latest safe-to-pay check by one indexed query instead of reading the whole vendor ledger (today the Registry reads every vendor ledger on each load), and timelines limited to recent rows | 2 h |
@@ -71,7 +72,6 @@ Each fits the rules: no new scope, no egress, no major version. They're ranked i
 | G1 Request floods | An alarm when more than N cases open in an hour, or M on one payee (needs Eddy's N and M) | 2 h |
 | H5 Partial failures | An hourly reconciler that alarms when a VERIFIED account, ACTIVE contact, approval or callback has no ledger row (INV4 second property) | 3 h |
 | H1 Concurrent approvals | A service-level test of two approvals racing (the database key `PRIMARY KEY (case_id, slot)` already prevents doubles) | 1.5 h |
-| D10 Rovo credit exhaustion | A test that no gate imports or calls an agent module, so gates work with no Rovo credit | 1 h |
 | H6 Clock and time zones | Boundary tests: a contact at exactly 14 days, at 13 days 23 hours (epoch milliseconds, so daylight saving can't shift them) | 1 h |
 | C1 Phished verifier | An advisory signal on very short callbacks, shown to approvers | 2 h |
 | F6 Retention | Clear retired contacts' full values after N days, keeping hash and mask (needs Eddy's N; PRIVACY.md would change) | 3 h |
@@ -105,7 +105,7 @@ Each fits the rules: no new scope, no egress, no major version. They're ranked i
 | E6 Developer Space access | A written rule: one contributor |
 | F4 Salt loss or leak | Eddy keeps the offline copy of the production key; a leaked key means re-verifying affected payees |
 
-**Counts now (73 surfaces):** 41 covered (YES), 13 buildable (b), 9 limitations by design (c), 10 process only (d). On 2026-11-14 they were 23 YES, 38 partial and 11 NO, out of 72.
+**Counts now (73 surfaces):** 43 covered (YES), 11 buildable (b), 9 limitations by design (c), 10 process only (d). (Updated 2026-11-20 after 2.12.0: G2 and D10 moved from (b) to covered.) On 2026-11-14 they were 23 YES, 38 partial and 11 NO, out of 72.
 
 **New surface from judge mode (2026-11-14, version 3.9.0): demo people.** Sample people of kind `DEMO_PERSON` can hold deciding roles, which would break separation of duties if they could reach a real case. Controls: a demo person is an object issued only by `src/actor/demoPeople.js` and tracked in a WeakSet (a lookalike object is refused by `authorize` and the eligibility rules); `resolveActor` never produces one; only `src/judge/seed.js` issues them (static test); the seeder runs only in demo mode, which can't start on a site with real Safi data and ends for good after a real import; seeded cases are marked `is_demo`. Tests: `judge.test.js`. Status: YES (unit tests and planted bugs; not yet seen in a browser).
 
@@ -961,25 +961,23 @@ Forge applies every minor version to all installs automatically (E5). There's no
 
 **The rows above are the 2026-11-14 baseline; the status block at the top (2026-11-20) supersedes their "Implemented" and "Missing" columns.**
 
-**Counts (2026-11-20, 73 surfaces including D11):** 41 covered (YES), 13 buildable before the freeze (b), 9 limitations by design (c), 10 process only (d).
+**Counts (2026-11-20, 73 surfaces including D11, after 2.12.0):** 43 covered (YES), 11 buildable before the freeze (b), 9 limitations by design (c), 10 process only (d).
 
-**Buildable (b), ranked by risk reduced per hour:**
+**Buildable (b), ranked by risk reduced per hour** (G2, rank 1 before, built in 2.12.0; D10 covered by session 11):
 
 | Rank | Surface | Hours | Why this rank | Rubric criterion raised |
 |---|---|---|---|---|
-| 1 | G2 stall recovery and diagnostics | 2 to 3 | A judge already hit it (session 10); today the only fix is reloading | Design, Presentation, Technological Implementation |
-| 2 | F5 log hygiene test | 1 | Locks in a privacy promise PRIVACY.md makes | Technological Implementation |
-| 3 | H3 replay tests | 1 | Double counting would break the two-approver rule | Technological Implementation |
-| 4 | G3 bounded ledger reads | 2 | The Registry reads every vendor ledger on each load, and these grow with every agent question | Technological Implementation, Design (speed) |
-| 5 | A5 comment test | 0.5 | Cheap proof of a by-construction property | Technological Implementation |
-| 6 | E1 ignore-scripts | 0.5 | Cheap supply-chain hardening, if the build still works | Technological Implementation |
-| 7 | G1 flood alarm | 2 | Real abuse case, but needs thresholds from Eddy | Technological Implementation, Potential Impact |
-| 8 | H5 reconciler | 3 | Closes INV4's second property; partial failures are rare | Technological Implementation |
-| 9 | H1 concurrency test | 1.5 | The database key already prevents doubles; the test proves it at service level | Technological Implementation |
-| 10 | D10 no-Rovo test | 1 | True by construction today | Technological Implementation |
-| 11 | H6 boundary tests | 1 | Epoch times make it low risk | Technological Implementation |
-| 12 | C1 short-callback signal | 2 | Advisory only | Innovation, Potential Impact |
-| 13 | F6 retired contact clearing | 3 | Needs a retention period decision and a PRIVACY.md change | Potential Impact |
+| 1 | F5 log hygiene test | 1 | Locks in a privacy promise PRIVACY.md makes (2.12.0's diagnostics already refuse values; this covers the older log lines) | Technological Implementation |
+| 2 | H3 replay tests | 1 | Double counting would break the two-approver rule | Technological Implementation |
+| 3 | G3 bounded ledger reads | 2 | The Registry reads every vendor ledger on each load, and these grow with every agent question | Technological Implementation, Design (speed) |
+| 4 | A5 comment test | 0.5 | Cheap proof of a by-construction property | Technological Implementation |
+| 5 | E1 ignore-scripts | 0.5 | Cheap supply-chain hardening, if the build still works | Technological Implementation |
+| 6 | G1 flood alarm | 2 | Real abuse case, but needs thresholds from Eddy | Technological Implementation, Potential Impact |
+| 7 | H5 reconciler | 3 | Closes INV4's second property; partial failures are rare | Technological Implementation |
+| 8 | H1 concurrency test | 1.5 | The database key already prevents doubles; the test proves it at service level | Technological Implementation |
+| 9 | H6 boundary tests | 1 | Epoch times make it low risk | Technological Implementation |
+| 10 | C1 short-callback signal | 2 | Advisory only | Innovation, Potential Impact |
+| 11 | F6 retired contact clearing | 3 | Needs a retention period decision and a PRIVACY.md change | Potential Impact |
 
 ---
 

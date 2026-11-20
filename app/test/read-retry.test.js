@@ -43,5 +43,5 @@ test('only reads are retried; an action that hangs is passed through untouched',
 });
 test('the admin page, the panel and the Safi page all use it', () => {
   for (const f of ['admin.jsx', 'index.jsx', 'callback.jsx']) assert.match(readFileSync(new URL(`../src/frontend/${f}`, import.meta.url), 'utf8'), /const call = withReadRetry\(callOnce\);/, f);
-  assert.match(readFileSync(new URL('../src/frontend/admin.jsx', import.meta.url), 'utf8'), /readWithRetry\(\(\) => callOnce\('getControls'\), \{ onSlow/);
+  assert.match(readFileSync(new URL('../src/frontend/admin.jsx', import.meta.url), 'utf8'), /readWithRetry\(\(\) => callOnce\(readOnly\('getControls'\)\), \{ onSlow/);
 });

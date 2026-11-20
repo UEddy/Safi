@@ -9,6 +9,7 @@ import { invoke } from '@forge/bridge';
 import { ReasonAction, Recovery } from './recovery.jsx';
 import { withReadRetry, readWithRetry } from './readRetry.js';
 import { useLatest, firstMissing } from './formCheck.js';
+import { readOnly } from './useRead.js';
 import { ALARM_LABEL, BREAK_GLASS_STATE, IMPORT_STATE, alarmAppearance, label as statusLabel } from './labels.js';
 
 const callOnce = async (name, payload) => {
@@ -206,7 +207,7 @@ const Import = ({ c, act }) => {
 };
 
 // Health (SPEC.md 10): what is OK, what Safi refuses while something isn't, and what to check by hand.
-const HEALTH = { OK: ['success', 'OK'], WARN: ['moved', 'Attention'], FAIL: ['removed', 'Refusing'], MANUAL: ['default', 'Check by hand'] };
+const HEALTH = { OK: ['success', 'OK'], WARN: ['moved', 'Attention'], FAIL: ['removed', 'Refusing'], MANUAL: ['default', 'Check by hand'], NOT_USED: ['default', 'Not used on this site'] };
 const Health = () => {
   const [h, setH] = useState(null);
   const [error, setError] = useState(null);
@@ -303,14 +304,18 @@ const App = () => {
   // Health remounts (and checks again) after every successful action: setting up the judge demo changes the
   // groups and demo mode it reports (Claude in Chrome, 2026-11-17: it showed Refusing until Check again).
   const [healthKey, setHealthKey] = useState(0);
-  const load = () => readWithRetry(() => callOnce('getControls'), { onSlow: () => setSlow(true) }).then((d) => { setC(d); setError(null); setSlow(false); }).catch((e) => { setError(e.message); setSlow(false); });
+  // First load on a new install (PC-SESSION session 11): Health waits until the controls read has settled, so one
+  // page never starts two first reads at once (each could run the migrations). Try again repeats only this read.
+  const [firstSettled, setFirstSettled] = useState(false);
+  const load = () => readWithRetry(() => callOnce(readOnly('getControls')), { onSlow: () => setSlow(true) }).then((d) => { setC(d); setError(null); setSlow(false); }).catch((e) => { setError(e.message); setSlow(false); }).finally(() => setFirstSettled(true));
+  const retry = () => { setError(null); setSlow(false); load(); };
   useEffect(() => { load(); }, []);
   // inline: the refusal is shown next to the button that caused it (ReasonAction), not at the top of the page.
   const act = (fn, payload, { inline = false } = {}) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); setError(null); setHealthKey((k) => k + 1); load(); }).catch((e) => { if (inline) throw e; setError(e.message); });
   // 2026-11-15: the page used to wait for every section before showing anything. Now the header, the tabs and
   // the Health tab render at once; the controls fill in when they arrive; Settings loads only when opened.
   const loading = <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>{slow ? 'Still loading. Safi can take a few more seconds after a quiet period; trying again.' : 'Loading Safi controls...'}</Text></Inline>;
-  const failed = <SectionMessage appearance="error" title="Safi controls could not load"><Text>{error} Nothing was changed. Reload the page to try again.</Text></SectionMessage>;
+  const failed = <SectionMessage appearance="error" title="Safi controls could not load"><Stack space="space.100"><Text>{error} Nothing was changed.</Text><Inline><Button onClick={retry}>Try again</Button></Inline></Stack></SectionMessage>;
   const ready = Boolean(c);
   return (
     <Stack space="space.200">
@@ -330,7 +335,7 @@ const App = () => {
           <Tab>{ready ? `Recovery (${c.recoveries.filter((r) => !r.closed).length})` : 'Recovery'}</Tab>
           <Tab>Self-test</Tab>
         </TabList>
-        <TabPanel><Box xcss={pad}><Health key={`health-${healthKey}`} /></Box></TabPanel>
+        <TabPanel><Box xcss={pad}>{firstSettled ? <Health key={`health-${healthKey}`} /> : loading}</Box></TabPanel>
         <TabPanel><Box xcss={pad}>{visited[1] ? <Settings /> : loading}</Box></TabPanel>
         <TabPanel><Box xcss={pad}>{ready ? <Alarms c={c} act={act} /> : error ? failed : loading}</Box></TabPanel>
         <TabPanel><Box xcss={pad}>{ready ? <BreakGlass c={c} act={act} /> : error ? failed : loading}</Box></TabPanel>

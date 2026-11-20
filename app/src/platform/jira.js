@@ -148,8 +148,24 @@ export async function probeScopes() {
       return { scope, ok: false, status: null, error: e?.message ?? 'error' };
     }
   };
-  return [
-    await probe('read:jira-work', route`/rest/api/3/project/search?maxResults=1`),
-    await probe('read:servicedesk-request', route`/rest/servicedeskapi/servicedesk?limit=1`)
-  ];
+  const jsm = await probe('read:servicedesk-request', route`/rest/servicedeskapi/servicedesk?limit=1`);
+  // A 403 here can mean "this site has no Jira Service Management" or "the scope is missing"; the docs give no code
+  // that tells them apart (PC-SESSION session 11). So count service projects with read:jira-work: none means JSM is
+  // not used on this site. The typeKey filter is documented as a parameter; each project's type is checked here
+  // too, in case the filter is ignored. Any failure leaves jsmProjects null, which Health treats as Refusing.
+  if (!jsm.ok && jsm.status === 403) jsm.jsmProjects = await countServiceProjects();
+  return [await probe('read:jira-work', route`/rest/api/3/project/search?maxResults=1`), jsm];
+}
+
+/** Service projects in a project search page; null if the answer can't be read (Health then stays Refusing). */
+export const serviceProjectCount = (body) => (Array.isArray(body?.values) ? body.values.filter((p) => p?.projectTypeKey === 'service_desk').length : null);
+
+export async function countServiceProjects() {
+  try {
+    const res = await api.asApp().requestJira(route`/rest/api/3/project/search?typeKey=service_desk&maxResults=50`);
+    if (!res.ok) return null;
+    return serviceProjectCount(await res.json());
+  } catch {
+    return null;
+  }
 }
