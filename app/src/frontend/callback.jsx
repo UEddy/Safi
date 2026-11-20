@@ -12,7 +12,7 @@ import { caseFromPath, LIST_PATH } from './callbackRoute.js';
 import { useLatest, firstMissing } from './formCheck.js';
 import { makeUseRead } from './useRead.js';
 import { Recovery } from './recovery.jsx';
-import { withReadRetry, makeCallOnce } from './readRetry.js';
+import { withReadRetry, makeCallOnce, isOutcomeUnknown, reportWriteError } from './readRetry.js';
 import { PAYEE_STATUS, label as statusLabel } from './labels.js';
 
 // Network failures read "Safi couldn't be reached."; every reason ends with a full stop (readRetry.js).
@@ -36,14 +36,21 @@ const pad = xcss({ paddingBlock: 'space.200' });
 const TYPE = { VENDOR_BANK_CHANGE: 'Supplier bank change', VENDOR_CONTACT_CHANGE: 'Supplier contact change', PAYROLL_BANK_CHANGE: 'Payroll bank change' };
 const Loading = ({ what }) => <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Loading {what}...</Text></Inline>;
 
+const CASE_STATE_TEXT = { AWAITING_APPROVAL: 'waiting for approvals', REJECTED: 'rejected', RELEASED: 'released', NEEDS_TRIAGE: 'in triage' };
+
 const CallbackCase = ({ caseId, onBack, onDone }) => {
   const [s, setS] = useState(null);
   const [shown, setShown] = useState({});
   const [error, setError] = useState(null);
   const [form, formRef, setForm] = useLatest({ outcome: null, personReached: '', minutes: '', notes: '', reason: '' });
   const [busy, setBusy] = useState(false);
-  useEffect(() => { call('getCallbackScreen', { caseId }).then(setS).catch((e) => setError(e.message)); }, [caseId]);
-  const reveal = (contactId) => call('revealContact', { caseId, contactId }).then((v) => setShown({ ...shown, [contactId]: v.value })).catch((e) => setError(e.message));
+  // A write Safi didn't confirm in time (readRetry.js): the screen reads the case again and says what it found.
+  const [notice, setNotice] = useState(null);
+  const load = () => call('getCallbackScreen', { caseId }).then((d) => { setS(d); return d; });
+  useEffect(() => { load().catch((e) => setError(e.message)); }, [caseId]);
+  const unknown = (e, checked) => { setError(null); return reportWriteError(e, { show: setNotice, reread: load, checked }); };
+  const reveal = (contactId) => call('revealContact', { caseId, contactId }).then((v) => { setNotice(null); setShown({ ...shown, [contactId]: v.value }); })
+    .catch((e) => (isOutcomeUnknown(e) ? unknown(e, () => "Safi didn't confirm in time, so the number isn't shown. Press Show again; each showing is logged.") : setError(e.message)));
   const calledId = Object.keys(shown)[0] ?? null;
   const record = () => {
     const f = formRef.current;
@@ -52,7 +59,11 @@ const CallbackCase = ({ caseId, onBack, onDone }) => {
     setError(null);
     setBusy(true);
     call('recordCallback', { caseId, contactId: calledId, outcome: f.outcome, personReached: f.personReached, durationS: Math.round(Number(f.minutes || 0) * 60), notes: f.notes, reason: f.reason })
-      .then(() => onDone(f.outcome)).catch((e) => setError(e.message)).finally(() => setBusy(false));
+      .then(() => onDone(f.outcome))
+      .catch((e) => (isOutcomeUnknown(e) ? unknown(e, (d) => (d?.case && d.case.state !== 'HELD'
+        ? `Safi didn't confirm in time, so it checked again: the case is now ${CASE_STATE_TEXT[d.case.state] ?? d.case.state}, so the callback was recorded. Go back to all callbacks.`
+        : "Safi didn't confirm in time, so it checked again: the case is still waiting for its callback. Look at the work item's Activity before recording again (an Unreachable attempt doesn't change the case).")) : setError(e.message)))
+      .finally(() => setBusy(false));
   };
 
   if (!s && !error) return <Loading what="the callback" />;
@@ -67,6 +78,7 @@ const CallbackCase = ({ caseId, onBack, onDone }) => {
         <Text>Paid today: {c.currentAccount ?? 'no verified account'}. Requested: {c.requested.account ?? c.requested.contact ?? 'nothing readable'}.</Text>
       </Stack>
       {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
+      {notice && <SectionMessage appearance={notice.appearance} title={notice.title}><Text>{notice.text}</Text></SectionMessage>}
       {!s.isAssignedVerifier && <SectionMessage appearance="warning"><Text>Only the assigned verifier can see the numbers on file or record this callback.</Text></SectionMessage>}
       <Box xcss={card}>
         <Stack space="space.100">
@@ -180,7 +192,8 @@ const Registry = ({ reloadKey = 0 }) => {
 const RecoveryTab = ({ reloadKey = 0 }) => {
   const { data: r, error, reload: load } = useRead('getRecoveries', { reloadKey });
   const [notice, setNotice] = useState(null);
-  const act = (name, payload) => call(name, payload).then(() => { setNotice(null); return load(); }).catch((e) => setNotice(e.message));
+  const act = (name, payload) => call(name, payload).then(() => { setNotice(null); return load(); })
+    .catch((e) => (isOutcomeUnknown(e) ? reportWriteError(e, { show: (f) => setNotice(f.text), reread: load }) : setNotice(`${e.message} Nothing was changed.`)));
   if (error) return <ReadError what="recoveries" message={error} onRetry={load} />;
   if (!r) return <Loading what="recoveries" />;
   if (!r.allowed) return <SectionMessage appearance="information" title="Recovery clock"><Text>{r.message}</Text></SectionMessage>;

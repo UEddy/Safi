@@ -17,7 +17,8 @@ export const ReasonAction = ({ label, placeholder, appearance = 'primary', onSub
     if (missing) { setNote(missing); return; }
     setNote(null);
     setBusy(true);
-    Promise.resolve(onSubmit(reasonRef.current.trim())).catch((e) => setNote(e?.message ?? 'That did not go through. Nothing was changed.')).finally(() => setBusy(false));
+    // An unknown outcome is handled by the caller (readRetry.js); a note here is a refusal or a check.
+    Promise.resolve(onSubmit(reasonRef.current.trim())).catch((e) => setNote(e?.message ?? "Safi didn't confirm this. Reload and look before trying again.")).finally(() => setBusy(false));
   };
   return (
     <Stack space="space.050">

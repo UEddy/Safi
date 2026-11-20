@@ -7,7 +7,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ReasonAction, Recovery } from './recovery.jsx';
-import { withReadRetry, readWithRetry, makeCallOnce } from './readRetry.js';
+import { withReadRetry, readWithRetry, makeCallOnce, isOutcomeUnknown, reportWriteError, NO_CONFIRM_UNCHECKED } from './readRetry.js';
 import { useLatest, firstMissing } from './formCheck.js';
 import { readOnly } from './useRead.js';
 import { ALARM_LABEL, BREAK_GLASS_STATE, IMPORT_STATE, alarmAppearance, label as statusLabel } from './labels.js';
@@ -234,9 +234,12 @@ const Settings = () => {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [f, setF] = useState({ setting: 'approver', groups: '' });
-  const load = () => call('getSettings').then((d) => { setS(d); setError(null); }).catch((e) => setError(e.message));
+  const load = () => call('getSettings').then((d) => { setS(d); setError(null); return true; }).catch((e) => { setError(e.message); return false; });
   useEffect(() => { load(); }, []);
-  const act = (fn, payload) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); setError(null); return load(); }).catch((e) => { setNotice(null); setError(e.message); });
+  // A change Safi didn't confirm in time is checked by reading the settings again (readRetry.js); never retried.
+  const [unsure, setUnsure] = useState(null);
+  const act = (fn, payload) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); setError(null); setUnsure(null); return load(); })
+    .catch((e) => { setNotice(null); if (!isOutcomeUnknown(e)) { setError(`${e.message} Nothing was changed.`); return; } setError(null); return reportWriteError(e, { show: setUnsure, reread: () => load().then((ok) => { if (!ok) throw new Error('not re-read'); }) }); });
   if (!s && !error) return <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Loading settings...</Text></Inline>;
   if (!s) return <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>;
   return (
@@ -245,6 +248,7 @@ const Settings = () => {
       {s.seededForDemo && <SectionMessage appearance="discovery" title="Demo groups"><Text>These groups were set for the judge demo. They are cleared when demo mode ends; then two admins set the real ones here.</Text></SectionMessage>}
       {error && <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>}
       {notice && <SectionMessage appearance="success"><Text>{notice}</Text></SectionMessage>}
+      {unsure && <SectionMessage appearance={unsure.appearance} title={unsure.title}><Text>{unsure.text}</Text></SectionMessage>}
       <DynamicTable caption="Groups in force" head={{ cells: [{ key: 'l', content: 'Role' }, { key: 'g', content: 'Jira groups' }] }}
         rows={s.lists.map((l) => ({ key: l.key, cells: [{ key: 'l', content: <Text weight="medium">{l.label}</Text> }, { key: 'g', content: <Text>{l.groups.length ? l.groups.join(', ') : 'None set'}</Text> }] }))} />
       <Box xcss={card}>
@@ -275,7 +279,7 @@ const SelfTest = () => {
   const [ledger, setLedger] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const run = () => { setBusy(true); call('runSelfTest').then((r) => { setResult(r); setError(null); }).catch((e) => setError(e.message)).finally(() => setBusy(false)); };
+  const run = () => { setBusy(true); call('runSelfTest').then((r) => { setResult(r); setError(null); }).catch((e) => setError(isOutcomeUnknown(e) ? `${NO_CONFIRM_UNCHECKED} The self-test writes only self-test rows; run it again for its result.` : e.message)).finally(() => setBusy(false)); };
   return (
     <Stack space="space.200">
       <Text color="color.text.subtle">Runs the migrations and the query shapes Safi relies on against this site's Forge SQL. Writes only self-test rows.</Text>
@@ -304,11 +308,19 @@ const App = () => {
   // First load on a new install (PC-SESSION session 11): Health waits until the controls read has settled, so one
   // page never starts two first reads at once (each could run the migrations). Try again repeats only this read.
   const [firstSettled, setFirstSettled] = useState(false);
-  const load = () => readWithRetry(() => callOnce(readOnly('getControls')), { onSlow: () => setSlow(true) }).then((d) => { setC(d); setError(null); setSlow(false); }).catch((e) => { setError(e.message); setSlow(false); }).finally(() => setFirstSettled(true));
+  const load = () => readWithRetry(() => callOnce(readOnly('getControls')), { onSlow: () => setSlow(true) }).then((d) => { setC(d); setError(null); setSlow(false); return true; }).catch((e) => { setError(e.message); setSlow(false); return false; }).finally(() => setFirstSettled(true));
   const retry = () => { setError(null); setSlow(false); load(); };
   useEffect(() => { load(); }, []);
   // inline: the refusal is shown next to the button that caused it (ReasonAction), not at the top of the page.
-  const act = (fn, payload, { inline = false } = {}) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); setError(null); setHealthKey((k) => k + 1); load(); }).catch((e) => { if (inline) throw e; setError(e.message); });
+  // A write Safi didn't confirm in time (2026-11-20, AP-2) is never reported as "Nothing was changed": the page reads
+  // the controls again and says what it found, at the top of the page, inline or not. Refusals stay where they were.
+  const [unsure, setUnsure] = useState(null);
+  const act = (fn, payload, { inline = false } = {}) => call(fn, payload).then(() => { setNotice('Saved and recorded in the ledger.'); setError(null); setUnsure(null); setHealthKey((k) => k + 1); load(); })
+    .catch((e) => {
+      if (isOutcomeUnknown(e)) { setNotice(null); setHealthKey((k) => k + 1); return reportWriteError(e, { show: setUnsure, reread: () => load().then((ok) => { if (!ok) throw new Error('not re-read'); }) }); }
+      if (inline) throw e;
+      setError(e.message);
+    });
   // 2026-11-15: the page used to wait for every section before showing anything. Now the header, the tabs and
   // the Health tab render at once; the controls fill in when they arrive; Settings loads only when opened.
   const loading = <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>{slow ? 'Still loading. Safi can take a few more seconds after a quiet period; trying again.' : 'Loading Safi controls...'}</Text></Inline>;
@@ -318,6 +330,7 @@ const App = () => {
     <Stack space="space.200">
       <Stack space="space.050"><Heading size="large">Safi</Heading><Text color="color.text.subtle">Controls for Jira admins. Every action here needs a reason and is recorded in Safi's ledger.</Text></Stack>
       {ready && error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
+      {unsure && <SectionMessage appearance={unsure.appearance} title={unsure.title}><Text>{unsure.text}</Text></SectionMessage>}
       {notice && !error && <SectionMessage appearance="success"><Text>{notice}</Text></SectionMessage>}
       {ready && c.demo.on && <SectionMessage appearance="discovery" title="Demo mode"><Text>{c.demoBanner.replace(/^Demo mode\. /, '')}</Text></SectionMessage>}
       {ready ? <JudgeDemo c={c} act={act} /> : !error && <Box xcss={card}>{loading}</Box>}

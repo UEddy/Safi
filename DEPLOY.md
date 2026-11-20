@@ -193,6 +193,14 @@ The install screen shows the app name in lower case, "safi". Leave it until judg
 - **Never rename with `forge register`:** it gives the app a new id and disconnects environments, variables and storage.
 
 
+## Run log, 2026-11-20: production 2.16.0 (writes Safi didn't confirm: say so and check, never "Nothing was changed")
+
+- `npm test` 478 of 478 pass; `forge lint` "No issues found."; plants P250 to P253 caught (each restored).
+- Standing-rule check before: `manifest.yml` unchanged (0 changed lines); both installations (one-atlas-huex, safi-judge-test) major version 2, "Up-to-date".
+- `forge deploy -e production --non-interactive`: production **2.16.0**, eligible for Runs on Atlassian, no scope notice.
+- Standing-rule check after: both installations major version **2**, "Up-to-date".
+- Why: PC-SESSION "Incident during recording" (AP-2, 17:54 UTC). Front end only (`frontend/readRetry.js` and the four screens); no server change.
+
 ## Run log, 2026-11-20: production 2.15.0 (threat-model build: F5, H3, H1, H6, G3, A5, E1, G1)
 
 - `npm test` 469 of 469 pass; `forge lint` "No issues found."; plants P236 to P248 caught (each restored).

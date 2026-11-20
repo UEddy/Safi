@@ -37,14 +37,59 @@ export function readableReason(message) {
   if (!s) return 'Something went wrong.';
   return /[.!?]$/.test(s) ? s : `${s}.`;
 }
+// Reads that are never retried (one-off views and checks). Every function in neither list is a write.
+export const OTHER_READS = Object.freeze(['getCallbackScreen', 'listProjects', 'verifyChain', 'verifyLedger']);
+export const isRead = (name) => READS.includes(name) || OTHER_READS.includes(name);
+
+// A write whose answer never arrived (2026-11-20, AP-2: "Assign me as verifier" said "Nothing was changed" while
+// Safi had assigned the verifier in 680 ms). Its outcome is unknown: the screen re-reads and shows the real state,
+// never "Nothing was changed". Safi's generic INTERNAL error on a write is unknown too: it may have failed part way.
+// "Nothing was changed" stays only for reads and for refusals Safi returned.
+export const OUTCOME_UNKNOWN = 'OUTCOME_UNKNOWN';
+export const NO_CONFIRM = "Safi didn't confirm in time.";
+export const NO_CONFIRM_TITLE = "Safi didn't confirm in time";
+export const NO_CONFIRM_CHECKING = "Safi didn't confirm in time. Checking what happened...";
+export const NO_CONFIRM_CHECKED = "Safi didn't confirm in time, so it checked again: what you see now is what Safi recorded. Look at it before trying again.";
+export const NO_CONFIRM_UNCHECKED = "Safi didn't confirm in time and couldn't check again. It may have gone through: reload and look before trying again.";
+export const isOutcomeUnknown = (e) => e?.code === OUTCOME_UNKNOWN;
+
 export const makeCallOnce = (invoke) => async (name, payload) => {
   let r;
   try {
     r = await invoke(name, payload);
   } catch {
-    throw Object.assign(new Error(UNREACHABLE), { code: 'UNREACHABLE' });
+    if (isRead(name)) throw Object.assign(new Error(UNREACHABLE), { code: 'UNREACHABLE' });
+    throw Object.assign(new Error(NO_CONFIRM), { code: OUTCOME_UNKNOWN });
   }
-  if (!r?.ok) throw Object.assign(new Error(readableReason(r?.error?.message)), { code: r?.error?.code });
+  if (!r?.ok) {
+    if (r?.error?.code === 'INTERNAL' && !isRead(name)) throw Object.assign(new Error(NO_CONFIRM), { code: OUTCOME_UNKNOWN });
+    throw Object.assign(new Error(readableReason(r?.error?.message)), { code: r?.error?.code });
+  }
   return r.data;
 };
+
+/** What a screen shows for a failed call: a refusal or read error ends "Nothing was changed."; an unknown write never does. */
+export function failureMessage(e) {
+  if (isOutcomeUnknown(e)) return { appearance: 'warning', title: NO_CONFIRM_TITLE, text: NO_CONFIRM_CHECKING, unknown: true };
+  return { appearance: 'error', title: "That didn't go through", text: `${readableReason(e?.message)} Nothing was changed.`, unknown: false };
+}
+
+/**
+ * Show a failed write. An unknown outcome is checked: `reread()` loads the real state again (it must reject if it
+ * couldn't), then the message says what was found; `checked(result)` may word it for the screen. Never retries the write.
+ */
+export async function reportWriteError(e, { show, reread, checked } = {}) {
+  const f = failureMessage(e);
+  show(f);
+  if (!f.unknown) return f;
+  try {
+    const result = await reread();
+    const text = (checked && checked(result)) || NO_CONFIRM_CHECKED;
+    show({ ...f, text });
+    return { ...f, text };
+  } catch {
+    show({ ...f, text: NO_CONFIRM_UNCHECKED });
+    return { ...f, text: NO_CONFIRM_UNCHECKED };
+  }
+}
 

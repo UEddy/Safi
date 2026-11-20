@@ -9,7 +9,7 @@ import ForgeReconciler, {
 import { invoke, router } from '@forge/bridge';
 import { useLatest, firstMissing } from './formCheck.js';
 import { callbackPath } from './callbackRoute.js';
-import { withReadRetry, readWithRetry, makeCallOnce } from './readRetry.js';
+import { withReadRetry, readWithRetry, makeCallOnce, isOutcomeUnknown, reportWriteError } from './readRetry.js';
 import { CASE_STATE, RUN_STAGE, PAYEE_STATUS, label as statusLabel, demoTags, money } from './labels.js';
 
 const STATE = CASE_STATE;
@@ -76,7 +76,7 @@ const Timeline = ({ rows }) => (
 );
 
 // One decision dialog for approve, reject and clear-fraud-hold: explicit re-confirmation plus a reason.
-const Decision = ({ kind, c, onClose, onDone }) => {
+const Decision = ({ kind, c, onClose, onDone, onUnknown }) => {
   const [confirmed, confirmedRef, setConfirmed] = useLatest(false);
   const [fraud, fraudRef, setFraud] = useLatest(false);
   const [, reasonRef, setReason] = useLatest('');
@@ -93,7 +93,7 @@ const Decision = ({ kind, c, onClose, onDone }) => {
     setError(null);
     setBusy(true);
     call(cfg.fn, { caseId: c.caseId, reconfirm: confirmedRef.current, reason: reasonRef.current.trim(), fraudSuspected: fraudRef.current, ...cfg.payload })
-      .then(() => onDone()).catch((e) => setError(e.message)).finally(() => setBusy(false));
+      .then(() => onDone()).catch((e) => (isOutcomeUnknown(e) ? onUnknown(e) : setError(e.message))).finally(() => setBusy(false));
   };
   return (
     <Modal onClose={onClose} label={cfg.title}>
@@ -114,11 +114,11 @@ const Decision = ({ kind, c, onClose, onDone }) => {
   );
 };
 
-const NextStep = ({ c, reload, setError }) => {
+const NextStep = ({ c, reload, fail }) => {
   const [dialog, setDialog] = useState(null);
   const [other, setOther] = useState(null);
   const next = c.next;
-  const assign = (verifierAccountId) => call('assignVerifier', { caseId: c.caseId, verifierAccountId }).then(reload).catch((e) => setError(e.message));
+  const assign = (verifierAccountId) => call('assignVerifier', { caseId: c.caseId, verifierAccountId }).then(reload).catch(fail);
   return (
     <Stack space="space.150">
       {next.waiting && <Text color="color.text.subtle">{next.waiting}</Text>}
@@ -137,7 +137,7 @@ const NextStep = ({ c, reload, setError }) => {
         </Inline>
       )}
       <ModalTransition>
-        {dialog && <Decision kind={dialog} c={c} onClose={() => setDialog(null)} onDone={() => { setDialog(null); reload(); }} />}
+        {dialog && <Decision kind={dialog} c={c} onClose={() => setDialog(null)} onDone={() => { setDialog(null); reload(); }} onUnknown={(e) => { setDialog(null); fail(e); }} />}
       </ModalTransition>
     </Stack>
   );
@@ -155,7 +155,7 @@ const BLOCK_SHORT = {
   B6_SPLIT_VENDOR_ACCOUNT: 'Shared account', B7_FIRST_PAYMENT_UNCONFIRMED: 'Confirm first', B8_PAYEE_NOT_ACTIVE: 'Not active', DUPLICATE_PAYMENT_ID: 'Duplicate', APPROVER_IS_CREATOR: 'Creator', APPROVER_NOT_HUMAN: 'Needs a person'
 };
 
-const RunConfirm = ({ title, body, button, needsReason, onClose, onSubmit }) => {
+const RunConfirm = ({ title, body, button, needsReason, onClose, onSubmit, onUnknown }) => {
   const [ok, okRef, setOk] = useLatest(false);
   const [, reasonRef, setReason] = useLatest('');
   const [busy, setBusy] = useState(false);
@@ -165,7 +165,7 @@ const RunConfirm = ({ title, body, button, needsReason, onClose, onSubmit }) => 
     if (missing) { setError(missing); return; }
     setError(null);
     setBusy(true);
-    onSubmit(reasonRef.current.trim()).catch((e) => setError(e.message)).finally(() => setBusy(false));
+    onSubmit(reasonRef.current.trim()).catch((e) => (isOutcomeUnknown(e) ? onUnknown(e) : setError(e.message))).finally(() => setBusy(false));
   };
   return (
     <Modal onClose={onClose} label={title}>
@@ -185,7 +185,7 @@ const RunConfirm = ({ title, body, button, needsReason, onClose, onSubmit }) => 
   );
 };
 
-const RunPanel = ({ run, reload, setError }) => {
+const RunPanel = ({ run, reload, fail }) => {
   const [dialog, setDialog] = useState(null);
   const [stageLoz, stageLabel] = RUN_STAGE[run.state] ?? ['default', run.state];
   const header = (
@@ -246,9 +246,9 @@ const RunPanel = ({ run, reload, setError }) => {
         {run.canConfirmFirstPayments && run.needsConfirm.map((id) => <Button key={id} onClick={() => setDialog(`confirm:${id}`)}>Confirm first payment {id}</Button>)}
       </Inline>
       <ModalTransition>
-        {dialog === 'approve' && <RunConfirm title="Approve this payment run" body={`I checked this file. ${ch.lines.length} lines, ${Object.entries(ch.totals).map(([c, a]) => money(a, c)).join(' + ')}.`} button="Approve" onClose={() => setDialog(null)} onSubmit={() => act('approveRun')} />}
-        {dialog === 'release' && <RunConfirm title="Release this payment run" body="I will upload exactly this file to the bank and match the control totals." button="Release" onClose={() => setDialog(null)} onSubmit={() => act('releaseRun')} />}
-        {dialog?.startsWith('confirm:') && <RunConfirm title={`Confirm first payment ${dialog.slice(8)}`} body="This is the first payment to a newly verified account. I confirmed it is expected." button="Confirm" needsReason onClose={() => setDialog(null)} onSubmit={(reason) => act('confirmFirstPayment', { paymentId: dialog.slice(8), reason })} />}
+        {dialog === 'approve' && <RunConfirm title="Approve this payment run" body={`I checked this file. ${ch.lines.length} lines, ${Object.entries(ch.totals).map(([c, a]) => money(a, c)).join(' + ')}.`} button="Approve" onClose={() => setDialog(null)} onUnknown={(e) => { setDialog(null); fail(e); }} onSubmit={() => act('approveRun')} />}
+        {dialog === 'release' && <RunConfirm title="Release this payment run" body="I will upload exactly this file to the bank and match the control totals." button="Release" onClose={() => setDialog(null)} onUnknown={(e) => { setDialog(null); fail(e); }} onSubmit={() => act('releaseRun')} />}
+        {dialog?.startsWith('confirm:') && <RunConfirm title={`Confirm first payment ${dialog.slice(8)}`} body="This is the first payment to a newly verified account. I confirmed it is expected." button="Confirm" needsReason onClose={() => setDialog(null)} onUnknown={(e) => { setDialog(null); fail(e); }} onSubmit={(reason) => act('confirmFirstPayment', { paymentId: dialog.slice(8), reason })} />}
       </ModalTransition>
       <Stack space="space.100"><Heading size="xsmall">Activity</Heading><Timeline rows={run.timeline} /></Stack>
     </Stack>
@@ -258,14 +258,19 @@ const RunPanel = ({ run, reload, setError }) => {
 const App = () => {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  // A failed write (refused, or not confirmed in time): readRetry.js failureMessage / reportWriteError.
+  const [notice, setNotice] = useState(null);
   const [chain, setChain] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const [slow, setSlow] = useState(false);
-  const load = () => readWithRetry(() => callOnce('getPanel'), { onSlow: () => setSlow(true) }).then((d) => { setData(d); setError(null); setSlow(false); }).catch((e) => { setError(e.message); setSlow(false); });
+  const load = () => readWithRetry(() => callOnce('getPanel'), { onSlow: () => setSlow(true) }).then((d) => { setData(d); setError(null); setNotice(null); setSlow(false); return true; }).catch((e) => { setError(e.message); setSlow(false); return false; });
+  // An unknown write is checked by reading the case again: the panel then shows what Safi recorded.
+  const fail = (e) => reportWriteError(e, { show: setNotice, reread: () => load().then((ok) => { if (!ok) throw new Error('not re-read'); }) });
+  const noticeBox = notice && <SectionMessage appearance={notice.appearance} title={notice.title}><Text>{notice.text}</Text></SectionMessage>;
   useEffect(() => { load(); }, []);
   const verify = () => call('verifyChain').then(setChain).catch((e) => setError(e.message));
-  const demo = () => { setBusy(true); call('loadDemoData').then(load).catch((e) => setError(e.message)).finally(() => setBusy(false)); };
+  const demo = () => { setBusy(true); call('loadDemoData').then(load).catch(fail).finally(() => setBusy(false)); };
 
   if (!data && !error) return <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>{slow ? 'Still loading. Safi can take a few more seconds after a quiet period; trying again.' : 'Loading the Safi case...'}</Text></Inline>;
   if (!data) return <SectionMessage appearance="error" title="Safi could not load this case"><Text>{error} Nothing was changed. Reload the page to try again.</Text></SectionMessage>;
@@ -286,9 +291,10 @@ const App = () => {
       <Stack space="space.200">
         {demoBanner}
         {controlBanner}
-        {error && <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>}
+        {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
+        {noticeBox}
         {data.run?.isPaymentRun
-          ? <RunPanel run={data.run} reload={load} setError={setError} />
+          ? <RunPanel run={data.run} reload={load} fail={fail} />
           : data.run
           ? (<Stack space="space.100"><Heading size="small">Payment run activity</Heading><Timeline rows={data.run.timeline} /></Stack>)
           : (<EmptyState
@@ -309,6 +315,7 @@ const App = () => {
       {demoBanner}
       {controlBanner}
       {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{error} Nothing was changed.</Text></SectionMessage>}
+      {noticeBox}
       <Stack space="space.100">
         <Inline space="space.100" alignBlock="center" shouldWrap>
           <Lozenge appearance={st.lozenge} isBold>{st.label}</Lozenge>
@@ -332,7 +339,7 @@ const App = () => {
         <Heading size="xsmall">People</Heading>
         {c.chain.map((p) => <Row key={p.role} name={p.role}><Person p={p} /></Row>)}
       </Stack>
-      <NextStep c={c} reload={load} setError={setError} />
+      <NextStep c={c} reload={load} fail={fail} />
       <Stack space="space.100">
         <Inline space="space.100" alignBlock="center" spread="space-between">
           <Heading size="xsmall">Activity</Heading>

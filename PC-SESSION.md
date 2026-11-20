@@ -219,7 +219,7 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
 3. **Writes are never repeated:** no step here records anything. Try again only re-reads; the tests check it can't send a write.
 - **Screenshots:** `pc-21a-registry-try-again.png` (if step 2 shows it), `pc-21b-registry-reloaded.png`
 
-### P22 Fresh-site rechecks (steps 1 to 3 on safi-judge-test; steps 4 to 10 on the demo site, production 2.15.0)
+### P22 Fresh-site rechecks (steps 1 to 3 on safi-judge-test; steps 4 to 11 on the demo site, production 2.16.0)
 1. **F3, Health without JSM:** admin page, tab Health.
    - **Expect:** the row "Scope read:servicedesk-request" reads **Not used on this site**, "Not used on this site: no Jira Service Management projects."
    - **Expect:** the overall lozenge is not **Refusing** because of it.
@@ -246,7 +246,32 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
    - **Clean up:** reject the four with the reason "P22 flood test" (as a verifier, not the requester), and acknowledge the alarm (the demo admin can give 1 of 2 in demo mode; you give 2 of 2).
 9. **Production portal intake (Eddy, optional; replaces the AP-1 evidence lost with the development install):** Eddy raises one "Change supplier bank details" request for V-1001 in the JSM portal (the first of step 8's four, if step 8 runs). **Expect:** within a minute, its Safi panel shows **Held**, Acme Supplies, the requested account masked. Record its key; it becomes the cited evidence for a held portal request on production.
 10. **F5, logs:** nothing to do in the browser. Afterwards Claude Code runs `forge logs -e production` and checks that every Safi line is one of the allow-listed shapes (no message text, no account, contact, hash or reason), including any "Safi resolver error".
+11. **Write not confirmed (optional; 2.16.0):** see "Incident during recording" below: DevTools Network Offline, then press **Assign me as verifier** on a held case. **Expect:** "Safi didn't confirm in time", never "Nothing was changed".
 - **Screenshots:** `pc-22-health-jsm-not-used.png`, `pc-22-registry-2150.png`, `pc-22-comment-unchanged.png`, `pc-22-flood-alarm.png` (if step 8 ran)
+
+## Incident during recording (2026-11-20, about 17:54 UTC, production 2.15.0, AP-2)
+
+**What happened:** on AP-2, **Assign me as verifier** showed "That didn't go through... Nothing was changed", but Safi had done it: the ledger shows Eddy Hamez assigned as verifier at 17:54 UTC.
+
+**Logs (forge logs, production):**
+- 17:53:53 `getPanel` answered in 565 ms (the panel opening), so the click came after that.
+- 17:54:05.267 `Safi function start {"fn":"assignVerifier"}`.
+- 17:54:05.947 `Safi resolver timing {"fn":"assignVerifier","schemaMs":0,"handlerMs":680,"outcome":"ok"}`.
+- No "Safi slow platform call" warning, so no database or Jira call took over 5 s.
+
+**Which step was slow:** none inside Safi. The function ran in 680 ms, with no schema work (`schemaMs` 0). The wait was outside Safi, either before its start line or after its answer: the request reaching the function, or the answer getting back to the panel. The same as the cold-open stalls (sessions 10, 12, 13). The click time isn't logged, so the exact split is UNVERIFIED.
+
+**Cause of the wrong message (ours):** the panel turned any call that got no answer into "Safi couldn't be reached", and every screen added "Nothing was changed". For a write, that was false.
+
+**Fix in 2.16.0:**
+- A write with no answer, or with Safi's generic error, now reads "Safi didn't confirm in time. Checking what happened...".
+- The screen then reads the case, controls or settings again, and says "...what you see now is what Safi recorded. Look at it before trying again." If that read fails too, it says the action may have gone through.
+- "Nothing was changed" is now only on reads and on refusals Safi returned.
+- **Audited:** every write on the panel, the callback screen, the admin page and recovery: assign, callback, reveal, approve, reject, fraud review, payment-run approve and release, first payment, demo data, freeze, unfreeze, drills, alarms, break-glass, settings, import, judge demo, recovery and self-test.
+- **Tests:** `write-outcome.test.js`, plants P250 to P253.
+- **Pressing it again is safe:** since 2.15.0 (H3), a repeated assign, approve or callback counts once.
+
+**Browser check (optional, P22 step 11):** in Chrome DevTools, Network, set **Offline**, then press **Assign me as verifier** on a held case. **Expect:** "Safi didn't confirm in time" and then, offline, "...couldn't check again. It may have gone through". Go back online and reload: the panel shows the real state.
 
 ## Results, session 13 (2026-11-20, Claude in Chrome, production 2.15.0, demo site)
 

@@ -58,7 +58,8 @@ test('fix 3: a drill\'s ledger alarm says the drill\'s check failed; a real one 
 test('fix 4: the tamper drill refusal shows next to its button', () => {
   const admin = src('frontend/admin.jsx');
   assert.match(admin, /onSubmit=\{\(reason\) => act\('runTamperDrill', \{ reason \}, \{ inline: true \}\)\}/);
-  assert.match(admin, /\.catch\(\(e\) => \{ if \(inline\) throw e; setError\(e\.message\); \}\)/);
+  // 2026-11-20: an unknown outcome is checked at the top of the page first; a refusal is still rethrown to the button.
+  assert.match(admin, /if \(inline\) throw e;\s*setError\(e\.message\);/);
 });
 
 test('fix 5: every attack drill line has the same layout; the ledger tamper line names where it is done', () => {
