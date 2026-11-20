@@ -236,7 +236,7 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
 | Step | Result | What was shown |
 |---|---|---|
 | P21 step 1, reload on reopen | PASS | Matched in `forge logs -e production`. The page load started all three tabs at 07:01:01 (`listMyCallbacks`, `listRegistry`, `getRecoveries`). Registry opened and reopened: `listRegistry` started again at 07:01:14.98 and 07:01:23.77. Recovery opened and reopened: `getRecoveries` at 07:01:36.85 and 07:01:42.95. Every read answered in 0.3 to 1.0 s; no errors |
-| P21 step 2, forced error | Not run | Needs Chrome DevTools |
+| P21 step 2, forced error | PASS (2026-11-20, about 07:08 to 07:10 UTC) | With DevTools Network set to Offline, the Registry showed "Couldn't load the registry", the reason, "Nothing was changed." and **Try again**. Back online, Try again loaded the table. Copy fix found: the reason printed as raw browser text, "Failed to fetch Nothing was changed." (no full stop). Fixed in the next release: "Safi couldn't be reached. Nothing was changed." |
 | Cold-open stall | Seen again, platform side | The first load of the day stalled; reopening Safi from the sidebar needed two tries. The production logs have no Safi function start line and no timeout between 06:54:36 and 07:01:01, so the stalled loads never reached Safi (like 16 Nov). The 2.12.0 start lines make this provable now |
 
 ## Results, session 11 (2026-11-20, Claude in Chrome, fresh site safi-judge-test.atlassian.net, production 2.12.0)

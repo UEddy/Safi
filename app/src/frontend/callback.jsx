@@ -12,14 +12,11 @@ import { caseFromPath, LIST_PATH } from './callbackRoute.js';
 import { useLatest, firstMissing } from './formCheck.js';
 import { makeUseRead } from './useRead.js';
 import { Recovery } from './recovery.jsx';
-import { withReadRetry } from './readRetry.js';
+import { withReadRetry, makeCallOnce } from './readRetry.js';
 import { PAYEE_STATUS, label as statusLabel } from './labels.js';
 
-const callOnce = async (name, payload) => {
-  const r = await invoke(name, payload);
-  if (!r?.ok) throw Object.assign(new Error(r?.error?.message ?? 'Something went wrong. Nothing was changed.'), { code: r?.error?.code });
-  return r.data;
-};
+// Network failures read "Safi couldn't be reached."; every reason ends with a full stop (readRetry.js).
+const callOnce = makeCallOnce(invoke);
 // Reads time out after 8 s and are tried once more (cold first load, 2026-11-16); actions are never retried.
 const call = withReadRetry(callOnce);
 const useRead = makeUseRead(call);

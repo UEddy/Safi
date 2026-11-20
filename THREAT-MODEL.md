@@ -54,7 +54,7 @@ Browser evidence since then:
 | D7 MCP shadowing or rug pull | partial | `rovo:mcp` built; tool definitions pinned per version (`mcp.test.js` F35); called live from a Rovo Studio agent (P12) |
 | D8 Data leaking through agent answers | partial | The per-user browse check is built: an agent answers about a work item only if the person can see it (`agent/handlers.js` `canBrowse`, `agent.test.js`) |
 | D11 A custom agent recorded as Safi Analyst | new | Generic labels, `agentId` never read (`agent-label.test.js`, plants P215 to P220); seen live (P20) |
-| G2 Forge quotas and stalls | (b) on 2026-11-20 | Built in 2.12.0: Try again on the Safi page's reads (reads only), reload on reopen, a start line per function and a warning for any platform call over 5 s (`use-read.test.js`, `diag.test.js`, plants P221 to P227). Seen live: P21 step 1 (session 12). The start lines then showed this morning's cold-open stall never reached Safi |
+| G2 Forge quotas and stalls | (b) on 2026-11-20 | Built in 2.12.0: Try again on the Safi page's reads (reads only), reload on reopen, a start line per function and a warning for any platform call over 5 s (`use-read.test.js`, `diag.test.js`, plants P221 to P227). Seen live: P21 steps 1 and 2 (session 12; step 2 forced an offline error and Try again recovered). The start lines then showed this morning's cold-open stall never reached Safi |
 | D10 Rovo credit exhaustion | (b) on 2026-11-20 | Seen live: on safi-judge-test, a site with no Rovo at all (session 11), the callback, two approvals and both payment-run steps all worked. No gate calls Rovo |
 | H7 Migrations | partial | Migrations compared by name, append-only (`migrations.test.js`); self-test 12 of 12 on production (P14); release steps in DEPLOY.md |
 

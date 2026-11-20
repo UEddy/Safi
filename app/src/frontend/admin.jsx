@@ -7,16 +7,13 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ReasonAction, Recovery } from './recovery.jsx';
-import { withReadRetry, readWithRetry } from './readRetry.js';
+import { withReadRetry, readWithRetry, makeCallOnce } from './readRetry.js';
 import { useLatest, firstMissing } from './formCheck.js';
 import { readOnly } from './useRead.js';
 import { ALARM_LABEL, BREAK_GLASS_STATE, IMPORT_STATE, alarmAppearance, label as statusLabel } from './labels.js';
 
-const callOnce = async (name, payload) => {
-  const r = await invoke(name, payload);
-  if (!r?.ok) throw new Error(r?.error?.message ?? 'Something went wrong. Nothing was changed.');
-  return r.data;
-};
+// Network failures read "Safi couldn't be reached."; every reason ends with a full stop (readRetry.js).
+const callOnce = makeCallOnce(invoke);
 // Reads time out after 8 s and are tried once more (cold first load, 2026-11-16); actions are never retried.
 const call = withReadRetry(callOnce);
 // The gap above each section heading on the Judge demo card (Attack drills, Judge path): the same for both (P17).

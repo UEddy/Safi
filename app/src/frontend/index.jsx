@@ -9,7 +9,7 @@ import ForgeReconciler, {
 import { invoke, router } from '@forge/bridge';
 import { useLatest, firstMissing } from './formCheck.js';
 import { callbackPath } from './callbackRoute.js';
-import { withReadRetry, readWithRetry } from './readRetry.js';
+import { withReadRetry, readWithRetry, makeCallOnce } from './readRetry.js';
 import { CASE_STATE, RUN_STAGE, PAYEE_STATUS, label as statusLabel, demoTags, money } from './labels.js';
 
 const STATE = CASE_STATE;
@@ -18,11 +18,8 @@ const TYPE = { VENDOR_BANK_CHANGE: 'Supplier bank change', VENDOR_CONTACT_CHANGE
 const card = xcss({ padding: 'space.200', borderRadius: 'border.radius.200', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border' });
 const label = xcss({ minWidth: '120px' });
 
-const callOnce = async (name, payload) => {
-  const r = await invoke(name, payload);
-  if (!r?.ok) throw Object.assign(new Error(r?.error?.message ?? 'Something went wrong. Nothing was changed.'), { code: r?.error?.code });
-  return r.data;
-};
+// Network failures read "Safi couldn't be reached."; every reason ends with a full stop (readRetry.js).
+const callOnce = makeCallOnce(invoke);
 // Reads time out after 8 s and are tried once more (cold first load, 2026-11-16); actions are never retried.
 const call = withReadRetry(callOnce);
 
