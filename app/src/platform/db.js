@@ -4,8 +4,10 @@ import { sql, migrationRunner } from '@forge/sql';
 import { MIGRATIONS } from '../db/schema.js';
 import { migrationName, expectedMigrationNames } from '../db/migrationCheck.js';
 import { makeEnsureSchema, schemaFingerprint } from './schemaGate.js';
+import { timedDb } from './diag.js';
 
-export const forgeDb = Object.freeze({
+// Every statement is timed; one slower than 5 seconds is logged by step name only (diag.js).
+export const forgeDb = timedDb({
   async query(statement, params = []) {
     const res = await sql.prepare(statement).bindParams(...params).execute();
     return Array.isArray(res.rows) ? res.rows : [];

@@ -1,5 +1,6 @@
 // Jira REST calls, as the app. Scopes: read:jira-work, write:jira-work, read:jira-user.
 import api, { route } from '@forge/api';
+import { timed } from './diag.js';
 
 async function json(res, what) {
   if (!res.ok) throw new Error(`${what} failed: ${res.status}`);
@@ -8,7 +9,7 @@ async function json(res, what) {
 
 // Used by the actor engine. Returns { accountType, appType, displayName } or null.
 export async function lookupUser(accountId) {
-  const res = await api.asApp().requestJira(route`/rest/api/3/user?accountId=${accountId}`);
+  const res = await timed('jira user lookup', () => api.asApp().requestJira(route`/rest/api/3/user?accountId=${accountId}`));
   if (res.status === 404) return null;
   const u = await json(res, 'User lookup');
   return { accountType: u.accountType, appType: u.appType ?? null, displayName: u.displayName ?? null };
@@ -17,7 +18,7 @@ export async function lookupUser(accountId) {
 // Groups one account belongs to (SPEC.md 4.2): GET /rest/api/3/user/groups, scope read:jira-user.
 // Throws on any non-2xx or unreadable body, so callers fail closed. Never lists a group's members.
 export async function getUserGroups(accountId) {
-  const res = await api.asApp().requestJira(route`/rest/api/3/user/groups?accountId=${accountId}`);
+  const res = await timed('jira user groups', () => api.asApp().requestJira(route`/rest/api/3/user/groups?accountId=${accountId}`));
   const body = await json(res, 'Group lookup');
   if (!Array.isArray(body)) throw new Error('Group lookup returned an unreadable body');
   return body.map((g) => g?.name).filter((n) => typeof n === 'string');

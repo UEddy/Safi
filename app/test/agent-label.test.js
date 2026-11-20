@@ -86,8 +86,8 @@ describe('the route is fixed in the manifest', () => {
   });
   test('the MCP functions are built with SOURCES.MCP', () => {
     assert.match(agentSrc, /const m = agentHandlers\(db, \{[^}]*via: SOURCES\.MCP[^}]*\}\);/);
-    assert.match(agentSrc, /export const mcpIsSafeToPay = seen\(asAction\(m\.isSafeToPay,/);
-    assert.match(agentSrc, /export const mcpGetCaseStatus = seen\(asAction\(m\.getCaseStatus,/);
+    assert.match(agentSrc, /export const mcpIsSafeToPay = asEntry\('mcpIsSafeToPay', seen\(asAction\(m\.isSafeToPay,/);
+    assert.match(agentSrc, /export const mcpGetCaseStatus = asEntry\('mcpGetCaseStatus', seen\(asAction\(m\.getCaseStatus,/);
   });
 });
 

@@ -45,7 +45,7 @@ test('agent and MCP refusals are ledgered with the person the agent acts for', a
 test('every UI resolver and agent action goes through the ledgering wrappers', () => {
   const index = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.match(index, /r\.define\(name, safe\(name, fn\)\)/);
-  assert.match(index, /const safe = \(name, fn\) => resolverResponse\(/);
+  assert.match(index, /const safe = \(name, fn\) => asEntry\(name, resolverResponse\(/);
   const agent = readFileSync(new URL('../src/agent.js', import.meta.url), 'utf8');
   for (const n of ['getCaseStatus', 'checkRoleEligibility', 'getVendorStatus', 'isSafeToPay']) assert.match(agent, new RegExp(`asAction\\(h\\.${n}, \\{ db, name: '${n}' \\}\\)`), n);
 });

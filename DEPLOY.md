@@ -178,3 +178,10 @@ All five steps VERIFIED, except the fields in step 3. Sharing is only possible b
 - `npm test` 409 of 409 pass; `forge lint` "No issues found."; plants P215 to P220 caught.
 - Standing-rule checks: `manifest.yml` unchanged (no permission change); `forge deploy -e production --non-interactive`: production **2.11.0**, eligible for Runs on Atlassian, no scope notice; `forge install list`: production major version **2**, "Up-to-date".
 - Also ships the reserved and invalid demo phone numbers (commit 3d6550a). The field-name logging from 2.10.0 is removed.
+
+## Run log, 2026-11-20: production 2.12.0 (Try again on the Safi page; diagnostics)
+
+- `npm test` 418 of 418 pass; `forge lint` "No issues found."; plants P221 to P227 caught.
+- Standing-rule check before: `manifest.yml` unchanged (0 changed lines, no permission change); `forge install list`: production major version 2, "Up-to-date".
+- `forge deploy -e production --non-interactive`: production **2.12.0**, eligible for Runs on Atlassian, no scope notice.
+- Standing-rule check after: `forge install list`: production major version **2**, "Up-to-date".

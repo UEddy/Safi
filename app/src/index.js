@@ -1,6 +1,7 @@
 // Forge entry points. Thin: each one wires Forge SQL and Jira into the handlers.
 import Resolver from '@forge/resolver';
 import { resolverResponse } from './platform/respond.js';
+import { asEntry } from './platform/diag.js';
 import { forgeDb, ensureSchema, runMigrations, listMigrations, expectedMigrationNames } from './platform/db.js';
 import { lookupUser, getIssue, getRequestFields, getChannel, transitionTo, addComment, isJiraAdmin, getStatusName, getRunFile, listProjects, getProjectIssueTypes, createWorkItem, addAttachment, probeScopes, getUserGroups, canBrowseAsUser, groupExists } from './platform/jira.js';
 import { validateTransition } from './payments/service.js';
@@ -19,7 +20,7 @@ const deps = { lookupUser, getIssue, getRequestFields, getChannel, transitionTo,
 
 // Expected refusals (SoD, UI-only, cooling-off) go back to the UI as data, not as crashes.
 // Every refusal is ledgered on the daily refusals ledger first (review R12).
-const safe = (name, fn) => resolverResponse(forgeDb, name, fn, { ensureSchema, onError: (e) => console.error('Safi resolver error', e?.message) });
+const safe = (name, fn) => asEntry(name, resolverResponse(forgeDb, name, fn, { ensureSchema, onError: (e) => console.error('Safi resolver error', e?.message) }));
 
 const resolverFor = (handlers) => {
   const r = new Resolver();
@@ -32,23 +33,23 @@ export const panelResolver = resolverFor(panelHandlers(forgeDb, { ...deps, isJir
 export const callbackResolver = resolverFor(callbackHandlers(forgeDb, { ...deps, canBrowse: canBrowseAsUser, isJiraAdmin, getUserGroups }));
 export const adminResolver = resolverFor(adminHandlers(forgeDb, { ...deps, isJiraAdmin, runMigrations, listMigrations, expectedMigrationNames, getRunFile, listProjects, getProjectIssueTypes, createWorkItem, addAttachment, probeScopes, getUserGroups, groupExists }));
 
-export const onIssueCreated = async (event) => {
+export const onIssueCreated = asEntry('onIssueCreated', async (event) => {
   await ensureSchema();
   const r = await handleIssueCreated(forgeDb, event, deps);
   console.log('Safi issue-created', JSON.stringify({ key: event?.issue?.key, ...r }));
   return r;
-};
+});
 
-export const onIssueUpdated = async (event) => {
+export const onIssueUpdated = asEntry('onIssueUpdated', async (event) => {
   await ensureSchema();
   const r = await handleIssueUpdated(forgeDb, event, { ...deps, getRunFile });
   if (r.action !== 'NONE') console.log('Safi in-code hold', JSON.stringify({ key: event?.issue?.key, ...r }));
   return r;
-};
+});
 
 // Hourly: migrations, then the whole-ledger integrity check (backlog #7). A failed check raises an alarm
 // and freezes releases automatically (SPEC.md 6.7).
-export const hourly = async () => {
+export const hourly = asEntry('hourly', async () => {
   await ensureSchema();
   const r = await hourlyIntegrityCheck(forgeDb, verifyAnchor, { now: Date.now() });
   const overdue = await checkRecoveryClocks(forgeDb, Date.now());
@@ -57,11 +58,11 @@ export const hourly = async () => {
   const counted = await independentCounts(forgeDb).catch((e) => ({ error: String(e?.message ?? e).slice(0, 80) }));
   console.log('Safi hourly ledger counts', JSON.stringify(counted));
   return r;
-};
+});
 
 // jira:workflowValidator on the payment-run Approve and Release transitions. The payload carries the
 // issue key and status ids (validator docs, VERIFIED). Any error fails closed: the transition is refused.
-export const validatePaymentRun = async (args) => {
+export const validatePaymentRun = asEntry('validatePaymentRun', async (args) => {
   try {
     await ensureSchema();
     const key = args?.issue?.key;
@@ -78,4 +79,4 @@ export const validatePaymentRun = async (args) => {
     console.error('Safi validator error', e?.message);
     return { result: false, errorMessage: 'Safi could not check this payment run, so it stays where it is. Nothing was sent.' };
   }
-};
+});

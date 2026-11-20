@@ -112,7 +112,7 @@ Safi speaks like a careful controller who respects your time.
 | "Call the number that has been on file for 400 days." | "Please verify the vendor." |
 | "Only the assigned verifier can see this number." | "Access denied." |
 | "Nothing was changed. Try again." | "An error occurred." |
-| "Safi Analyst (agent) for Ngozi Adeyemi" | "AI assistant" |
+| "a Rovo agent using Safi's actions, for Ngozi Adeyemi" (records name how an agent reached Safi, and for whom) | "AI assistant" |
 
 - Lead with the state, then the reason, then the next step.
 - Name people and numbers. Never blame the user.

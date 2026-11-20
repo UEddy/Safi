@@ -206,6 +206,19 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
 4. **Health:** admin page, Health. **Expect:** the Rovo row reads "An agent using Safi's actions last answered ...".
 - **Screenshot:** `pc-20-activity-label.png`
 
+### P21 Try again and reload on reopen (production 2.12.0)
+**Safi page** (top bar Apps > Safi), tabs **My callbacks**, **Registry**, **Recovery**. Write down the UTC time of each step, so Claude can match the `Safi function start {"fn":"listRegistry"}` lines in `forge logs`.
+1. **Reload on reopen:** open **Registry**, then **My callbacks**, then **Registry** again.
+   - **Expect:** "Loading the registry..." briefly each time Registry is reopened, then the table.
+   - **Expect:** a new `listRegistry` start line in the logs for each reopen.
+   - Do the same for **Recovery**.
+2. **Forced error (safe: nothing is written):** with the Safi page loaded, open Chrome DevTools > Network, set throttling to **Offline**, then switch to **Registry**.
+   - **Expect:** within about 16 seconds a red box "Couldn't load the registry" with the reason, "Nothing was changed." and a **Try again** button.
+   - Set Network back to **No throttling** and press **Try again**. **Expect:** the table loads.
+   - UNVERIFIED: whether Offline makes Safi's read fail or makes Jira show its own offline state. If Jira's state shows instead, record that and rely on step 1.
+3. **Writes are never repeated:** no step here records anything. Try again only re-reads; the tests check it can't send a write.
+- **Screenshots:** `pc-21a-registry-try-again.png` (if step 2 shows it), `pc-21b-registry-reloaded.png`
+
 ## Results, session 10 (2026-11-20, Claude in Chrome, production 2.11.0)
 
 | Step | Result | What was shown |

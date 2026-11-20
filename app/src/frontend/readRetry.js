@@ -21,7 +21,7 @@ export async function readWithRetry(read, { timeoutMs = READ_TIMEOUT_MS, attempt
       if (i < attempts) onSlow(i);
     }
   }
-  throw Object.assign(new Error(`Safi didn't answer within ${Math.round((timeoutMs * attempts) / 1000)} seconds. Nothing was changed. Reload the page to try again.`), { code: 'READ_TIMEOUT', cause: last });
+  throw Object.assign(new Error(`Safi didn't answer within ${Math.round((timeoutMs * attempts) / 1000)} seconds.`), { code: 'READ_TIMEOUT', cause: last });
 }
 
 /** Wraps a name-based call(name, payload) so reads get the timeout and one retry, and actions pass through. */

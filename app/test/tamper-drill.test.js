@@ -140,7 +140,8 @@ describe('structure', () => {
       const drillUpdates = code.match(/\bUPDATE\s+`?drill_\w+/gi) ?? [];
       if (rel === 'controls/drill.js') assert.deepEqual(drillUpdates.map((s) => s.replace(/\s+/g, ' ')), ['UPDATE drill_ledger']);
       else assert.deepEqual(drillUpdates, [], `${rel} updates a drill table`);
-      if (!['controls/drill.js', 'db/schema.js', 'ledger/anchor.js'].includes(rel)) assert.doesNotMatch(code, /\bdrill_(ledger|anchor_log|anchor_meta|case_heads)\b/, `${rel} names a drill table`);
+      // platform/diag.js names the drill tables only as log step names, never in a query.
+      if (!['controls/drill.js', 'db/schema.js', 'ledger/anchor.js', 'platform/diag.js'].includes(rel)) assert.doesNotMatch(code, /\bdrill_(ledger|anchor_log|anchor_meta|case_heads)\b/, `${rel} names a drill table`);
     }
   });
   test('T10: the drill tables are empty afterwards, also when the drill fails midway', async () => {

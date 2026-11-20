@@ -21,7 +21,7 @@ test('a read that hangs is tried once more and the screen is told it is still lo
 });
 test('if every try hangs, it fails with a clear message instead of waiting forever', async () => {
   const t0 = Date.now();
-  await assert.rejects(readWithRetry(hang, T), (e) => e.code === 'READ_TIMEOUT' && /didn't answer within .* seconds\. Nothing was changed\. Reload the page to try again\./.test(e.message));
+  await assert.rejects(readWithRetry(hang, T), (e) => e.code === 'READ_TIMEOUT' && /^Safi didn't answer within \d+ seconds\.$/.test(e.message));
   assert.ok(Date.now() - t0 < 1000, 'bounded by the timeouts');
 });
 test('a real error answer is never retried', async () => {

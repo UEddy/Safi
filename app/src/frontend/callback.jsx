@@ -10,6 +10,7 @@ import ForgeReconciler, {
 import { invoke, router, view } from '@forge/bridge';
 import { caseFromPath, LIST_PATH } from './callbackRoute.js';
 import { useLatest, firstMissing } from './formCheck.js';
+import { makeUseRead } from './useRead.js';
 import { Recovery } from './recovery.jsx';
 import { withReadRetry } from './readRetry.js';
 import { PAYEE_STATUS, label as statusLabel } from './labels.js';
@@ -21,6 +22,17 @@ const callOnce = async (name, payload) => {
 };
 // Reads time out after 8 s and are tried once more (cold first load, 2026-11-16); actions are never retried.
 const call = withReadRetry(callOnce);
+const useRead = makeUseRead(call);
+
+// A read that failed: what failed, that nothing changed, and Try again (repeats only the read; useRead.js).
+const ReadError = ({ what, message, onRetry }) => (
+  <SectionMessage appearance="error" title={`Couldn't load ${what}`}>
+    <Stack space="space.100">
+      <Text>{message} Nothing was changed.</Text>
+      <Inline><Button onClick={onRetry}>Try again</Button></Inline>
+    </Stack>
+  </SectionMessage>
+);
 
 const card = xcss({ padding: 'space.200', borderRadius: 'border.radius.200', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border' });
 const pad = xcss({ paddingBlock: 'space.200' });
@@ -102,25 +114,22 @@ const CallbackCase = ({ caseId, onBack, onDone }) => {
   );
 };
 
-const MyCallbacks = () => {
-  const [list, setList] = useState(null);
+const MyCallbacks = ({ reloadKey = 0 }) => {
+  const { data: list, error, reload: load } = useRead('listMyCallbacks', { reloadKey });
   const [open, setOpen] = useState(null);
   const [notice, setNotice] = useState(null);
-  const [error, setError] = useState(null);
-  const load = () => call('listMyCallbacks').then(setList).catch((e) => setError(e.message));
   // Opened from a case panel (Open callback screen), the URL ends in /case/<caseId>: open that case's callback
   // directly (Claude in Chrome, 2026-11-17). The server still checks that you are its assigned verifier.
   const [history, setHistory] = useState(null);
   useEffect(() => {
-    load();
     view.createHistory().then((h) => { setHistory(h); const id = caseFromPath(h.location?.pathname); if (id) setOpen(id); }).catch(() => null);
   }, []);
   const close = () => { setOpen(null); if (history) history.replace(LIST_PATH); };
   if (open) {
     return <CallbackCase caseId={open} onBack={() => { close(); load(); }} onDone={(o) => { close(); setNotice(o === 'CONFIRMED' ? 'Callback recorded. The case now needs two approvals.' : o === 'DENIED' ? 'Callback recorded as denied. The payee stays held and a fraud review is open.' : 'Callback recorded as unreachable. The case stays held.'); load(); }} />;
   }
-  if (!list && !error) return <Loading what="your callbacks" />;
-  if (error) return <SectionMessage appearance="error"><Text>{error} Nothing was changed.</Text></SectionMessage>;
+  if (error) return <ReadError what="your callbacks" message={error} onRetry={load} />;
+  if (!list) return <Loading what="your callbacks" />;
   return (
     <Stack space="space.200">
       {notice && <SectionMessage appearance="success"><Text>{notice}</Text></SectionMessage>}
@@ -144,12 +153,10 @@ const MyCallbacks = () => {
 };
 
 const STATUS = PAYEE_STATUS;
-const Registry = () => {
-  const [r, setR] = useState(null);
-  const [error, setError] = useState(null);
-  useEffect(() => { call('listRegistry').then(setR).catch((e) => setError(e.message)); }, []);
-  if (!r && !error) return <Loading what="the registry" />;
-  if (error) return <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>;
+const Registry = ({ reloadKey = 0 }) => {
+  const { data: r, error, reload } = useRead('listRegistry', { reloadKey });
+  if (error) return <ReadError what="the registry" message={error} onRetry={reload} />;
+  if (!r) return <Loading what="the registry" />;
   if (r.vendors.length === 0) return <EmptyState header="No payees in the registry yet" description="A Jira admin can load demo data from the Safi panel on any work item. Real payees are added by a dual-approved import on the Safi admin page." />;
   const held = r.vendors.filter((v) => v.status === 'HOLD').length;
   return (
@@ -173,14 +180,11 @@ const Registry = () => {
 };
 
 // Recovery tab: Jira admins and the configured approver and AP groups. Everyone else sees why not.
-const RecoveryTab = () => {
-  const [r, setR] = useState(null);
-  const [error, setError] = useState(null);
+const RecoveryTab = ({ reloadKey = 0 }) => {
+  const { data: r, error, reload: load } = useRead('getRecoveries', { reloadKey });
   const [notice, setNotice] = useState(null);
-  const load = () => call('getRecoveries').then(setR).catch((e) => setError(e.message));
-  useEffect(() => { load(); }, []);
   const act = (name, payload) => call(name, payload).then(() => { setNotice(null); return load(); }).catch((e) => setNotice(e.message));
-  if (error) return <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>;
+  if (error) return <ReadError what="recoveries" message={error} onRetry={load} />;
   if (!r) return <Loading what="recoveries" />;
   if (!r.allowed) return <SectionMessage appearance="information" title="Recovery clock"><Text>{r.message}</Text></SectionMessage>;
   return (
@@ -210,24 +214,28 @@ const DemoBar = () => {
   );
 };
 
-const App = () => (
+// Reopening a tab reloads its data (each tab counts its visits; the count is the read's reload key).
+const App = () => {
+  const [visits, setVisits] = useState({ 0: 0, 1: 0, 2: 0 });
+  return (
   <Stack space="space.200">
     <Stack space="space.050">
       <Heading size="large">Safi</Heading>
       <Text color="color.text.subtle">Payment verification. Every change to a payee is held until people other than the requester verify it.</Text>
     </Stack>
     <DemoBar />
-    <Tabs id="safi-tabs">
+    <Tabs id="safi-tabs" onChange={(i) => setVisits((v) => ({ ...v, [i]: (v[i] ?? 0) + 1 }))}>
       <TabList>
         <Tab>My callbacks</Tab>
         <Tab>Registry</Tab>
         <Tab>Recovery</Tab>
       </TabList>
-      <TabPanel><Box xcss={pad}><MyCallbacks /></Box></TabPanel>
-      <TabPanel><Box xcss={pad}><Registry /></Box></TabPanel>
-      <TabPanel><Box xcss={pad}><RecoveryTab /></Box></TabPanel>
+      <TabPanel><Box xcss={pad}><MyCallbacks reloadKey={visits[0]} /></Box></TabPanel>
+      <TabPanel><Box xcss={pad}><Registry reloadKey={visits[1]} /></Box></TabPanel>
+      <TabPanel><Box xcss={pad}><RecoveryTab reloadKey={visits[2]} /></Box></TabPanel>
     </Tabs>
   </Stack>
-);
+  );
+};
 
 ForgeReconciler.render(<React.StrictMode><App /></React.StrictMode>);
