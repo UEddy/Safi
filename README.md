@@ -103,6 +103,7 @@ Sources:
 - **Fail closed** everywhere: a lookup error, a missing key, a failed ledger write or a failed check refuses the action.
 - **Ledger:** insert-only, per-case hash chain plus a global anchor; an intent row before every change.
 - **Kill switch, break-glass and alarms** with two-person controls. The incident runbook is in [JUDGES.md](JUDGES.md).
+- npm audit lists 13 findings, all in the Forge SDK's transitive dependencies; none is loaded at runtime (evidence in [THREAT-MODEL.md](THREAT-MODEL.md) E2; `runtime-deps.test.js` guards it).
 - The full threat model (72 attack surfaces, invariants, coverage matrix) is in [THREAT-MODEL.md](THREAT-MODEL.md).
 
 ## Known limitations

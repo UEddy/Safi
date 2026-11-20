@@ -32,4 +32,4 @@ The 10 packages npm flags only because they depend on the advisories above: `@at
 
 ## Recheck
 
-Run `npm audit` and recheck the bundles after every Forge SDK upgrade. The `spike/` folder wasn't checked.
+Run `npm audit` and recheck the bundles after every Forge SDK upgrade, and before the Dec 20 freeze. 2026-11-20 recheck: the same 13 entries; every `@forge/*` package is at its latest and none resolves them; the import graph doesn't reach them, and `app/test/runtime-deps.test.js` now fails if it ever does (THREAT-MODEL.md E2). The `spike/` folder wasn't checked.

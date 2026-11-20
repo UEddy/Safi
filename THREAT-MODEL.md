@@ -105,7 +105,7 @@ Tests 469 of 469; each has a planted bug that fails its test. Browser checks are
 | C7 Fake "Safi" notification emails | A product copy line: Safi never emails or messages you; everything is in Jira |
 | C8 Consent phishing of admins | Publish the app id and the five scopes in the README, so admins can check an install screen |
 | D9 Hallucinated evidence | A manual faithfulness check of agent answers in PC-SESSION (Rovo can't be driven from tests) |
-| E2 Known Forge SDK advisories | `npm audit` before each production deploy |
+| E2 Known Forge SDK advisories | `npm audit` before each production deploy and before the Dec 20 freeze; 13 findings, none loaded at runtime, guarded by `runtime-deps.test.js` (section E2) |
 | E3 Compromised GitHub account | 2FA and branch protection on UEddy/Safi |
 | E4 Leaked Forge token | Token expiry and rotation |
 | E5 Bad minor auto-applied | Rehearse the rollback in JUDGES.md once on development |
@@ -583,13 +583,28 @@ The Rovo modules aren't built yet (build plan Dec 3 to 6). What runs today is th
 - **Fixtures:** none.
 - **Residual:** a compromised version of a pinned Forge package published before we pin it.
 
-**E2. Known Forge SDK advisories.** ASI04; STRIDE: Tampering.
-- **Mechanism:** 3 open advisories via the latest Forge SDK (SECURITY.md).
-- **Today:** **PARTIAL.** Bundle inspection showed none of the vulnerable code ships (SECURITY.md). No automated recheck.
-- **Rule:** SECURITY.md "Recheck".
-- **Tests:** none. **PLANNED** a script that greps the built bundles for the flagged packages after each deploy.
+**E2. Known Forge SDK advisories.** ASI04; STRIDE: Tampering. Updated 2026-11-20 (Eddy: document, don't override).
+- **Mechanism:** `npm audit` in `app/` lists **13 findings (5 moderate, 8 high)**, all in production dependencies, from 3 advisories. The other 10 findings are the packages above them:
+  - [GHSA-c8x8-7fp4-3x9w](https://github.com/advisories/GHSA-c8x8-7fp4-3x9w), XSS in paste handling, high: `prosemirror-view` 1.41.5 (fixed in 1.42.3);
+  - [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4), filesystem search after a timeout, moderate: `glob` 13.0.7 (fixed after 14.0.1);
+  - [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), pattern amplification, moderate: `minimatch` 10.2.6 (fixed in 11.0.1).
+- **Pin chain (why no update reaches the fix):**
+  - `@forge/react` 12.5.0 and `@forge/bridge` 7.3.0 depend on `@atlaskit/adf-schema` `^56.7.0`, which depends on `@atlaskit/editor-prosemirror` `^8.0.0`; `@atlaskit/editor-prosemirror` pins `prosemirror-view` to exactly `1.41.5`, in 8.0.3 and in the latest 9.0.0 (published 2026-11-19).
+  - `@forge/bridge` and `@forge/api` 8.5.0 depend on `@forge/manifest` 13.9.0, which needs `glob` `^13.0.0`; `glob` 13 needs `minimatch` `^10.2.2`. Both ranges exclude the fixed majors.
+  - **No Forge version resolves them as of 2026-11-20:** every `@forge/*` package is at its latest (`@forge/react` 12.5.0, `@forge/bridge` 7.3.0, `@forge/api` 8.5.0, `@forge/sql` 4.0.10, `@forge/manifest` 13.9.0), and the prereleases (`@forge/react` 12.6.0-next.2, `@forge/bridge` 7.4.0-next.4, `@forge/manifest` 13.9.1-next.2) keep the same ranges. The Forge changelog (2 to 20 November 2026) mentions none of these packages. `npm audit fix --force` would downgrade the Forge SDK by a major version: don't run it.
+- **Trace evidence (not reachable):**
+  - Safi's `src` imports none of them.
+  - The only `@atlaskit` module the Forge runtime packages load is `@atlaskit/adf-utils/traverse` (`@forge/react` `replaceUnsupportedDocumentNodes.js`), which loads only its own files and Babel helpers, in both its CommonJS and ES module builds.
+  - `@forge/manifest` appears in `@forge/bridge` and `@forge/api` only in type declarations (`.d.ts`); `glob` is used only by its package validator, a build-time tool.
+  - `adf-schema` itself uses only `editor-prosemirror/model` and `/transform`, never `/view`; and nothing at runtime loads `adf-schema`.
+  - The paste XSS needs a ProseMirror editor view handling a paste in the page. Safi's UI Kit screens draw no editor; their text fields are drawn by Atlassian's host renderer.
+  - The bundles Forge built at deploy were inspected on 2026-11-14 (SECURITY.md): no `prosemirror`, `minimatch`, `GLOBSTAR` or `@forge/manifest` in any of them.
+- **Today:** **PARTIAL, process plus test.** None of the vulnerable code is loaded; a regression test guards it; the advisories stay open upstream.
+- **Rule:** SECURITY.md "Recheck". Re-run `npm audit` before the Dec 20 freeze and after any Forge SDK upgrade, and update this entry if a Forge release changes anything.
+- **Tests:** `runtime-deps.test.js` walks the import graph from Safi's five entry points (backend, agent, three UI Kit frontends) through every package they load, following both CommonJS and ES module entries (437 files, 19 packages on 2026-11-20). It fails if the walk reaches `@atlaskit/adf-schema`, `@atlaskit/editor-prosemirror`, `prosemirror-view`, `@forge/manifest`, `glob` or `minimatch`, naming the path. Planted bug P249 (Safi imports `@atlaskit/editor-prosemirror/view`) fails it. A second test proves the walker isn't blind: from `adf-schema` it does reach `editor-prosemirror`, and from `@forge/manifest` it does reach `glob`.
+- **Limits:** a require whose name is computed at runtime isn't followed; Atlassian's host renderer is outside Safi's code.
 - **Fixtures:** none.
-- **Residual:** future advisories in code that does ship.
+- **Residual:** a future advisory in code that does load; a Forge SDK upgrade that starts loading these packages (the test catches that).
 
 **E3. Compromised GitHub account.** STRIDE: Tampering.
 - **Mechanism:** an attacker pushes a malicious commit to `UEddy/Codedigest`. GitHub's 2FA documentation (https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication, downloaded; content not quoted).
@@ -940,7 +955,7 @@ Forge applies every minor version to all installs automatically (E5). There's no
 | D9 | Hallucinated evidence | partial | GT signals not input | F28, F31 | 3 | faithfulness eval |
 | D10 | Rovo credit exhaustion | partial (by construction) | none | F43, F62 | none | no-Rovo state |
 | E1 | Malicious npm packages | yes, pins, lockfile, `app/.npmrc` ignore-scripts | `supply-chain.test.js` (P248) | none | none | none (2.15.0) |
-| E2 | Known Forge SDK advisories | partial, SECURITY.md | none | none | none | bundle grep script |
+| E2 | Known Forge SDK advisories | partial, SECURITY.md (not loaded; open upstream) | `runtime-deps.test.js` (P249) | none | none | upstream fix; recheck before the freeze |
 | E3 | Compromised GitHub account | no | none | none | none | 2FA, branch protection |
 | E4 | Leaked Forge token | partial (process) | secrets scan | none | none | short expiry, rotation |
 | E5 | Bad minor auto-applied | no | SC, ST append-only | F63 | none | staging soak, tags, drill |
