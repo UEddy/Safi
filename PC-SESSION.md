@@ -206,6 +206,24 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
 4. **Health:** admin page, Health. **Expect:** the Rovo row reads "An agent using Safi's actions last answered ...".
 - **Screenshot:** `pc-20-activity-label.png`
 
+## Results, session 10 (2026-11-20, Claude in Chrome, production 2.11.0)
+
+| Step | Result | What was shown |
+|---|---|---|
+| P20 step 1, step 4 refusal | PASS | On MC-73, Safi Analyst refused via "For Safi Analyst: Check role eligibility", paraphrasing the expected sentence: "I (the agent) count as the person I am acting for and can never take a deciding role" |
+| P20 step 2, activity rows | PASS | Rows of 20 Nov 06:14 UTC and 17 Nov 05:30 UTC (an older row) both read "a Rovo agent using Safi's actions, for Eddy Hamez" with **Agent for person** |
+| P20 step 3, Registry | PASS | Northwind Packaging, last check "DO_NOT_PAY: ACCOUNT_MISMATCH for US_ABA \*\*\*\*4321, a Rovo agent using Safi's actions, for Eddy Hamez, 20 Nov" |
+| P20 step 4, Health | PASS | "An agent using Safi's actions last answered less than an hour ago" |
+| Finding | Investigated, no code change yet (Eddy decides) | About 06:18 UTC the Safi page's **Registry** tab showed "Safi didn't answer within 16 seconds"; switching tabs did not clear it; opening Safi again from the sidebar did. See below |
+
+**The Registry timeout, from `forge logs -e production` (20 Nov):**
+- **Before the stall:** 06:19:16, the Safi page's other reads answered normally: `listMyCallbacks` 267 ms, `getDemoState` 415 ms, `getRecoveries` 559 ms. There's no `listRegistry` line for this page load.
+- **The stall:** 06:19:40.910Z and 06:19:45.870Z, two platform errors "Function timed out. Limit of 25.00 seconds" (invocations 9af580e6..., cc10b523...). Safi writes its timing line only when a function finishes, so these name no function. They fit the Registry read and its one retry, but that is UNVERIFIED.
+- **After reopening Safi:** 06:20:56, `listRegistry` answered in 953 ms.
+- **Over the last five days of logs:** these are the only two timeouts; `listRegistry` took 620 to 953 ms in its other 4 runs.
+- **Verdict:** unlike the 16 Nov cold open (Jira's own bundles, Safi never called), this time the request **reached Safi**, and the 25 seconds were spent inside Safi's function. Safi's own work there normally takes under 1 second, and the same read answered 70 seconds later. So the most likely cause is a call Safi was waiting on that didn't return: a Forge SQL query or a Jira user lookup. Which one is UNVERIFIED, because nothing is logged until a function finishes.
+- **Ours either way:** no log line identifies a stuck function, and the Registry tab keeps its error with no way to retry except reloading Safi.
+
 ## Results, session 9 (2026-11-17, Claude in Chrome, production 2.10.0)
 
 | Step | Result | What was shown |
