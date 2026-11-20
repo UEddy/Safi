@@ -219,6 +219,44 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
 3. **Writes are never repeated:** no step here records anything. Try again only re-reads; the tests check it can't send a write.
 - **Screenshots:** `pc-21a-registry-try-again.png` (if step 2 shows it), `pc-21b-registry-reloaded.png`
 
+## Results, session 11 (2026-11-20, Claude in Chrome, fresh site safi-judge-test.atlassian.net, production 2.12.0)
+
+**The site:** a new Atlassian account; a Jira Standard trial; a team-managed space, KAN; dark theme.
+
+| Step | Result | What was shown |
+|---|---|---|
+| Install from the shared link | PASS | The permissions shown were the five scopes; `forge install list` shows installation `168cd283-...` on safi-judge-test, major version 2, "Up-to-date" |
+| Health | PASS (with F3) | 50 migrations; hash key OK |
+| Set up judge demo on a team-managed project | PASS | KAN-4 to KAN-11 created (setUpJudgeDemo 24.8 s) |
+| Health refreshed after setup | PASS | |
+| Step 2 | PASS | Open callback screen opened the case directly (about 18 s) |
+| Step 3, panel Approve (2 of 2) | PASS in one click | Closes P16's untested item |
+| Steps 5 and 5b | PASS | |
+| Not run | | 4, 6, 6b (no Rovo on the site), 7, 8, the attack drills |
+
+**F1. No Rovo on the fresh site** (no Ask Rovo button). Search results (2026-11-20) say:
+- Rovo isn't included on Jira Free.
+- Rovo is included on Standard and above, but an organization admin must turn it on.
+- Atlassian "can't enable Rovo on sites where the organization is registered with a generic email domain such as gmail.com or outlook.com".
+
+UNVERIFIED: the exact wording and current state; I couldn't open the pages themselves. Sources: https://www.atlassian.com/en/software/jira/pricing , https://community.atlassian.com/forums/Atlassian-AI-Rovo-articles/Rovo-is-now-rolling-out-for-Standard-customers/ba-p/3101261 , https://support.atlassian.com/rovo/docs/rovo-usage-limits/ . Proposed JUDGES.md text in Claude's report; not applied.
+
+**F2. First admin page open after install failed, then one reload fixed it.** Production logs for the new installation:
+- **06:47:15.5 and 06:47:15.6Z:** `getHealth` and `getControls` started 50 ms apart.
+- **Both ran the database migrations at once on the empty database, and both failed:** "Failed to execute migration with name v004_index_ix_accounts_owner" (06:47:17.4) and "...v015_index_ix_callbacks_case" (06:47:21.5).
+- **A third `getControls`** (06:47:21.3) finished the migrations in 14.4 s, past the page's 16 s limit.
+- **After the reload:** every read answered in under 1.1 s.
+
+Cause: ours. The schema gate stops repeat runs only inside one invocation, so two invocations on a new install race.
+
+The broken app icon on that first open is not explained by the logs (UNVERIFIED; it cleared with the reload).
+
+**F3. Health shows Refusing on a Jira-only site:** the `read:servicedesk-request` probe answers 403 when the site has no Jira Service Management.
+
+**F4. The install screen shows the app name "safi" in lower case.** The developer docs say only that the console app name "can be changed in Settings". They don't say whether renaming affects the install link or existing installations (UNVERIFIED).
+
+**F5. Demo work item numbers differ from the judge path:** KAN-4 says "item 1" but is step 2; KAN-10 says "item 7" but is step 5.
+
 ## Results, session 10 (2026-11-20, Claude in Chrome, production 2.11.0)
 
 | Step | Result | What was shown |
