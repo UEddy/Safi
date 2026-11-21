@@ -54,6 +54,23 @@
 
 **Fallback without the JSM project (shots 4 to 8).** Use demo item 1 (Acme, already held, raised by the demo supplier) for shots 4 to 7 and say "a request like this one" in shot 4. Shot 8 still needs two other real users to approve item 1. Without them, cut to demo item 2 (Lagos Freight, Approve 2 of 2) with the caption "another case, one approval to go". That hops between items, which the end-to-end story loses.
 
+## Edit from the screen recordings (draft 1, 2026-11-21)
+
+Source: the private repo UEddy/safi-clips at 867142a (13 clips and SHOTS.md), copied to `~/safi-video/public/clips/`. The video project is not in any repository. Only trimming, cropping and zooming were used; where a shot's recordings are shorter than its slot, the last segment's own final frame is held. Times are seconds within each clip.
+
+| Shot | Segments (clip, from, to) | Crop and zoom | Hold |
+|---|---|---|---|
+| 4 | 04a 5.2 to 12.9; 04a 14.9 to 16.4; 04b 8.7 to 12.5 | 04a: x 360, y 150, 1200 x 675 (1.6x) so the portal text is readable and Send stays above the caption | none |
+| 5 | 05 0 to 3.0; 05 9.5 to 20.4 (the 6 s of navigation and loading cut) | the callback screen: x 160, y 280, 1440 x 810 (1.33x) so the contacts sit above the caption | 6.1 s on the last frame |
+| 6 | 06 7.5 to 13.75 (ends on Record outcome); 06b 3.2 to 6.9 (Awaiting approval) | none | none |
+| 7 | 07-take1 19.5 to 31.5 (question sent, the answer completes), then the 2 s record cut | none | none |
+| 8 | 08a 11.0 to 13.4; 08a 17.6 to 18.6; 08b 10.0 to 12.3; 08c 0 to 3.3 (green Released) | none | none |
+| 9 | 09a 0 to 7.12 (the whole clip) | none | 10.9 s on the last frame (P-2002 Not verified): the item 6 release (9b) was cancelled |
+| 10 | 10 0.8 to 2.8 (Tools list); 10 14.5 to 24.5 (question, DO_NOT_PAY), then the 2 s record cut | none | none |
+| 11 | 11 5.0 to 10.5 (Run tamper drill); 11 15.7 to 18.2 (Frozen); 11b 13.5 to 17.0 (Alarms); 11b 25.5 to 32.0 (Unfreeze 2 of 2, Releases allowed) | none | none |
+
+Still open: shots 3 and 12 (the who-for and limits cards) and the record-cut stills 07b and 10b are placeholders; shot 10's Studio chat header reads "Untitled Agent" (SHOTS.md).
+
 ## Stills for the record cuts in shots 7 and 10 (Claude in Chrome, production demo site)
 
 **Captured in PC-SESSION session 13 (2026-11-20)** at 1536 px wide (Windows display scaling 125%; Eddy chose to proceed). The video fits each still between the cut's label and the shot caption, at about its captured size, on Paper: nothing is cropped or covered. To use them, put the two PNGs in `~/safi-video/public/stills/` and run `python3 scripts/build-shots.py`; it picks them up in place of the placeholders.
