@@ -44,13 +44,13 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 ## Shot 5: Moment 1: the planted number (0:43 to 1:03, target 20 seconds) JSM
 
-**Caption:** The attacker changed the phone number ten days ago, too. Safi only offers a number that has been on file for two weeks. The planted one can’t be called. And every number it shows is logged first.
+**Caption:** The attacker changed the phone number less than two weeks ago, too. Safi only offers a number that has been on file for two weeks. The planted one can’t be called. And every number it shows is logged first.
 
 **Spoken** (save as `vo-05.mp3`):
 
-> The attacker changed the phone number ten days ago, too. Sah-fee only offers a number that has been on file for two weeks. The planted one can't be called. And every number it shows is logged first.
+> The attacker changed the phone number less than two weeks ago, too. Sah-fee only offers a number that has been on file for two weeks. The planted one can't be called. And every number it shows is logged first.
 
-37 words spoken, 111 words a minute.
+39 words spoken, 117 words a minute (shot 5 line changed 2026-11-21: the take shows 13 days).
 
 ## Shot 6: Record the callback (1:03 to 1:13, target 10 seconds) JSM
 
@@ -144,7 +144,7 @@ Needs the tamper drill (designed, not built; Eddy decides). Without it, use the 
 
 11 words spoken, 110 words a minute.
 
-**Total:** 163 seconds (2:43), 313 words spoken with the drill, 115 words a minute on average. The busiest block is 129 words a minute. Final script, Eddy, 2026-11-21: his original voiceover with the Codegeist opening and close.
+**Total:** 163 seconds (2:43), 315 words spoken with the drill, 116 words a minute on average. The busiest block is 129 words a minute. Final script, Eddy, 2026-11-21: his original voiceover with the Codegeist opening and close.
 
 ## Optional: shot 9b, Jira refuses the status button (target 10 seconds)
 

@@ -13,7 +13,7 @@ import { useLatest, firstMissing } from './formCheck.js';
 import { makeUseRead } from './useRead.js';
 import { Recovery } from './recovery.jsx';
 import { withReadRetry, makeCallOnce, isOutcomeUnknown, reportWriteError, nothingChanged } from './readRetry.js';
-import { PAYEE_STATUS, label as statusLabel } from './labels.js';
+import { PAYEE_STATUS, CASE_STATE, label as statusLabel } from './labels.js';
 
 // Network failures read "Safi couldn't be reached."; every reason ends with a full stop (readRetry.js).
 const callOnce = makeCallOnce(invoke);
@@ -36,6 +36,8 @@ const pad = xcss({ paddingBlock: 'space.200' });
 const TYPE = { VENDOR_BANK_CHANGE: 'Supplier bank change', VENDOR_CONTACT_CHANGE: 'Supplier contact change', PAYROLL_BANK_CHANGE: 'Payroll bank change' };
 const Loading = ({ what }) => <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Loading" /><Text>Loading {what}...</Text></Inline>;
 
+// 2026-11-21 (recording, AP-2): the header said "Held" after the callback. It shows the case's real state now.
+const CALLBACK_DONE_TEXT = { AWAITING_APPROVAL: 'The callback is done. This case now needs two approvals, in the Safi panel on the work item.', RELEASED: 'This case is released. Nothing is left to do here.', REJECTED: 'This case was rejected. Nothing is left to do here.', NEEDS_TRIAGE: 'This request names no payee in the registry, so there is no callback to make.' };
 const CASE_STATE_TEXT = { AWAITING_APPROVAL: 'waiting for approvals', REJECTED: 'rejected', RELEASED: 'released', NEEDS_TRIAGE: 'in triage' };
 
 const CallbackCase = ({ caseId, onBack, onDone }) => {
@@ -73,12 +75,13 @@ const CallbackCase = ({ caseId, onBack, onDone }) => {
     <Stack space="space.250">
       <Button appearance="subtle" iconBefore="arrow-left" onClick={onBack}>All callbacks</Button>
       <Stack space="space.100">
-        <Inline space="space.100" alignBlock="center"><Lozenge appearance="removed" isBold>Held</Lozenge>{c.isDemo && <Lozenge appearance="new">Sample payee</Lozenge>}<Text size="small" color="color.text.subtle">{TYPE[c.type] ?? c.type} · {c.issueKey}</Text></Inline>
+        <Inline space="space.100" alignBlock="center"><Lozenge appearance={(CASE_STATE[c.state] ?? CASE_STATE.HELD).lozenge} isBold>{statusLabel(CASE_STATE, c.state)}</Lozenge>{c.isDemo && <Lozenge appearance="new">Sample payee</Lozenge>}<Text size="small" color="color.text.subtle">{TYPE[c.type] ?? c.type} · {c.issueKey}</Text></Inline>
         <Heading size="medium">Call {c.payee}</Heading>
         <Text>Paid today: {c.currentAccount ?? 'no verified account'}. Requested: {c.requested.account ?? c.requested.contact ?? 'nothing readable'}.</Text>
       </Stack>
       {error && <SectionMessage appearance="error" title="That didn't go through"><Text>{nothingChanged(error)}</Text></SectionMessage>}
       {notice && <SectionMessage appearance={notice.appearance} title={notice.title}><Text>{notice.text}</Text></SectionMessage>}
+      {c.state !== 'HELD' && <SectionMessage appearance="information" title={statusLabel(CASE_STATE, c.state)}><Text>{CALLBACK_DONE_TEXT[c.state] ?? 'This case is no longer waiting for a callback.'}</Text></SectionMessage>}
       {!s.isAssignedVerifier && <SectionMessage appearance="warning"><Text>Only the assigned verifier can see the numbers on file or record this callback.</Text></SectionMessage>}
       <Box xcss={card}>
         <Stack space="space.100">

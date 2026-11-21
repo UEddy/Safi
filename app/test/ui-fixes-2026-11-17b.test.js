@@ -46,6 +46,9 @@ test('fix 2: item 8\'s work item text never says what Safi answers; the admin ca
 
 test('fix 3: a drill\'s ledger alarm says the drill\'s check failed; a real one still says the hourly check', async () => {
   const db = makeDb();
+  // These alarms come with a freeze; while it holds, the texts say so (2026-11-21: alarm-freeze-text.test.js).
+  const { setControl } = await import('../src/controls/store.js');
+  await setControl(db, 'freeze', 'ON', NOW);
   await raiseAlarm(db, 'LEDGER_INTEGRITY_FAILED', `${DRILL_PREFIX}caught`, { now: NOW });
   await raiseAlarm(db, 'LEDGER_INTEGRITY_FAILED', 'real', { now: NOW + 1 });
   const a = await openAlarms(db);

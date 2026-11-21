@@ -23,6 +23,12 @@ export async function counts(db, caseId) {
   return { approvals: a.length, fraudReviewers: f.map((x) => x.reviewer) };
 }
 
+// The latest callback on a case (who recorded it and its outcome), for the plain-words status (2026-11-21).
+export async function lastCallback(db, caseId) {
+  const [r] = await db.query('SELECT called_by, outcome, started_at FROM callbacks WHERE case_id = ? ORDER BY started_at DESC LIMIT 1', [caseId]);
+  return r ?? null;
+}
+
 export const vendor = async (db, vendorId) =>
   (await db.query('SELECT vendor_id, legal_name, country, status, last_paid_at FROM vendors WHERE vendor_id = ?', [vendorId]))[0] ?? null;
 

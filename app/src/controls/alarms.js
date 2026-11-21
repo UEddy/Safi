@@ -5,6 +5,7 @@ import { appendLedger } from '../ledger/append.js';
 import { KINDS } from '../actor/resolve.js';
 import { isIssuedDemoPerson, isDemoPersonId } from '../actor/demoPeople.js';
 import { demoWindow, insideDemoWindow } from './demoWindow.js';
+import { getControl } from './store.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 export const ALARMS_CASE = 'controls:alarms';
@@ -29,7 +30,14 @@ export const DRILL_PREFIX = 'Drill: ';
 export const isDrillAlarm = (a) => String(a?.detail ?? '').startsWith(DRILL_PREFIX);
 // A drill's ledger alarm says it was the drill's check, not the hourly one (Claude in Chrome, 2026-11-17).
 export const DRILL_ALARM_TEXT = 'The tamper drill\'s ledger check failed, as the drill intends. All releases are frozen until two admins unfreeze.';
-const alarmText = (kind, detail) => (kind === 'LEDGER_INTEGRITY_FAILED' && isDrillAlarm({ detail }) ? DRILL_ALARM_TEXT : ALARM_TEXT[kind] ?? kind);
+// 2026-11-21 (recording): an alarm raised during a freeze kept saying "All releases are frozen." after two admins
+// unfroze. The text now follows the freeze as it is now, not as it was when the alarm was raised.
+export const UNFROZEN_SINCE = 'Releases were frozen; two admins have since lifted the freeze.';
+const FROZEN_SENTENCE = /All releases are frozen(?: until two admins unfreeze)?\./;
+export const alarmText = (kind, detail, frozen = true) => {
+  const base = kind === 'LEDGER_INTEGRITY_FAILED' && isDrillAlarm({ detail }) ? DRILL_ALARM_TEXT : ALARM_TEXT[kind] ?? kind;
+  return frozen ? base : base.replace(FROZEN_SENTENCE, UNFROZEN_SINCE);
+};
 const LEDGER_ALARMS = new Set(['LEDGER_INTEGRITY_FAILED', 'LEDGER_CHECK_BLIND']);
 
 /** Raise an alarm, unless the same kind and detail is already open. */
@@ -44,7 +52,8 @@ export async function raiseAlarm(db, kind, detail, { now = Date.now() } = {}) {
 
 export async function openAlarms(db) {
   const rows = await db.query("SELECT alarm_id, kind, detail, raised_at, ack1_by FROM alarms WHERE state = 'OPEN' ORDER BY raised_at DESC");
-  return rows.map((r) => ({ alarmId: r.alarm_id, kind: r.kind, text: alarmText(r.kind, r.detail), detail: r.detail, raisedAt: Number(r.raised_at), acknowledgedBy: r.ack1_by ?? null }));
+  const frozen = (await getControl(db, 'freeze'))?.value === 'ON';
+  return rows.map((r) => ({ alarmId: r.alarm_id, kind: r.kind, text: alarmText(r.kind, r.detail, frozen), detail: r.detail, raisedAt: Number(r.raised_at), acknowledgedBy: r.ack1_by ?? null }));
 }
 
 /** Two different Jira admins acknowledge an alarm; the second closes it. */

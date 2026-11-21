@@ -41,10 +41,42 @@ export function agentHandlers(db, deps) {
     return { actor, key, c };
   }
 
+  const STEP_WORD = { visited: 'done', current: 'now', unvisited: 'not yet', disabled: 'skipped' };
+  const who = (people, id, fallback) => (id ? people[id]?.displayName ?? fallback : null);
+  // The case's state, what is done and the next step, in plain words (never a code to interpret).
+  function statusInPlainWords(c, roles, cnt, people, cb) {
+    const verifier = who(people, roles.VERIFIER, 'the verifier');
+    switch (c.state) {
+      case 'HELD': return {
+        status: 'Held: waiting for the callback.',
+        whereItStands: roles.VERIFIER ? `${verifier} is the verifier and has not recorded a confirmed callback yet.` : 'No verifier is assigned yet.',
+        nextStep: roles.VERIFIER
+          ? `${verifier} calls a contact on file for at least 14 days and records the outcome on Safi's callback screen.`
+          : 'Someone who is not the requester assigns a verifier in the Safi panel; the verifier then calls a contact on file for at least 14 days.'
+      };
+      case 'AWAITING_APPROVAL': return {
+        status: `Awaiting approval: the callback is done; ${cnt.approvals} of 2 approvals given.`,
+        whereItStands: `The callback is done${cb && cb.outcome === 'CONFIRMED' ? `: ${who(people, cb.called_by, verifier) ?? verifier} recorded it as confirmed` : ''}. No callback is needed now. The payee stays on hold until two approvals are given.`,
+        nextStep: `Approval ${cnt.approvals + 1} of 2, in the Safi panel, by someone who is not the requester${roles.APPROVER1 ? ', the verifier or the first approver' : ' or the verifier'}.`
+      };
+      case 'RELEASED': return { status: 'Released.', whereItStands: 'The callback and both approvals are done; the new account is verified and the hold is lifted.', nextStep: 'Nothing; the case is closed.' };
+      case 'REJECTED': return {
+        status: 'Rejected.',
+        whereItStands: Number(c.fraud_suspected) === 1 ? 'The change was refused as suspected fraud; the payee keeps its old verified account and stays on hold until two fraud reviewers clear it.' : 'The change was refused; the payee keeps its old verified account.',
+        nextStep: Number(c.fraud_suspected) === 1 && c.fraud_review_state === 'OPEN' ? `Fraud review ${cnt.fraudReviewers.length + 1} of 2, in the Safi panel, by someone who is not the requester or the verifier.` : 'Nothing; the case is closed.'
+      };
+      case 'NEEDS_TRIAGE': return { status: 'Needs triage.', whereItStands: "The request names no payee in Safi's registry, so nothing can be released from it.", nextStep: 'A person checks the request and rejects it or asks for a new one naming the payee.' };
+      default: return { status: c.state, whereItStands: '', nextStep: '' };
+    }
+  }
+
   const name = async (id) => (id ? (await deps.lookupUser(id).catch(() => null))?.displayName ?? 'someone' : null);
 
   return {
     /** get-case-status: state, the reason, the steps, the people and the latest activity. */
+    // 2026-11-21 (recording, AP-2): with the callback recorded and the case Awaiting approval, Safi Analyst said
+    // "Awaiting Verification... a verifier must call a contact". The answer led with a raw state code and steps marked
+    // "visited/current", which it misread. It now leads with the state, what is done and the exact next step, in plain words.
     async getCaseStatus(payload, context) {
       const { actor, key, c } = await loadCase(payload, context);
       // Every call is ledgered (SPEC.md 6.2): who asked, as the agent for whom, about which work item.
@@ -59,10 +91,13 @@ export function agentHandlers(db, deps) {
       const asPerson = { kind: KINDS.HUMAN, humanAccountId: actor.humanAccountId, displayName: actor.displayName };
       const next = nextAction(c, roles, asPerson, { ...cnt, people });
       const rows = (await readLedger(db, c.case_id)).filter((r) => !String(r.action).startsWith('INTENT_')).slice(-8).reverse();
+      const plain = statusInPlainWords(c, roles, cnt, people, await R.lastCallback(db, c.case_id));
       return {
-        issueKey: key, hasCase: true, state: c.state,
+        issueKey: key, hasCase: true,
+        status: plain.status, whereItStands: plain.whereItStands, nextStep: plain.nextStep,
+        state: c.state,
         why: whyHeld(c, payee ? { name: payee.legal_name } : null),
-        steps: progressStages(c, roles, cnt).map((s) => `${s.label}: ${s.status}`),
+        steps: progressStages(c, roles, cnt).map((s) => `${s.label}: ${STEP_WORD[s.status] ?? s.status}`),
         people: Object.fromEntries([['requester', roles.REQUESTER], ['verifier', roles.VERIFIER], ['approver1', roles.APPROVER1], ['approver2', roles.APPROVER2]].map(([k, id]) => [k, id ? people[id].displayName : 'not yet'])),
         requested: JSON.parse(c.requested_values_masked ?? '{}'),
         yourNextStepInSafi: next.primary ? `${next.label}, in the Safi panel on ${key}` : next.waiting ?? 'Nothing for you to do.',

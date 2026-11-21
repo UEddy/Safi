@@ -250,6 +250,20 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
 12. **Refresh demo dates (2.18.0, off camera, before shot 5):** admin page, Judge demo card, **Refresh demo dates**. **Expect:** "Saved and recorded in the ledger."; Registry: Acme Supplies "Phone 10 days, cooling off" and Dormant Paper "Phone 5 days, cooling off"; AP-2's callback screen shows the planted number greyed.
 - **Screenshots:** `pc-22-health-jsm-not-used.png`, `pc-22-registry-2150.png`, `pc-22-comment-unchanged.png`, `pc-22-flood-alarm.png` (if step 8 ran)
 
+## Bugs found while recording (2026-11-21, production 2.18.0, AP-2 = case 522be8da, Awaiting approval, callback recorded)
+
+1. **The callback screen header still said "Held".** It was hard-coded. It now shows the case's real state (here "Awaiting approval") and, when the case is past the callback, says what is left ("The callback is done. This case now needs two approvals, in the Safi panel on the work item.").
+2. **Safi Analyst described AP-2 as "Awaiting Verification... a verifier must call a contact".** Its action returned the right state, but as a raw code (`AWAITING_APPROVAL`) with steps marked "visited", "current" and "unvisited" (for example "Held: visited"), which the agent misread. The prompt didn't cause it.
+   - **Fix at the source:** the action now leads with `status`, `whereItStands` and `nextStep` in plain words. For AP-2: "Awaiting approval: the callback is done; 0 of 2 approvals given.", "The callback is done: <verifier> recorded it as confirmed. No callback is needed now...", "Approval 1 of 2, in the Safi panel, by someone who is not the requester or the verifier."
+   - The steps now read "done", "now" and "not yet".
+   - The agent prompt says to use those fields exactly and never to work the state out from the steps.
+   - The same fix applies to the MCP case-status tool.
+3. **The alarm box said "All releases are frozen." while releases were allowed.** Alarms left open from a drill kept the text of when they were raised. The text now follows the freeze as it is now: after two admins unfreeze, it reads "Releases were frozen; two admins have since lifted the freeze."
+
+Tests: `recording-fixes-2026-11-21.test.js`, plants P262 to P264. Production 2.19.0. Not yet seen in the browser: reopen AP-2's callback screen, ask Safi Analyst "What's the status of AP-2?", and check the alarm box.
+
+Script: shot 5's line is now "The attacker changed the phone number less than two weeks ago, too." (the take shows 13 days). Regenerate `vo-05.mp3` only.
+
 ## Incident during recording, part 2 (2026-11-20, 17:58 to 18:17 UTC, production 2.15.0 then 2.16.0)
 
 **Symptoms:**
