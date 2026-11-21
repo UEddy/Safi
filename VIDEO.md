@@ -54,22 +54,24 @@
 
 **Fallback without the JSM project (shots 4 to 8).** Use demo item 1 (Acme, already held, raised by the demo supplier) for shots 4 to 7 and say "a request like this one" in shot 4. Shot 8 still needs two other real users to approve item 1. Without them, cut to demo item 2 (Lagos Freight, Approve 2 of 2) with the caption "another case, one approval to go". That hops between items, which the end-to-end story loses.
 
-## Edit from the screen recordings (draft 1, 2026-11-21)
+## Edit from the screen recordings (draft 2, 2026-11-21)
 
 Source: the private repo UEddy/safi-clips at 867142a (13 clips and SHOTS.md), copied to `~/safi-video/public/clips/`. The video project is not in any repository. Only trimming, cropping and zooming were used; where a shot's recordings are shorter than its slot, the last segment's own final frame is held. Times are seconds within each clip.
 
 | Shot | Segments (clip, from, to) | Crop and zoom | Hold |
 |---|---|---|---|
 | 4 | 04a 5.2 to 12.9; 04a 14.9 to 16.4; 04b 8.7 to 12.5 | 04a: x 360, y 150, 1200 x 675 (1.6x) so the portal text is readable and Send stays above the caption | none |
-| 5 | 05 0 to 3.0; 05 9.5 to 20.4 (the 6 s of navigation and loading cut) | the callback screen: x 160, y 280, 1440 x 810 (1.33x) so the contacts sit above the caption | 6.1 s on the last frame |
+| 5 | 05 0 to 3.0; 05 9.5 to 20.4 (the 6 s of navigation and loading cut) | the callback screen: x 160, y 280, 1440 x 810 (1.33x) so the contacts sit above the caption | 6.1 s on the last frame, never static: a push-in to x 300, y 380, 1200 x 675 (1.6x) over 2 s, then a 3% drift; annotation box (amber, dashed, labelled "Cooling off: can't be called") around the 13-day row from 1.2 s |
 | 6 | 06 7.5 to 13.75 (ends on Record outcome); 06b 3.2 to 6.9 (Awaiting approval) | none | none |
 | 7 | 07-take1 19.5 to 31.5 (question sent, the answer completes), then the 2 s record cut | none | none |
 | 8 | 08a 11.0 to 13.4; 08a 17.6 to 18.6; 08b 10.0 to 12.3; 08c 0 to 3.3 (green Released) | none | none |
-| 9 | 09a 0 to 7.12 (the whole clip) | none | 10.9 s on the last frame (P-2002 Not verified): the item 6 release (9b) was cancelled |
-| 10 | 10 0.8 to 2.8 (Tools list); 10 14.5 to 24.5 (question, DO_NOT_PAY), then the 2 s record cut | none | none |
+| 9 | 09a 0 to 7.12 (the whole clip) | none | 10.9 s on the last frame (the item 6 release, 9b, was cancelled), never static: a push-in to x 290, y 380, 1372 x 772 (1.4x) over 2 s, then a 3% drift; annotation boxes (red, dashed, labelled): "P-2002: account not verified" from 1.5 to 6 s, then "Approve payment run: disabled" to the end |
+| 10 | 10 0.8 to 2.8 (Tools list); 10 16.2 to 26.2 (question sent, DO_NOT_PAY), then the 2 s record cut | x 320, y 110, 1600 x 900 (1.2x) on both: crops out Studio's chat header, which reads "Untitled Agent" for this draft agent | none |
 | 11 | 11 5.0 to 10.5 (Run tamper drill); 11 15.7 to 18.2 (Frozen); 11b 13.5 to 17.0 (Alarms); 11b 25.5 to 32.0 (Unfreeze 2 of 2, Releases allowed) | none | none |
 
-Still open: shots 3 and 12 (the who-for and limits cards) and the record-cut stills 07b and 10b are placeholders; shot 10's Studio chat header reads "Untitled Agent" (SHOTS.md).
+Cards: shot 3 ("Who it is for") and shot 12 ("Honest limits") are built from the On screen text above, on brand (DESIGN.md): Paper, the Clasp, a Teal rule and IBM Plex Mono eyebrow, Inter in Ink and Slate; each element fades in under 600 ms. The corner label "New idea 2 of 3" sits top left in shot 10 (top right would cover the chat question). Annotations are drawn as overlays (dashed outline and a labelled tag), never as UI.
+
+Still open: the record-cut stills 07b and 10b are placeholders until the two PNGs reach the project (they are swapped in automatically).
 
 ## Stills for the record cuts in shots 7 and 10 (Claude in Chrome, production demo site)
 
