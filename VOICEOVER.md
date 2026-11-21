@@ -36,7 +36,7 @@ How Eddy makes the narration audio for [VIDEO.md](VIDEO.md) with ElevenLabs text
 
 | File | Must be at most | Words | Paste this |
 |---|---|---|---|
-| `vo-01.mp3` | 6 s | 11 | A payment control that AI agents can’t talk their way around. |
+| `vo-01.mp3` | 6 s | 12 | Verified context, so finance teams and their AI agents can pay decisively. |
 | `vo-02.mp3` | 14 s | 29 | Your supplier emails new bank details. Emails like that cost U.S. victims over three billion dollars last year. Spotting the fake fails when the real mailbox was already hacked. |
 | `vo-03.mp3` | 10 s (busiest: 150 words a minute; see note) | 25 | Sah-fee is built for accounts payable and payroll teams in Jira Service Management and for the finance lead who has to answer for each payment. |
 | `vo-04.mp3` | 13 s | 25 | Here’s that request coming through the service desk portal. Within a minute, Sah-fee puts the payee on hold. Nothing in the request can lift it. |
@@ -48,7 +48,7 @@ How Eddy makes the narration audio for [VIDEO.md](VIDEO.md) with ElevenLabs text
 | `vo-10.mp3` | 14 s ("Logged as acting for me" lands on the record cut at 12 s) | 27 | Other AI agents can ask Sah-fee first. This payment agent from Rovo Studio calls Sah-fee’s MCP tool. Do not pay: account mismatch. Logged as acting for me. |
 | `vo-11.mp3` | 18 s | 32 | Now a drill. Someone edits one ledger entry. Sah-fee’s check catches it and freezes releases on its own. Unfreezing takes two admins. A demo admin gives the first. I give the second. |
 | `vo-12.mp3` | 11 s | 22 | What we don’t stop: a deepfake on the number on file, four people working together, or money sent outside a checked run. |
-| `vo-13.mp3` | 6 s | 7 | Sah-fee. Changes, people, agents on the record. |
+| `vo-13.mp3` | 6 s | 6 | Sah-fee. Only verified context releases money. |
 
 - **`vo-03` is the tight one:** 25 words in 10 s is 150 words a minute; every other block is at most 124. If it runs over 10 s, raise the speaking rate slightly, or choose a shorter line in NARRATION.md first; never cut words in ElevenLabs only.
 - **Letters:** the lines write AI, ERP, MCP and U.S. Listen that the voice says them as letters ("A I", "E R P", "M C P", "U S"). If it reads "ERP" as a word, regenerate that clip with the spelled-out form ("E R P") in the pasted text only; the words stay the same.

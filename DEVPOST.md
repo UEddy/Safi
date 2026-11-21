@@ -14,21 +14,21 @@ Safi: Payment Verification
 
 ## Tagline
 
-Holds every bank-detail change until people other than the requester verify it, then checks every payment file against what they verified.
+Safi gives finance teams, and the AI agents working for them, the verified context to pay decisively. Only verified context can release money.
 
 (Short alternative: "We don't detect payment fraud. We make it irrelevant.")
 
 ## Inspiration
 
-Business email compromise cost US victims $3,046,598,558 across 24,768 complaints in 2025, about $123,000 per complaint (FBI IC3 2025 report). The most common move needs no malware: a "supplier" emails accounts payable with new bank details, and the next payment goes to the attacker. FinCEN describes criminals who "hack accounts and spoof domains to send familiar-looking messages seemingly from a trusted party" (FIN-2019-A005).
+Paying a supplier takes context: which account was verified, who asked for the change, and who checked it. Accounts payable is flooded with context that only claims things: an email with new bank details, an invoice, a note on a ticket. Business email compromise lives in the gap between the two. It cost US victims $3,046,598,558 across 24,768 complaints in 2025, about $123,000 per complaint (FBI IC3 2025 report). The most common move needs no malware: a "supplier" emails accounts payable with new bank details, and the next payment goes to the attacker. FinCEN describes criminals who "hack accounts and spoof domains to send familiar-looking messages seemingly from a trusted party" (FIN-2019-A005).
 
-Most defences try to spot the fake email. That fails exactly when it matters most: when the email really does come from the supplier's own, hacked mailbox. We wanted the opposite: a process where it doesn't matter how convincing the email is, because nothing in an email can release a payment.
+Most defences try to spot the fake email. That fails exactly when it matters most: when the email really does come from the supplier's own, hacked mailbox. We wanted the opposite: a process where it doesn't matter how convincing the email is, because only verified context can release a payment, and what a request claims is never verified context.
 
 Accounts payable teams already run on Jira Service Management (Atlassian runs its own Accounts Payable Service Desk on it), so Safi lives in that desk instead of asking AP to adopt another tool.
 
 ## What it does
 
-Safi is a Forge app for Jira Service Management. When a supplier or employee asks to change their bank details:
+Safi is a Forge app for Jira Service Management that keeps two kinds of context apart: what a request claims, and what has actually been verified. A request's text, an email, an invoice or a Confluence page is never evidence. Only Safi's registry records and its logged verification events are, and only they can release money. The same verified context answers the AP team in the desk and the AI agents working for them ("is it safe to pay?"); an agent counts as the person it acts for and never decides. When a supplier or employee asks to change their bank details:
 
 1. **Hold.** Safi opens a case and puts the payee on hold automatically, whether the request came through the portal or by email.
 2. **Callback.** A verifier who is not the requester calls a contact that has been on file for at least 14 days. A number from the request, an email signature or an invoice is never offered, and a contact added recently is greyed out as "cooling off". Every reveal of a contact value is written to the ledger before it is shown.
@@ -46,25 +46,33 @@ Around that core:
 - **A health check** on the admin page. It shows every control's state and, for anything that isn't OK, what Safi refuses until it is fixed. Where Forge can't see the answer (whether the validator is attached, whether Rovo is on), it says "Check by hand" and explains how.
 - **Judge mode.** On a site with no real Safi data, one press of **Set up judge demo** creates seven sample cases and payment runs through the real services, so a judge can try every moment alone, as themselves, in under 5 minutes. Sample people are a separate kind that only the seeder can create, and demo mode switches off for good after the first real import.
 
+## How it fits Codegeist 2026 (part of "What it does")
+
+[UNVERIFIED: the quoted theme, category and prize names are Eddy's copy of the Codegeist 2026 page; the page refused automated access on 2026-11-21. Check each quote against the live page before submitting.]
+
+The theme is "Build with context. Ship with confidence." Safi's context is the verified kind: registry records and logged verification events, kept apart from what a request claims, so a finance team can pay with confidence. We enter Apps for Business Teams, "Give business teams the context to act decisively": AP and finance teams act on one question, whether an account is verified and safe to pay, and Safi answers it from the record. For Best Agents: Safi Analyst is a `rovo:agent`, and its read-only actions are tools other Rovo agents can add too (a Rovo Studio agent, Payment runner, answered DO_NOT_PAY through the action tool "For Safi Analyst: Is it safe to pay", PC-SESSION.md P19); no agent can approve, release, sign, verify or write the registry. For Best app with Atlassian MCP: Safi's Forge app exposes a `rovo:mcp` server with two read-only tools, `is-safe-to-pay` and `get-case-status`, seen live from a Rovo Studio agent (2026-11-17) and logged as "an AI agent over MCP, for" the person asking.
+
 ## How Safi differs from existing tools (part of "What it does")
 
-Read on 2026-11-15 from public pages (sources below); most are the vendors' own descriptions, not independent tests. "Not in their public material" means we didn't find it there, not that it doesn't exist.
+Read from public pages (sources below): Trustpair's own pages on 2026-11-21; the others on 2026-11-15 (Eftsure's site could not be re-read on 2026-11-21). Most are the vendors' own descriptions, not independent tests. "Not in their public material" means we didn't find it there, not that it doesn't exist.
 
 | Tool | What it does | Where Safi differs |
 |---|---|---|
 | **Eftsure** (payee verification) | Verifies a payee's bank details through a bank link or a call from its analysts, on a phone number it sources independently, not one from emails or invoices [1] | Overlap: an independent callback. Eftsure's independent number source is stronger than Safi's rule, which only allows contacts already on file for 14 days. Safi runs the callback inside Jira by the customer's own people, with no data leaving Atlassian |
-| **Trustpair** (account validation) | Checks that an account exists and belongs to the vendor, using bank data in 200+ countries, and monitors vendor data for changes; a third-party listing says it also screens the outbound payment file before release [2][3] | Overlap: the payment-file check. Safi has no bank data; it binds the approved file to its hash and to the verified-account snapshot, and requires three different people to create, approve and release a run |
+| **Trustpair** (account validation) | Validates bank account ownership for vendors requesting bank changes, in 190 countries; monitors the vendor database continuously; analyses payment files; offers "4-eyes" validation workflows and traceability. It runs as its own web app, through an API and through 20+ connectors such as SAP, Oracle ERP Cloud and Coupa [2][3] | Overlap: bank-change checks, payment-file checks, two-person workflows. Safi has no bank data. It works inside the Jira Service Management desk where the request arrives, enforces separation of duties in the Jira workflow, and binds the approved file to its hash and the verified-account snapshot. Jira, AI agents and MCP were not in the Trustpair pages read [2][3] |
 | **PaymentWorks** (supplier onboarding) | Verifies new or changed bank details at submission, reviewed by a fraud operations team [4] | Safi holds the change inside the AP desk until people other than the requester verify it; there is no external review team |
 | **Confirmation of Payee (UK) and Verification of Payee (EU)** | The paying bank checks that the payee name matches the account before a payment (EU: Regulation (EU) 2024/886, mandatory from 9 October 2025) [5][6] | Complementary: it checks the payee name against the account at payment time [5]; it doesn't hold a change of bank details, or check who asked for the change and who verified it |
 | **Jira Service Management approvals, and approval apps on the Atlassian Marketplace** | Approval steps with several approvers and a required number of approvals [7]; some apps add a separation-of-duties rule so people can't approve what they added or assigned [8] | Safi's rules count an AI agent as the person it acts for (not in their public material); its activity is a hash-chained ledger that freezes releases on tampering (not in their public material) |
 | **MCP for AI agents** | An Eftsure MCP integration has been proposed, not confirmed as shipped [9] | Safi's `is-safe-to-pay` is a read-only MCP tool today: match or no match, never the stored account, every call ledgered as the agent for its person (seen live from a Rovo Studio agent, 2026-11-17; not yet from a client outside Atlassian) |
 
+What Safi does that these tools don't, in their public material: it works inside the Jira Service Management desk where the bank-change request arrives; it enforces separation of duties in the Jira workflow (four different people for a bank change, three for a payment run); it counts an AI agent as the person it acts for; it lets other agents ask before paying, over MCP; and it keeps a hash-chained ledger that freezes releases on tampering.
+
 What Safi does **not** do that some of these do: check accounts against bank data, source phone numbers independently, or offer indemnification.
 
 Sources:
 [1] https://www.eftsure.com/vendor-information/
-[2] https://trustpair.com/products/account-validation/
-[3] https://erpresearch.com/erp-add-ons/fraud-risk/trustpair
+[2] https://trustpair.com/ and https://trustpair.com/platform/vendor-onboarding/ (read 2026-11-21)
+[3] https://trustpair.com/platform/payment-security/ and https://trustpair.com/connect/ (read 2026-11-21)
 [4] https://help.paymentworks.com/knowledge-base/bank-verification-status-for-customers-not-on-payments
 [5] https://www.experian.co.uk/blogs/latest-thinking/guide/verification-of-payee/
 [6] https://www.netcetera.com/stories/news/reducing-fraud-by-verification-of-payee.html

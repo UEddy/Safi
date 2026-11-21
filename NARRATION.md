@@ -4,13 +4,13 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 ## Shot 1: Title card (0:00 to 0:06, target 6 seconds)
 
-**Caption:** A payment control that AI agents can’t talk into anything.
+**Caption:** Verified context, so finance teams and their AI agents can pay decisively.
 
 **Spoken** (save as `vo-01.mp3`):
 
-> A payment control that AI agents can’t talk their way around.
+> Verified context, so finance teams and their AI agents can pay decisively.
 
-11 words spoken, 110 words a minute.
+12 words spoken, 120 words a minute (Codegeist frame, 2026-11-21).
 
 ## Shot 2: Numbers card (0:06 to 0:20, target 14 seconds)
 
@@ -136,15 +136,15 @@ Needs the tamper drill (designed, not built; Eddy decides). Without it, use the 
 
 ## Shot 13: End card (2:37 to 2:43, target 6 seconds)
 
-**Caption:** Safi. Every change, every person, every agent, on the record.
+**Caption:** Safi. Only verified context releases money.
 
 **Spoken** (save as `vo-13.mp3`):
 
-> Sah-fee. Changes, people, agents on the record.
+> Sah-fee. Only verified context releases money.
 
-7 words spoken, 70 words a minute.
+6 words spoken, 60 words a minute (Codegeist frame, 2026-11-21).
 
-**Total:** 163 seconds (2:43), 303 words spoken with the drill, 112 words a minute on average. The busiest block is 150 words a minute (Eddy's wording, 2026-11-20).
+**Total:** 163 seconds (2:43), 303 words spoken with the drill (unchanged: shot 1 gained a word, shot 13 lost one), 112 words a minute on average. The busiest block is 150 words a minute (Eddy's wording, 2026-11-20).
 
 ## Optional: shot 9b, Jira refuses the status button (target 10 seconds)
 

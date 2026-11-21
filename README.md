@@ -6,7 +6,7 @@
   Safi: Payment Verification
 </h1>
 
-**Safi holds every change to a payee's bank details until people other than the requester verify it, then checks every payment file against what they verified.**
+**Safi gives finance teams, and the AI agents working for them, the verified context to pay decisively.** It keeps what a request claims apart from what has actually been verified: an email, request or page is never evidence, and only verified context (Safi's registry and its logged callbacks and approvals) can release money. Bank-detail changes are held until people other than the requester verify them, and every payment file is checked against what they verified.
 
 ## What's new
 
