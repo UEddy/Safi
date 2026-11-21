@@ -39,6 +39,12 @@ const JudgeDemo = ({ c, act }) => {
           <Stack space="space.100">
             <Text color="color.text.subtle">Step 1 is done: sample items in {c.judgeDemo.projectKey}. Do steps 2 to 8 yourself, in this order; the numbers match the judge path in JUDGES.md. Sample people did the steps before yours.</Text>
             <SectionMessage appearance="information"><Text>{c.panelHint}</Text><Text size="small">Jira admins: in the Safi panel's ••• menu, Show for all work items keeps it open on every work item.</Text></SectionMessage>
+            {c.demo.on && (
+              <Inline space="space.100" alignBlock="center" shouldWrap>
+                <Button isDisabled={busy} onClick={() => { setBusy(true); act('refreshDemoDates', {}).finally(() => setBusy(false)); }}>{busy ? 'Refreshing...' : 'Refresh demo dates'}</Button>
+                <Text size="small" color="color.text.subtle">Back after a few days? This sets the cooling-off sample contacts back to their day-one ages, so Acme's planted number is 10 days on file again. Sample data only; recorded in the ledger.</Text>
+              </Inline>
+            )}
             {c.demo.on && (c.judgeDemo.missing ?? []).length > 0 && (
               <SectionMessage appearance="discovery" title="New demo items">
                 <Stack space="space.100">

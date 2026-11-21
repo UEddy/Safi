@@ -101,7 +101,7 @@ export function actorBadge(row) {
 
 // Plain-language names for ledger actions (DESIGN.md 3.5: lead with what happened).
 const ACTION_TEXT = {
-  CASE_OPENED: 'Opened the case', HOLD_PLACED: 'Put the payee on hold', HOLD_KEPT: 'Kept the hold (another case is open)', HOLD_LIFTED: 'Lifted the hold',
+  DEMO_DATES_REFRESHED: 'Refreshed a demo contact date', CASE_OPENED: 'Opened the case', HOLD_PLACED: 'Put the payee on hold', HOLD_KEPT: 'Kept the hold (another case is open)', HOLD_LIFTED: 'Lifted the hold',
   VERIFIER_ASSIGNED: 'Assigned the verifier', ASSIGN_REFUSED: 'Refused a verifier assignment', CONTACT_REVEALED: 'Showed an on-file contact to the verifier',
   CONTACT_REVEAL_REFUSED: 'Refused to show a contact', CALLBACK_RECORDED: 'Recorded the callback', CALLBACK_REFUSED: 'Refused a callback record',
   APPROVED: 'Approved', APPROVAL_REFUSED: 'Refused an approval', ACCOUNT_VERIFIED: 'Wrote the verified account', CONTACT_VERIFIED: 'Wrote the verified contact',

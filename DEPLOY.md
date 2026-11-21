@@ -193,6 +193,14 @@ The install screen shows the app name in lower case, "safi". Leave it until judg
 - **Never rename with `forge register`:** it gives the app a new id and disconnects environments, variables and storage.
 
 
+## Run log, 2026-11-21: production 2.18.0 (Refresh demo dates)
+
+- `npm test` 493 of 493 pass; `forge lint` "No issues found."; plants P257 to P261 caught (each restored).
+- Standing-rule check before: `manifest.yml` unchanged (0 changed lines); both installations (one-atlas-huex, safi-judge-test) major version 2, "Up-to-date".
+- `forge deploy -e production --non-interactive` at about 09:37 UTC: production **2.18.0**, eligible for Runs on Atlassian, no scope notice.
+- Standing-rule check after: both installations major version **2**, "Up-to-date".
+- Why: Acme's planted number, seeded at 10 days on 2026-11-17 05:17 UTC, reached 14 days on 2026-11-21 about 05:17 UTC and became callable. **Refresh demo dates** (Judge demo card; Jira admin, demo mode only) sets the seeded cooling-off contacts back to 10 and 5 days, ledgered on each vendor as a demo action.
+
 ## Run log, 2026-11-20: production 2.17.0 (let Forge prompt for the user's permission; "Nothing was changed" once)
 
 - `npm test` 485 of 485 pass; `forge lint` "No issues found."; plants P254 to P256 caught (each restored).

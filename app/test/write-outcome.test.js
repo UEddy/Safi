@@ -24,7 +24,7 @@ test('every UI function is a read or a write; the writes are exactly the ones th
   assert.deepEqual(WRITES.sort(), [
     'acknowledgeAlarm', 'addMissingJudgeItems', 'approve', 'approveBreakGlass', 'approveFraudReview', 'approveFreezeLift', 'approveGroupChange', 'approveImport',
     'approveRun', 'assignVerifier', 'cancelGroupChange', 'confirmFirstPayment', 'engageFreeze', 'loadDemoData', 'markRecoveryStep', 'proposeGroupChange',
-    'proposeImport', 'recordCallback', 'rejectImport', 'reject', 'releaseRun', 'requestBreakGlass', 'revealContact', 'runSelfTest', 'runTamperDrill',
+    'proposeImport', 'recordCallback', 'refreshDemoDates', 'rejectImport', 'reject', 'releaseRun', 'requestBreakGlass', 'revealContact', 'runSelfTest', 'runTamperDrill',
     'setUpJudgeDemo', 'startRecovery'
   ].sort());
 });

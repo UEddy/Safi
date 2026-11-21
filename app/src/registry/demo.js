@@ -4,11 +4,13 @@
 //     (approveImport sets demo_mode to ENDED);
 //   - every demo payee is marked is_demo and its ledger rows say "Demo data".
 // It is the one exception to the dual-approved import (SPEC.md 7.3): a judge's site has a single admin.
-import { applyOnboardingRecord } from './service.js';
+import { applyOnboardingRecord, registryCaseId } from './service.js';
+import { appendLedger, appendIntent } from '../ledger/append.js';
+import { saltedHash } from '../crypto/hash.js';
 import { listVendors, OWNER } from './repo.js';
 import { hashAccount, normalizeContact } from '../crypto/hash.js';
 import { getControl, setControl } from '../controls/store.js';
-import { DAY_MS } from '../config.js';
+import { DAY_MS, CONFIG } from '../config.js';
 import { markDemoModeSince } from '../controls/demoWindow.js';
 
 export const DEMO_VENDORS = Object.freeze([
@@ -62,4 +64,49 @@ export async function loadDemoData(db, actor, { now = Date.now(), isAdmin = fals
     created.push(v.vendorId);
   }
   return { created, skipped: DEMO_VENDORS.length - created.length };
+}
+
+// Refresh demo dates (Eddy, 2026-11-21). Demo contact ages are set when the demo is loaded, so a few days later the
+// cooling-off contacts the story needs (Acme's planted number, 10 days; Dormant Paper's new phone, 5 days) pass the
+// 14-day minimum and become callable. This sets exactly those seeded contacts back to their seeded ages.
+//   - Jira admin only, demo mode only (refused once demo mode has ended, or while a real payee exists);
+//   - only seeded contacts on vendors marked is_demo: the planted number by its seeded id, the young phone by the
+//     seed's own value, added by the seed (no source case) and still ACTIVE;
+//   - never a real vendor, a contact added by a case, an account, a case or the registry version;
+//   - every change is written to that vendor's ledger as a demo action, with the old and new dates.
+export const DEMO_COOLING_CONTACTS = Object.freeze(DEMO_VENDORS.flatMap((v) => [
+  ...(v.planted ? [{ vendorId: v.vendorId, contactId: `demo-planted-${v.vendorId}`, ageDays: v.planted.ageDays }] : []),
+  ...(v.phoneAgeDays < CONFIG.contactMinAgeDays ? [{ vendorId: v.vendorId, phone: v.phone, ageDays: v.phoneAgeDays }] : [])
+]));
+const iso = (ms) => new Date(Number(ms)).toISOString();
+
+export async function refreshDemoDates(db, actor, { now = Date.now(), isAdmin = false } = {}) {
+  if (actor?.kind !== 'HUMAN' || !isAdmin) throw fail('ADMIN_ONLY', 'Only a Jira admin can refresh demo dates.');
+  const mode = await demoModeState(db);
+  if (!mode.on) throw fail('DEMO_MODE_OFF', 'Demo dates can only be refreshed while demo mode is on. Nothing was changed.');
+  const moved = [];
+  for (const t of DEMO_COOLING_CONTACTS) {
+    const [v] = await db.query('SELECT vendor_id, is_demo FROM vendors WHERE vendor_id = ?', [t.vendorId]);
+    if (!v || Number(v.is_demo) !== 1) continue;
+    const rows = t.contactId
+      ? await db.query("SELECT contact_id, on_file_since FROM contacts WHERE contact_id = ? AND owner_type = 'VENDOR' AND owner_id = ? AND status = 'ACTIVE'", [t.contactId, t.vendorId])
+      : await db.query("SELECT contact_id, on_file_since FROM contacts WHERE owner_type = 'VENDOR' AND owner_id = ? AND kind = 'PHONE' AND value_hash = ? AND source_case_id IS NULL AND status = 'ACTIVE'",
+        [t.vendorId, saltedHash(`PHONE|${normalizeContact('PHONE', t.phone)}`)]);
+    for (const c of rows) {
+      const from = Number(c.on_file_since);
+      const to = now - t.ageDays * DAY_MS;
+      if (from === to) continue;
+      const caseId = registryCaseId(OWNER.VENDOR, t.vendorId);
+      await appendIntent(db, caseId, actor, 'REFRESH_DEMO_DATES', { contactId: c.contact_id }, { now });
+      const res = await db.exec('UPDATE contacts SET on_file_since = ? WHERE contact_id = ? AND on_file_since = ?', [to, c.contact_id, from]);
+      if (res.affectedRows !== 1) continue;
+      await appendLedger(db, caseId, {
+        actor, action: 'DEMO_DATES_REFRESHED', field: 'contact_on_file_since', oldValue: iso(from), newValue: iso(to),
+        reason: `Demo data: a cooling-off sample contact set back to ${t.ageDays} days on file, as on the day the demo was set up (demo mode only)`,
+        evidenceRef: { demo: true, contactId: c.contact_id, ageDays: t.ageDays }
+      }, { now });
+      moved.push({ vendorId: t.vendorId, contactId: c.contact_id, ageDays: t.ageDays });
+    }
+  }
+  return { moved };
 }

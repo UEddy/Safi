@@ -12,7 +12,7 @@ import { liftStrandedHolds } from '../cases/hold.js';
 import { openAlarms, acknowledgeAlarm } from '../controls/alarms.js';
 import { requestBreakGlass, approveBreakGlass, listBreakGlass } from '../controls/breakGlass.js';
 import { proposeImport, approveImport, rejectImport, listImports, IMPORT_COLUMNS } from '../registry/import.js';
-import { demoModeState } from '../registry/demo.js';
+import { demoModeState, refreshDemoDates } from '../registry/demo.js';
 import { formatWhen } from '../cases/view.js';
 import { setUpJudgeDemo, judgeDemoChecklist, PANEL_HINT, demoAdminAssist, FREEZE_STEP, addMissingJudgeItems, missingJudgeItems } from '../judge/seed.js';
 import { judgeSteps } from '../judge/steps.js';
@@ -134,6 +134,11 @@ export function adminHandlers(db, deps) {
       // over groups already set). Pressing the button again retries this if the group lookup failed.
       await seedDemoGroups(db, actor, { getUserGroups: deps.getUserGroups, now: now() });
       return r;
+    },
+
+    // Back after a few days: the cooling-off sample contacts go back to their day-one ages (registry/demo.js).
+    async refreshDemoDates(req) {
+      return refreshDemoDates(db, await admin(req), { now: now(), isAdmin: true });
     },
 
     // A judge demo set up before an item existed gets it here (demo mode only; seed.js addMissingJudgeItems).
