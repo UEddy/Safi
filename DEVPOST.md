@@ -48,7 +48,7 @@ Around that core:
 
 ## How it fits Codegeist 2026 (part of "What it does")
 
-[UNVERIFIED: the quoted theme, category and prize names are Eddy's copy of the Codegeist 2026 page; the page refused automated access on 2026-11-21. Check each quote against the live page before submitting.]
+[Verified by Eddy against the live Codegeist 2026 page, 2026-11-21: the theme, the category and the two prize names quoted below.]
 
 The theme is "Build with context. Ship with confidence." Safi's context is the verified kind: registry records and logged verification events, kept apart from what a request claims, so a finance team can pay with confidence. We enter Apps for Business Teams, "Give business teams the context to act decisively": AP and finance teams act on one question, whether an account is verified and safe to pay, and Safi answers it from the record. For Best Agents: Safi Analyst is a `rovo:agent`, and its read-only actions are tools other Rovo agents can add too (a Rovo Studio agent, Payment runner, answered DO_NOT_PAY through the action tool "For Safi Analyst: Is it safe to pay", PC-SESSION.md P19); no agent can approve, release, sign, verify or write the registry. For Best app with Atlassian MCP: Safi's Forge app exposes a `rovo:mcp` server with two read-only tools, `is-safe-to-pay` and `get-case-status`, seen live from a Rovo Studio agent (2026-11-17) and logged as "an AI agent over MCP, for" the person asking.
 
