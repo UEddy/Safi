@@ -56,7 +56,7 @@ Safi's real ledger is never changed: **Verify whole ledger** on the **Self-test*
 
 ### Jira's own status button (covered by the in-code hold)
 
-In the judge demo project, payment runs have no **Approved** or **Released** status, so Jira's status button has nothing to move them to. Wherever a workflow does have those statuses, Safi's **in-code hold** moves any payment run that reaches Approved or Released without Safi's record, or with a file Safi didn't approve, back to where Safi's record says it is, within about 3 minutes, and comments who moved it. With the validator below, Jira refuses the move outright.
+In the judge demo project, payment runs have no **Approved** or **Released** status, so Jira's status button has nothing to move them to. Wherever a workflow does have those statuses, Safi's **in-code hold** moves any payment run that reaches Approved or Released without Safi's record, or with a file Safi didn't approve, back to where Safi's record says it is, within about 3 minutes, and comments who moved it. With the validator below, Jira refuses the move outright; the video shows it from 1:54 (a test project set up as below, 2026-11-22).
 
 ### Optional: see Jira itself refuse a transition (the workflow validator, 3 steps)
 
@@ -66,7 +66,7 @@ In the judge demo project, payment runs have no **Approved** or **Released** sta
 
 ## A payment agent asks Safi first (Rovo Studio, "Payment runner")
 
-This shows README "What's new" item 2: an agent that isn't Safi's own asks Safi before paying, and the question is ledgered. It was run on the demo site on 2026-11-17 and again on 2026-11-20: Payment runner answered DO_NOT_PAY, ACCOUNT_MISMATCH, and the Registry showed the entry "an AI agent over MCP, for" the person asking (the video shows it from 1:54). Menu paths come from Atlassian's Rovo MCP tutorial (https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/) and the Rovo Studio guide (https://support.atlassian.com/rovo/docs/create-and-edit-agents/), read 2026-11-16. If a name on screen differs, use the nearest match and write down what it said.
+This shows README "What's new" item 2: an agent that isn't Safi's own asks Safi before paying, and the question is ledgered. It was run on the demo site on 2026-11-17 and again on 2026-11-20: Payment runner answered DO_NOT_PAY, ACCOUNT_MISMATCH, and the Registry showed the entry "an AI agent over MCP, for" the person asking (the video shows it from 2:04). Menu paths come from Atlassian's Rovo MCP tutorial (https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/) and the Rovo Studio guide (https://support.atlassian.com/rovo/docs/create-and-edit-agents/), read 2026-11-16. If a name on screen differs, use the nearest match and write down what it said.
 
 **Before you start**
 - **Install.** Use the Safi you installed from the link. (The demo site's old development install was removed on 2026-11-17; `forge install list` shows only the production installs.)

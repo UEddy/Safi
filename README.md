@@ -13,8 +13,8 @@
 Callbacks and dual approval are long-standing practice. These three are not:
 
 1. **An agent counts as the person it acts for.** Safi Analyst never takes a deciding role, and when it acts for you, Safi treats it as you: if you requested a change, your agent can't verify it. Seen live (2026-11-15). **Where:** JUDGES.md judge path, step 4 (item 5, Dormant Paper, then Rovo chat).
-2. **Other AI agents ask Safi before paying.** Any agent built in Rovo Studio can add Safi's read-only **Is it safe to pay** tool (`mcp-is-safe-to-pay`, from Safi's `rovo:mcp` module) and get PAY or DO_NOT_PAY with a reason, never the account on record. Every question is written to Safi's ledger as "an AI agent over MCP, for <person>". Seen live on the demo site (2026-11-17 and 2026-11-20, and in the video from 1:54): a Rovo Studio agent got DO_NOT_PAY (ACCOUNT_MISMATCH), and the Registry showed the ledger entry. Not yet called from a client outside Atlassian. **Where:** JUDGES.md, "A payment agent asks Safi first (Rovo Studio)".
-3. **The ledger freezes releases by itself.** Safi checks its hash-chained ledger every hour. If an entry was edited, deleted or forged, Safi raises the alarm "Ledger check failed" and freezes every release, and two admins must unfreeze. In demo mode a judge can trigger it: **Run tamper drill** edits one entry in a copy of a demo case's ledger, and Safi's real check catches it and freezes. Seen live (2026-11-17, and in the video from 2:08): automatic freeze with a Drill tag, unfrozen by two admins, whole ledger still intact. **Where:** admin page, card **Release freeze** > **Tamper drill**, then tab **Alarms**.
+2. **Other AI agents ask Safi before paying.** Any agent built in Rovo Studio can add Safi's read-only **Is it safe to pay** tool (`mcp-is-safe-to-pay`, from Safi's `rovo:mcp` module) and get PAY or DO_NOT_PAY with a reason, never the account on record. Every question is written to Safi's ledger as "an AI agent over MCP, for <person>". Seen live on the demo site (2026-11-17 and 2026-11-20, and in the video from 2:04): a Rovo Studio agent got DO_NOT_PAY (ACCOUNT_MISMATCH), and the Registry showed the ledger entry. Not yet called from a client outside Atlassian. **Where:** JUDGES.md, "A payment agent asks Safi first (Rovo Studio)".
+3. **The ledger freezes releases by itself.** Safi checks its hash-chained ledger every hour. If an entry was edited, deleted or forged, Safi raises the alarm "Ledger check failed" and freezes every release, and two admins must unfreeze. In demo mode a judge can trigger it: **Run tamper drill** edits one entry in a copy of a demo case's ledger, and Safi's real check catches it and freezes. Seen live (2026-11-17, and in the video from 2:18): automatic freeze with a Drill tag, unfrozen by two admins, whole ledger still intact. **Where:** admin page, card **Release freeze** > **Tamper drill**, then tab **Alarms**.
 
 ## The problem
 
@@ -58,8 +58,8 @@ From the demo video (production app, demo site).
 
 ## What is not built or not yet shown
 
-- **Seen live on the production app:** a JSM portal request held within seconds (AP-2, 2026-11-20: created 17:40:12 UTC, held 17:40:17 UTC by Safi's log).
-- **Not seen live yet:** a JSM email request being held; Jira's own status button refused by the workflow validator; break-glass; the recovery clock; two-admin settings changes; Safi's MCP tools called from a client outside Atlassian (a Rovo Studio agent has called them on the demo site).
+- **Seen live on the production app:** a JSM portal request held within seconds (AP-2, 2026-11-20: created 17:40:12 UTC, held 17:40:17 UTC by Safi's log); Jira's own status button refused by the workflow validator, for both Approved and Released (a test project, 2026-11-22, and in the video from 1:54).
+- **Not seen live yet:** a JSM email request being held; break-glass; the recovery clock; two-admin settings changes; Safi's MCP tools called from a client outside Atlassian (a Rovo Studio agent has called them on the demo site).
 - **Not built:** the setup wizard; settings beyond groups; invoice PDF scanning; a ledger export.
 - **Not pursued:** notifying the contact on file before a change; the callback to a contact on file for 14 days is the control.
 

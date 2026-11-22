@@ -92,7 +92,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 36 words spoken, 120 words a minute.
 
-## Shot 10: Moment 4, new idea 2 of 3: another agent asks first (1:54 to 2:08, target 14 seconds)
+## Shot 10: Moment 4, new idea 2 of 3: another agent asks first (2:04 to 2:18, target 14 seconds)
 
 **Caption:** Other AI agents can ask Safi first. This payment agent from Rovo Studio calls Safi’s MCP tool. Do not pay: account mismatch. Logged as acting for me.
 
@@ -102,7 +102,7 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 30 words spoken, 129 words a minute.
 
-## Shot 11: Moment 5, new idea 3 of 3: the ledger freezes releases itself (2:08 to 2:26, target 18 seconds)
+## Shot 11: Moment 5, new idea 3 of 3: the ledger freezes releases itself (2:18 to 2:36, target 18 seconds)
 
 Needs the tamper drill (designed, not built; Eddy decides). Without it, use the fallback block below instead.
 
@@ -124,7 +124,7 @@ Needs the tamper drill (designed, not built; Eddy decides). Without it, use the 
 
 35 words spoken, 117 words a minute.
 
-## Shot 12: Limits card (2:26 to 2:37, target 11 seconds)
+## Shot 12: Limits card (2:36 to 2:47, target 11 seconds)
 
 **Caption:** What we don’t stop: a deepfake on the number on file, four people working together, or money sent outside a checked run.
 
@@ -134,7 +134,7 @@ Needs the tamper drill (designed, not built; Eddy decides). Without it, use the 
 
 22 words spoken, 120 words a minute.
 
-## Shot 13: End card (2:37 to 2:43, target 6 seconds)
+## Shot 13: End card (2:47 to 2:53, target 6 seconds)
 
 **Caption:** Safi. Every change verified, every person and agent on the record.
 
@@ -144,9 +144,9 @@ Needs the tamper drill (designed, not built; Eddy decides). Without it, use the 
 
 11 words spoken, 110 words a minute.
 
-**Total:** 163 seconds (2:43), 315 words spoken with the drill, 116 words a minute on average. The busiest block is 129 words a minute. Final script, Eddy, 2026-11-21: his original voiceover with the Codegeist opening and close.
+**Total:** 173 seconds (2:53) with shot 9b, 336 words spoken with the drill, 117 words a minute on average. The busiest block is shot 7, 146 words a minute (draft 8b). Final script, Eddy, 2026-11-21: his original voiceover with the Codegeist opening and close.
 
-## Optional: shot 9b, Jira refuses the status button (target 10 seconds)
+## Shot 9b: Jira refuses the status button (1:54 to 2:04, target 10 seconds)
 
 **Caption:** Even Jira’s own status button can’t approve a payment run. Only Safi’s screen can.
 
@@ -154,4 +154,4 @@ Needs the tamper drill (designed, not built; Eddy decides). Without it, use the 
 
 > Even Jira’s own status button can’t approve a payment run. Only Sah-fee’s screen can.
 
-14 words, 84 words a minute. Adds 10 seconds: total 2:53.
+14 words, 84 words a minute. In the video since draft 8 (2026-11-22), between shots 9 and 10.

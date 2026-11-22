@@ -20,11 +20,11 @@ How Eddy makes the narration audio for [VIDEO.md](VIDEO.md) with ElevenLabs text
 | 7 | `vo-07.mp3` | 1:13 | 2190 | 14 s | 420 |
 | 8 | `vo-08.mp3` | 1:27 | 2610 | 9 s | 270 |
 | 9 | `vo-09.mp3` | 1:36 | 2880 | 18 s (was 22, then 19) | 540 |
-| 10 | `vo-10.mp3` (new text) | 1:54 | 3420 | 14 s (was 13) | 420 |
-| 11 | `vo-11.mp3` (new text: drill, or the fallback) | 2:08 | 3840 | 18 s (was 16) | 540 |
-| 12 | `vo-12.mp3` | 2:26 | 4380 | 11 s | 330 |
-| 13 | `vo-13.mp3` | 2:37 | 4710 | 6 s | 180 |
-| 9b (optional) | `vo-09b.mp3` | after shot 9 | shift every later block by 300 frames | 10 s | 300 |
+| 9b | `vo-09b.mp3` | 1:54 | 3420 | 10 s | 300 |
+| 10 | `vo-10.mp3` (new text) | 2:04 | 3720 | 14 s (was 13) | 420 |
+| 11 | `vo-11.mp3` (new text: drill, or the fallback) | 2:18 | 4140 | 18 s (was 16) | 540 |
+| 12 | `vo-12.mp3` | 2:36 | 4680 | 11 s | 330 |
+| 13 | `vo-13.mp3` | 2:47 | 5010 | 6 s | 180 |
 
 **Clip changes (2026-11-17, the idea-first opening):** `vo-01` and `vo-02` have new text: regenerate both. `vo-09` keeps its words; regenerate it only if it runs over 18 s. Blocks 3 to 9 start 30 frames later; blocks 10 to 13 keep their start frames; the total stays 4,890 frames.
 

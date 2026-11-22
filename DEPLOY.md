@@ -193,6 +193,14 @@ The install screen shows the app name in lower case, "safi". Leave it until judg
 - **Never rename with `forge register`:** it gives the app a new id and disconnects environments, variables and storage.
 
 
+## Run log, 2026-11-22: production 2.21.0 (judge time: about 5 to 6 minutes)
+
+- `npm test` 507 of 507 pass; `forge lint` "No issues found."; plant P268 caught (restored).
+- Standing-rule check before: `manifest.yml` unchanged since 64f603b (2026-11-17), so no permission change; both installations (one-atlas-huex, safi-judge-test) major version 2, "Up-to-date".
+- `forge deploy -e production --non-interactive`: "Deployed safi to the production environment."; production **2.21.0**, eligible for Runs on Atlassian, no scope notice. Planned as 2.20.1: Forge numbers each deploy itself (the minor goes up), so it is 2.21.0.
+- Standing-rule check after: both installations major version **2**, "Up-to-date".
+- Why: Eddy, 2026-11-22. The judge path hasn't been timed on a fresh site, so the admin page's Judge demo card and the callback screen's "Judging Safi?" note say "about 5 to 6 minutes" (were "under 5 minutes"), as README, DEVPOST and JUDGES now do.
+
 ## Run log, 2026-11-22: production 2.20.0 (role check outcome in the case Activity)
 
 - `npm test` 504 of 504 pass; `forge lint` "No issues found."; plants P265 to P267 caught (each restored).

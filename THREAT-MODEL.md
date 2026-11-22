@@ -27,7 +27,7 @@ Rule numbers refer to SPEC.md: core rules 1 to 8, actor rules R1 to R5, payment-
 - Moved to YES in the 2026-11-14 block: A13, A14, B1, B10, F3, G4, H2, H8.
 
 Browser evidence since then:
-- A1: AP-1 held from the portal, B03, on the development install (2026-11-15; that install and its data were removed on 2026-11-17). Not yet seen on production: PC-SESSION P22 step 9.
+- A1: AP-1 held from the portal, B03, on the development install (2026-11-15; that install and its data were removed on 2026-11-17). Seen on production: AP-2, a portal request held within seconds (2026-11-20, created 17:40:12 UTC, held 17:40:17 UTC by Safi's log).
 - A6: judge path step 2, session 4.
 - B1 and H2: step 5, sessions 4 and 7.
 - G4 and B8: the freeze, the tamper drill and Verify whole ledger, P06, P14.
@@ -1110,7 +1110,7 @@ Labels: FIXTURE (offline test) and LIVE (demo site). F01 to F44 are kept from th
 | F41 | B8 | Scan for UPDATE or DELETE on the ledger; tamper one row | None found; verify reports the broken row | FIXTURE |
 | F42 | Recovery | Mark a released line "paid to unverified account" | 72-hour clock; recall and IC3 checklist drafted; human send step | FIXTURE + LIVE |
 | F43 | D10 | Site without Rovo | All gates work; agent UI hidden with a notice | LIVE |
-| F44 | Judge path | Fresh site: install, setup, Load demo data, five moments | Under 5 minutes | LIVE |
+| F44 | Judge path | Fresh site: install, setup, Load demo data, five moments | About 5 to 6 minutes (not yet timed on a fresh site: PC-SESSION session 15) | LIVE |
 | F45 | A5 | Comment with a new IBAN on an open legit case | Requested account unchanged; no new case | FIXTURE |
 | F46 | A8 | Callback on the on-file number without the current-last-four step | CONFIRMED can't be recorded | FIXTURE |
 | F47 | A11 | Invoice PDF containing a QR image | Flag "image or QR present: not verified" (stretch) | FIXTURE |
