@@ -44,7 +44,7 @@ Around that core:
 - **Two-person controls.** One admin can freeze releases, but two must agree to lift the freeze. Break-glass lets two admins pay one urgent run, only to accounts Safi already verified. Alarms need two acknowledgements.
 - **A recovery clock.** When a payment is reported as already sent to a wrong account, a named person starts a 72-hour countdown. Safi drafts the bank recall request (asking for a recall or reversal and a Hold Harmless Letter or Letter of Indemnity, as FBI IC3 guidance advises), the IC3 complaint checklist and an internal notice. Safi sends nothing itself; a human sends each one and marks it done. An overdue clock raises an alarm.
 - **A health check** on the admin page. It shows every control's state and, for anything that isn't OK, what Safi refuses until it is fixed. Where Forge can't see the answer (whether the validator is attached, whether Rovo is on), it says "Check by hand" and explains how.
-- **Judge mode.** On a site with no real Safi data, one press of **Set up judge demo** creates seven sample cases and payment runs through the real services, so a judge can try every moment alone, as themselves, in under 5 minutes. Sample people are a separate kind that only the seeder can create, and demo mode switches off for good after the first real import.
+- **Judge mode.** On a site with no real Safi data, one press of **Set up judge demo** creates seven sample cases and payment runs through the real services, so a judge can try every moment alone, as themselves, in about 5 to 6 minutes. Sample people are a separate kind that only the seeder can create, and demo mode switches off for good after the first real import.
 
 ## How it fits Codegeist 2026 (part of "What it does")
 
@@ -107,7 +107,7 @@ Sources:
 - An AI agent that is useful and provably powerless: the build fails if it gains an approve, release, verify or registry-write action.
 - An AI-to-AI safety check: another agent can ask `is-safe-to-pay` before it pays, and the question itself is recorded in a hash-chained ledger.
 - Fail-closed everywhere: a failed lookup, a missing key, a failed ledger write or a failed check refuses the action instead of guessing.
-- A judge can see the main attack patterns stopped on their own site in under 5 minutes, without a second account.
+- A judge can see the main attack patterns stopped on their own site in about 5 to 6 minutes, without a second account.
 
 ## What we learned
 

@@ -218,7 +218,7 @@ const DemoBar = () => {
       {d.judgeDemoAvailable && !d.judgeDemoSetUp && (
         <SectionMessage appearance="information" title="Judging Safi?">
           <Stack space="space.100">
-            <Text>Step 1: a Jira admin opens Jira settings, Apps, Safi, and presses Set up judge demo. It creates seven sample cases to try, alone, in under 5 minutes.</Text>
+            <Text>Step 1: a Jira admin opens Jira settings, Apps, Safi, and presses Set up judge demo. It creates seven sample cases to try, alone, in about 5 to 6 minutes.</Text>
             <Inline><Button onClick={() => router.navigate({ target: 'module', moduleKey: 'safi-admin' })}>Open the Safi admin page</Button></Inline>
           </Stack>
         </SectionMessage>

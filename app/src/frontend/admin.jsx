@@ -86,7 +86,7 @@ const JudgeDemo = ({ c, act }) => {
           </Stack>
         ) : (
           <Stack space="space.100">
-            <Text color="color.text.subtle">Creates seven sample cases and payment runs, at every stage, in a project you pick, so you can try every Safi moment alone in under 5 minutes. Only possible while this site has no real Safi data.</Text>
+            <Text color="color.text.subtle">Creates seven sample cases and payment runs, at every stage, in a project you pick, so you can try every Safi moment alone in about 5 to 6 minutes. Only possible while this site has no real Safi data.</Text>
             {projects === null ? <Spinner size="small" label="Loading projects" /> : projects.length === 0 ? <Text>No project found. Create a company-managed project first.</Text> : (
               <Select name="project" placeholder="Pick a project" options={projects.map((p) => ({ label: `${p.name} (${p.key})`, value: p.key }))} onChange={(o) => setProject(o?.value ?? null)} />
             )}
