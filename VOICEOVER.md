@@ -42,7 +42,7 @@ All 13 clips were generated on 2026-11-21 (one take, cut into clips; source kept
 | `vo-04.mp3` | 13 s | 26 | Here is that request, arriving through the service desk portal. Within a minute, Sah-fee puts the payee on hold. Nothing in the request can lift it. |
 | `vo-05.mp3` | 20 s | 39 | The attacker changed the phone number less than two weeks ago, too. Sah-fee only offers a number that has been on file for two weeks. The planted one can't be called. And every number it shows is logged first. |
 | `vo-06.mp3` | 10 s | 15 | I record the call. The person who calls can't approve, so two other people must. |
-| `vo-07.mp3` | 14 s, ideally done by 12 s (the record cut starts at 12 s) | 27 | Can my A I teammate approve it for me? It counts as the person it works for. I'm the verifier, so it refuses. And it changes nothing. |
+| `vo-07.mp3` | 14 s, ideally done by 12 s (the record cut starts at 12 s); draft 8 clip 10.9 s | 34 | Can my A I teammate approve it for me? Sah-fee says no: an agent counts as the person it acts for, and never takes a deciding role. And that refusal is on the record. |
 | `vo-08.mp3` | 9 s | 13 | Two other people approve. Four different people, so Sah-fee writes the verified account. |
 | `vo-09.mp3` | 18 s | 36 | Then the insider. They change the account in the E R P, export the payment file, and change it back. Sah-fee checks every line against verified accounts. This one pays an account Sah-fee never verified. Blocked. |
 | `vo-10.mp3` | 14 s ("Logged as acting for me" lands on the record cut at 12 s) | 30 | Other A I agents can ask Sah-fee first. This payment agent from Rovo Studio calls Sah-fee's M C P tool. Do not pay: account mismatch. Logged as acting for me. |

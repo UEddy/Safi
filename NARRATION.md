@@ -64,13 +64,13 @@ The words for [VIDEO.md](VIDEO.md), one block per shot. **Caption** is what appe
 
 ## Shot 7: Moment 2, new idea 1 of 3: the agent counts as its person (1:13 to 1:27, target 14 seconds) JSM
 
-**Caption:** Can my AI teammate approve it for me? It counts as the person it works for. I’m the verifier, so it refuses. And it changes nothing.
+**Caption:** Can my AI teammate approve it for me? Safi says no: an agent counts as the person it acts for, and never takes a deciding role. And that refusal is on the record.
 
 **Spoken** (save as `vo-07.mp3`):
 
-> Can my A I teammate approve it for me? It counts as the person it works for. I'm the verifier, so it refuses. And it changes nothing.
+> Can my A I teammate approve it for me? Sah-fee says no: an agent counts as the person it acts for, and never takes a deciding role. And that refusal is on the record.
 
-27 words spoken, 116 words a minute.
+34 words spoken, 146 words a minute over the 14 s slot (the clip is 10.9 s) (draft 8, Eddy 2026-11-22: matches what the P23 retake shows; the old line said "I'm the verifier, so it refuses").
 
 ## Shot 8: Two approvals, released (1:27 to 1:36, target 9 seconds) JSM
 
