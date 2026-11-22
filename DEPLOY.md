@@ -193,6 +193,14 @@ The install screen shows the app name in lower case, "safi". Leave it until judg
 - **Never rename with `forge register`:** it gives the app a new id and disconnects environments, variables and storage.
 
 
+## Run log, 2026-11-22: production 2.20.0 (role check outcome in the case Activity)
+
+- `npm test` 504 of 504 pass; `forge lint` "No issues found."; plants P265 to P267 caught (each restored).
+- Standing-rule check before: `manifest.yml` unchanged since 64f603b (2026-11-17, before 2.19.0), so no permission change; both installations (one-atlas-huex, safi-judge-test) major version 2, "Up-to-date".
+- `forge deploy -e production --non-interactive`: "Deployed safi to the production environment."; production **2.20.0**, eligible for Runs on Atlassian, no scope notice.
+- Standing-rule check after: both installations major version **2**, "Up-to-date".
+- Why: Eddy, 2026-11-22. A "Checked who may take a role" row by an agent for a person now shows a red **Refused** lozenge (UI Kit `danger`) and, beside it, the role in words and the person's result, read from the stored ledger entry. Not yet seen in the browser: MC-73's Activity in light and dark themes.
+
 ## Run log, 2026-11-21: production 2.19.0 (callback header state, plain-words case status, alarm text follows the freeze)
 
 - `npm test` 498 of 498 pass; `forge lint` "No issues found."; plants P262 to P264 caught (each restored).
