@@ -71,7 +71,7 @@ Source: the private repo UEddy/safi-clips at 867142a (13 clips and SHOTS.md), co
 
 Cards: shot 3 ("Who it is for") and shot 12 ("Honest limits") are built from the On screen text above, on brand (DESIGN.md): Paper, the Clasp, a Teal rule and IBM Plex Mono eyebrow, Inter in Ink and Slate; each element fades in under 600 ms. The corner label "New idea 2 of 3" sits top left in shot 10 (top right would cover the chat question). Annotations are drawn as overlays (dashed outline and a labelled tag), never as UI.
 
-Still open: the record-cut stills 07b and 10b are placeholders until the two PNGs reach the project (they are swapped in automatically).
+Record cuts: the real stills (PC-SESSION session 13, 1536 x 674) are in shots 7 and 10 since draft 3 (2026-11-22), fitted between the label and the caption, not cropped. They show the mouse pointer as captured.
 
 ## Stills for the record cuts in shots 7 and 10 (Claude in Chrome, production demo site)
 
