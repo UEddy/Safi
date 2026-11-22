@@ -1,6 +1,6 @@
 # Safi: Payment Verification (Devpost draft)
 
-Draft of every Devpost field, updated 2026-11-20 (production 2.15.0; browser results from PC-SESSION.md sessions 2 to 13). **Rule for this draft: claim only what is built and tested.** Where something is built but not yet seen working in a browser, it says so. Before submitting, re-read every line against PC-SESSION.md and delete or reword anything that didn't pass.
+Draft of every Devpost field, updated 2026-11-22 (production 2.19.0; browser results from PC-SESSION.md sessions 2 to 13 and the recording sessions of 2026-11-20 and 2026-11-21). **Rule for this draft: claim only what is built and tested.** Where something is built but not yet seen working in a browser, it says so. Before submitting, re-read every line against PC-SESSION.md and delete or reword anything that didn't pass.
 
 UNVERIFIED: the exact field list and character limits of the Codegeist 2026 submission form. The fields below are the ones Eddy listed; check them against the live form before pasting.
 
@@ -82,7 +82,7 @@ Sources:
 
 ## How we built it
 
-- **Forge, Runs on Atlassian.** No egress, no external servers, no app-side LLM spend. `forge deploy` reports the app as eligible for the Runs on Atlassian program (version 4.1.0, development environment).
+- **Forge, Runs on Atlassian.** No egress, no external servers, no app-side LLM spend. `forge deploy` reports the app as eligible for the Runs on Atlassian program (production 2.19.0, 2026-11-21, DEPLOY.md).
 - **Modules:** `jira:issuePanel` (case panel), `jira:globalPage` (callback screen and registry), `jira:adminPage` (controls, import, recovery, health, self-test), `jira:workflowValidator` (payment-run gate), `trigger` on created and updated work items (intake and tamper detection), `scheduledTrigger` (hourly ledger check and recovery clocks), `rovo:agent` with four GET actions, a `rovo:skill` for the separation-of-duties check, and `rovo:mcp`.
 - **UI Kit** (`@forge/react`) and Atlassian Design System tokens, light and dark themes, nothing loaded from outside.
 - **Forge SQL** (TiDB) for the registry, cases, payment runs, controls and the ledger, with numbered migrations and an in-app self-test that runs the SQL on the real database.
@@ -126,7 +126,7 @@ Sources:
 
 ## Known limitations (state these on the page)
 
-- **What has and hasn't been seen in a browser (2026-11-15 to 2026-11-20).**
+- **What has and hasn't been seen in a browser (2026-11-15 to 2026-11-21).**
   - **Seen on the production app:**
     - judge path steps 2 to 8, including the freeze, the demo admin's 1 of 2 and unfreezing;
     - the self-test (12 of 12);
@@ -134,8 +134,9 @@ Sources:
     - all five attack drills reading Blocked;
     - the prompt-injection item answered from records;
     - a Rovo Studio agent calling Safi's MCP tool, with the call in the ledger;
-    - installing from the shared link on a fresh site, where steps 2, 3, 5 and 5b passed.
-  - **Not yet seen in a browser:** a JSM portal request held on the production app (it was seen on the development app on 2026-11-15; that install's data is gone), a request arriving by email, the recovery clock, break-glass, a two-admin settings change, Jira's own status button refused by the workflow validator, and Safi's MCP tools called from a client outside Atlassian. [Update this line after each browser session.]
+    - installing from the shared link on a fresh site, where steps 2, 3, 5 and 5b passed;
+    - a JSM portal request held within seconds (AP-2, 2026-11-20: created 17:40:12 UTC, held 17:40:17 UTC by Safi's log).
+  - **Not yet seen in a browser:** a request arriving by email, the recovery clock, break-glass, a two-admin settings change, Jira's own status button refused by the workflow validator, and Safi's MCP tools called from a client outside Atlassian. [Update this line after each browser session.]
 - A deepfake voice or a hijacked phone line answering the number on file can pass the callback. Two other people still approve, and the payment file is still bound to the registry.
 - Four colluding people, or an admin who makes a collaborator eligible, can get a change through.
 - Payments made outside a Safi-gated payment run, QR codes or links on invoices, and files edited after release on the way to the bank are outside what Safi can see.
