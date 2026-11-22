@@ -13,7 +13,7 @@ import { useLatest, firstMissing } from './formCheck.js';
 import { makeUseRead } from './useRead.js';
 import { Recovery } from './recovery.jsx';
 import { withReadRetry, makeCallOnce, isOutcomeUnknown, reportWriteError, nothingChanged } from './readRetry.js';
-import { PAYEE_STATUS, CASE_STATE, label as statusLabel } from './labels.js';
+import { PAYEE_STATUS, CASE_STATE, label as statusLabel, days } from './labels.js';
 
 // Network failures read "Safi couldn't be reached."; every reason ends with a full stop (readRetry.js).
 const callOnce = makeCallOnce(invoke);
@@ -91,12 +91,12 @@ const CallbackCase = ({ caseId, onBack, onDone }) => {
       </Box>
       <Stack space="space.100">
         <Heading size="xsmall">Contacts on file</Heading>
-        <Text size="small" color="color.text.subtle">Only contacts on file for at least {s.minAgeDays} days can be called. Showing a number is recorded in the ledger first.{c.isDemo ? ' Demo history: these ages were set by Set up judge demo.' : ''}</Text>
+        <Text size="small" color="color.text.subtle">Only contacts on file for at least {days(s.minAgeDays)} can be called. Showing a number is recorded in the ledger first.{c.isDemo ? ' Demo history: these ages were set by Set up judge demo.' : ''}</Text>
         {s.contacts.length === 0 && <Text>No contact on file. Leave the case held and ask an admin to check the registry.</Text>}
         {s.contacts.map((ct) => (
           <Inline key={ct.contactId} space="space.150" alignBlock="center" shouldWrap>
-            <Text weight="medium">{ct.kind === 'PHONE' ? 'Phone' : 'Email'}, on file {ct.ageDays} days</Text>
-            {ct.selectable ? <Lozenge appearance="success">Callable</Lozenge> : <Lozenge appearance="inprogress">{ct.reason.includes('cooling') ? `Cooling off, ${s.minAgeDays - ct.ageDays} days left` : ct.reason}</Lozenge>}
+            <Text weight="medium">{ct.kind === 'PHONE' ? 'Phone' : 'Email'}, on file {days(ct.ageDays)}</Text>
+            {ct.selectable ? <Lozenge appearance="success">Callable</Lozenge> : <Lozenge appearance="inprogress">{ct.reason.includes('cooling') ? `Cooling off, ${days(s.minAgeDays - ct.ageDays)} left` : ct.reason}</Lozenge>}
             {shown[ct.contactId]
               ? <Text weight="bold">{shown[ct.contactId]}</Text>
               : (s.isAssignedVerifier && ct.selectable && !calledId && <Button onClick={() => reveal(ct.contactId)}>Show number</Button>)}
@@ -180,8 +180,8 @@ const Registry = ({ reloadKey = 0 }) => {
         rows={r.vendors.map((v) => ({ key: v.vendorId, cells: [
           { key: 'v', content: <Stack space="space.0"><Inline space="space.050" alignBlock="center"><Text weight="medium">{v.name}</Text>{v.isDemo && <Lozenge appearance="new">Sample payee</Lozenge>}</Inline><Text size="small" color="color.text.subtlest">{v.vendorId} · {v.country}</Text></Stack> },
           { key: 's', content: <Stack space="space.050" alignInline="start"><Lozenge appearance={(STATUS[v.status] ?? ['default'])[0]}>{statusLabel(STATUS, v.status)}</Lozenge>{v.beforeHold === 'DORMANT' && <Text size="small" color="color.text.subtle">Dormant before this change</Text>}</Stack> },
-          { key: 'a', content: v.account ? <Text>{v.account.scheme} {v.account.masked}, {v.account.verifiedDays} days</Text> : <Text color="color.text.subtlest">None</Text> },
-          { key: 'c', content: <Stack space="space.050">{v.contacts.map((c, i) => <Text key={i} size="small">{c.kind === 'PHONE' ? 'Phone' : 'Email'} {c.ageDays} days{c.selectable ? '' : ', cooling off'}</Text>)}</Stack> },
+          { key: 'a', content: v.account ? <Text>{v.account.scheme} {v.account.masked}, {days(v.account.verifiedDays)}</Text> : <Text color="color.text.subtlest">None</Text> },
+          { key: 'c', content: <Stack space="space.050">{v.contacts.map((c, i) => <Text key={i} size="small">{c.kind === 'PHONE' ? 'Phone' : 'Email'} {days(c.ageDays)}{c.selectable ? '' : ', cooling off'}</Text>)}</Stack> },
           { key: 'p', content: <Text size="small">{v.lastPaid ?? 'Never'}</Text> },
           { key: 'q', content: v.lastSafeToPay ? <Stack space="space.0"><Text size="small" weight="medium">{`${v.lastSafeToPay.decision}: ${v.lastSafeToPay.reason}`}</Text><Text size="small" color="color.text.subtlest">{`${v.lastSafeToPay.by}, ${v.lastSafeToPay.when}`}</Text></Stack> : <Text size="small" color="color.text.subtlest">None</Text> }
         ] }))}

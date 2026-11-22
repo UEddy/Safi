@@ -82,7 +82,7 @@ test('an open fraud review keeps the payee held even when another case on it is 
   const r = await approve(db, c2.case_id, PEOPLE.kemi, { reconfirm: true, meaning: APPROVAL_MEANING, reason: 'ok' }, { now: NOW + 7 });
   assert.equal(r.state, 'RELEASED');
   assert.equal(await status(db), 'HOLD');
-  assert.equal((await readLedger(db, c2.case_id)).find((x) => x.action === 'HOLD_KEPT').reason, '1 other open case(s) on this payee');
+  assert.equal((await readLedger(db, c2.case_id)).find((x) => x.action === 'HOLD_KEPT').reason, '1 other open case on this payee');
 });
 
 test('a reject without fraud suspicion has no fraud review and lifts the hold', async () => {

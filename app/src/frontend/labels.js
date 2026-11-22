@@ -35,3 +35,9 @@ export const demoTags = ({ caseIsDemo, payeeIsDemo }) => ({ header: caseIsDemo ?
 
 /** Amounts never wrap: a no-break space between the currency and the number. */
 export const money = (amount, currency) => `${currency}\u00a0${Number(amount).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** "1 day", "2 days" (third re-score, 2026-11-22: the callback screen said "1 days left"). Same as gates/contacts.js days. */
+export const days = (n) => `${n} day${Number(n) === 1 ? '' : 's'}`;
+
+/** Why a payee stays on hold after this case closed (third re-score, 2026-11-22: "Released" beside "On hold" with no reason). */
+export const heldByOthersText = (n) => `Still held: ${n} other open case${Number(n) === 1 ? '' : 's'} for this payee.`;

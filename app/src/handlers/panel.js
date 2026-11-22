@@ -17,6 +17,8 @@ import { CONFIG } from '../config.js';
 import { isDemoPersonId, demoPersonName } from '../actor/demoPeople.js';
 import { isFrozen } from '../controls/freeze.js';
 import { openAlarms } from '../controls/alarms.js';
+import { otherOpenCases } from '../cases/hold.js';
+import { OPEN_STATES } from '../cases/stateMachine.js';
 import { getControl } from '../controls/store.js';
 import { requireGroupRole } from '../settings/groups.js';
 
@@ -29,6 +31,13 @@ const timelineRow = (r) => ({
   accountId: r.actor_kind === 'HUMAN' ? r.human_account_id : null,
   reason: r.reason, meaning: r.meaning, newValue: r.field === 'verified_account' || r.field === 'contact' ? r.new_value : null
 });
+
+async function isDemoVerification(db, verifiedCaseId) {
+  if (verifiedCaseId === 'demo') return true;
+  if (!verifiedCaseId) return false;
+  const [row] = await db.query('SELECT is_demo FROM cases WHERE case_id = ?', [verifiedCaseId]);
+  return Number(row?.is_demo) === 1;
+}
 
 async function caller(req, deps) {
   const { accountId } = assertUiContext(req.context);
@@ -145,7 +154,13 @@ export function panelHandlers(db, deps) {
       const payeeRow = c.owner_type ? await getPayee(db, c.owner_type, c.owner_id) : null;
       const payee = payeeRow && { id: c.owner_id, type: c.owner_type, status: payeeRow.status, beforeHold: payeeRow.status === 'HOLD' && payeeRow.status_before_hold && payeeRow.status_before_hold !== 'HOLD' ? payeeRow.status_before_hold : null, name: payeeRow.legal_name ?? payeeRow.display_name, isDemo: Number(payeeRow.is_demo) === 1 };
       const contacts = payeeRow ? callbackOptions(await listContacts(db, c.owner_type, c.owner_id), now()) : [];
-      const accounts = payeeRow ? (await verifiedAccounts(db, c.owner_type, c.owner_id)).map((a) => ({ masked: a.account_masked, scheme: a.scheme, verifiedAt: formatWhen(a.verified_at) })) : [];
+      // "(demo history)" only on seeded accounts (verified_case_id 'demo') or ones a demo case verified, never on one a
+      // real case verified on a demo payee (third re-score, 2026-11-22: AP-2's own release showed "(demo history)").
+      const accounts = payeeRow ? await Promise.all((await verifiedAccounts(db, c.owner_type, c.owner_id)).map(async (a) => ({
+        masked: a.account_masked, scheme: a.scheme, verifiedAt: formatWhen(a.verified_at), demoHistory: await isDemoVerification(db, a.verified_case_id)
+      }))) : [];
+      // A closed case whose payee is still on hold says why: other open cases on the same payee keep it held.
+      if (payee && payee.status === 'HOLD' && !OPEN_STATES.includes(c.state)) payee.heldByOthers = await otherOpenCases(db, c.owner_type, c.owner_id, c.case_id);
       const chain = [
         { role: 'Requester', id: roles.REQUESTER },
         { role: 'Verifier', id: roles.VERIFIER },

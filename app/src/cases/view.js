@@ -6,7 +6,7 @@ import { ROLES, checkRoleEligibility } from '../actor/rules.js';
 import { KINDS } from '../actor/resolve.js';
 
 export const STEPS = Object.freeze(['REQUESTED', 'HELD', 'CALLED_BACK', 'APPROVED', 'RELEASED']);
-const STEP_LABEL = { REQUESTED: 'Requested', HELD: 'Held', CALLED_BACK: 'Called back', APPROVED: 'Approved x2', RELEASED: 'Released' };
+export const STEP_LABEL = { REQUESTED: 'Requested', HELD: 'Held', CALLED_BACK: 'Called back', APPROVED: 'Approved x2', RELEASED: 'Released' };
 
 /** ProgressTracker stages: visited, current, unvisited or disabled. */
 export function progressStages(c, roles, { approvals = 0 } = {}) {
@@ -22,9 +22,15 @@ export function progressStages(c, roles, { approvals = 0 } = {}) {
     if (closedRejected && i > 1) status = 'disabled';
     let label = STEP_LABEL[id];
     if (id === 'APPROVED' && c.state === STATES.AWAITING_APPROVAL) label = `Approved ${approvals} of 2`;
+    // The current step is the task in hand (DESIGN.md 6), so on a held case it reads as a task, not a result
+    // (third re-score, 2026-11-22: "Called back" highlighted on a Held case read as done).
+    if (id === 'CALLED_BACK' && c.state === STATES.HELD) label = 'Callback';
     // percentageComplete is the line from this step to the next (ADS ProgressTracker), so the last step is always 0;
-    // 100 on it drew the line past the panel's right edge (browser review 2026-11-15).
-    return { id, label, status, percentageComplete: status === 'visited' && i < STEPS.length - 1 ? 100 : 0 };
+    // 100 on it drew the line past the panel's right edge (browser review 2026-11-15). The line into the current step
+    // shows only the work done in it: none while held, half at 1 of 2 approvals, all once released.
+    const intoCurrent = STEPS[i + 1] === current && c.state !== STATES.RELEASED && !closedRejected;
+    const done = intoCurrent ? (current === 'APPROVED' ? Math.min(approvals, 2) * 50 : 0) : 100;
+    return { id, label, status, percentageComplete: status === 'visited' && i < STEPS.length - 1 ? done : 0 };
   });
 }
 

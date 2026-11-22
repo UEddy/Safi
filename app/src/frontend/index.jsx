@@ -10,7 +10,7 @@ import { invoke, router } from '@forge/bridge';
 import { useLatest, firstMissing } from './formCheck.js';
 import { callbackPath } from './callbackRoute.js';
 import { withReadRetry, readWithRetry, makeCallOnce, isOutcomeUnknown, reportWriteError, nothingChanged } from './readRetry.js';
-import { CASE_STATE, RUN_STAGE, PAYEE_STATUS, label as statusLabel, demoTags, money } from './labels.js';
+import { CASE_STATE, RUN_STAGE, PAYEE_STATUS, label as statusLabel, demoTags, money, heldByOthersText, days } from './labels.js';
 
 const STATE = CASE_STATE;
 const TYPE = { VENDOR_BANK_CHANGE: 'Supplier bank change', VENDOR_CONTACT_CHANGE: 'Supplier contact change', PAYROLL_BANK_CHANGE: 'Payroll bank change', NEW_VENDOR: 'New supplier', DORMANT_REACTIVATION: 'Supplier reactivation' };
@@ -42,7 +42,7 @@ const Contacts = ({ contacts }) => (
     {contacts.length === 0 && <Text color="color.text.subtlest">No contact on file</Text>}
     {contacts.map((c) => (
       <Inline key={c.contactId} space="space.100" alignBlock="center">
-        <Text>{c.kind === 'PHONE' ? 'Phone' : 'Email'}, on file {c.ageDays} days</Text>
+        <Text>{c.kind === 'PHONE' ? 'Phone' : 'Email'}, on file {days(c.ageDays)}</Text>
         {c.selectable ? <Lozenge appearance="success">Callable</Lozenge> : <Lozenge appearance="inprogress">{c.reason.includes('cooling') ? 'Cooling off' : c.reason}</Lozenge>}
       </Inline>
     ))}
@@ -331,9 +331,9 @@ const App = () => {
       <ProgressTracker items={c.stages} label="Verification steps" spacing="compact" />
       <Box xcss={card}>
         <Stack space="space.150">
-          <Row name="Paid today">{verified ? <Text>{verified.scheme} {verified.masked}, verified {verified.verifiedAt}{c.payee?.isDemo ? ' (demo history)' : ''}</Text> : <Text color="color.text.subtlest">No verified account</Text>}</Row>
+          <Row name="Paid today">{verified ? <Text>{verified.scheme} {verified.masked}, verified {verified.verifiedAt}{verified.demoHistory ? ' (demo history)' : ''}</Text> : <Text color="color.text.subtlest">No verified account</Text>}</Row>
           <Row name="Requested">{c.requested.account ? <Text weight="semibold">{c.requested.scheme ?? ''} {c.requested.account}</Text> : c.requested.contact ? <Text weight="semibold">{c.requested.contact}</Text> : <Text color="color.text.subtlest">Nothing readable in the request</Text>}</Row>
-          <Row name="Payee status">{c.payee ? <Inline space="space.100" alignBlock="center" shouldWrap><Lozenge appearance={(PAYEE_STATUS[c.payee.status] ?? ['default'])[0]}>{statusLabel(PAYEE_STATUS, c.payee.status)}</Lozenge>{c.payee.isDemo && <Lozenge appearance="new">Sample payee</Lozenge>}{c.payee.beforeHold === 'DORMANT' && <Text size="small" color="color.text.subtle">Dormant before this change</Text>}</Inline> : <Text>n/a</Text>}</Row>
+          <Row name="Payee status">{c.payee ? <Inline space="space.100" alignBlock="center" shouldWrap><Lozenge appearance={(PAYEE_STATUS[c.payee.status] ?? ['default'])[0]}>{statusLabel(PAYEE_STATUS, c.payee.status)}</Lozenge>{c.payee.isDemo && <Lozenge appearance="new">Sample payee</Lozenge>}{c.payee.beforeHold === 'DORMANT' && <Text size="small" color="color.text.subtle">Dormant before this change</Text>}{c.payee.heldByOthers > 0 && <Text size="small" color="color.text.subtle">{heldByOthersText(c.payee.heldByOthers)}</Text>}</Inline> : <Text>n/a</Text>}</Row>
           <Row name="Contacts on file"><Stack space="space.050"><Contacts contacts={c.contacts} />{c.payee?.isDemo && <Text size="small" color="color.text.subtlest">Demo history: these on-file ages were set by Set up judge demo, not by real time.</Text>}</Stack></Row>
         </Stack>
       </Box>

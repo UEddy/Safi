@@ -13,6 +13,7 @@ import { CONFIG, DAY_MS } from '../config.js';
 import * as R from './reads.js';
 import { isFrozen } from '../controls/freeze.js';
 import { isValidPayeeId } from '../registry/ids.js';
+import { days } from '../gates/contacts.js';
 import { logRefusal } from '../platform/respond.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
@@ -145,10 +146,10 @@ export function agentHandlers(db, deps) {
       const contacts = await R.contactAges(db, 'VENDOR', id);
       return {
         vendorId: id, found: true, name: v.legal_name, status: v.status,
-        paidToday: accts.map((a) => `${a.scheme} ${a.account_masked}, on record ${Math.floor((t - Number(a.verified_at)) / DAY_MS)} days`),
+        paidToday: accts.map((a) => `${a.scheme} ${a.account_masked}, on record ${days(Math.floor((t - Number(a.verified_at)) / DAY_MS))}`),
         contactsOnFile: contacts.filter((c) => c.status === 'ACTIVE').map((c) => {
           const age = Math.floor((t - Number(c.on_file_since)) / DAY_MS);
-          return `${c.kind === 'PHONE' ? 'Phone' : 'Email'}, on file ${age} days${age < CONFIG.contactMinAgeDays ? ' (cooling off, not usable for a callback yet)' : ''}`;
+          return `${c.kind === 'PHONE' ? 'Phone' : 'Email'}, on file ${days(age)}${age < CONFIG.contactMinAgeDays ? ' (cooling off, not usable for a callback yet)' : ''}`;
         }),
         openCases: Number(await R.openCasesFor(db, 'VENDOR', id))
       };

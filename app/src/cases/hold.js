@@ -24,7 +24,7 @@ export async function placeHold(db, { ownerType, ownerId, caseId, now, reason })
 }
 
 // Other cases that still hold this payee: open ones, and rejected ones whose fraud review is open.
-async function otherOpenCases(db, ownerType, ownerId, caseId) {
+export async function otherOpenCases(db, ownerType, ownerId, caseId) {
   const placeholders = OPEN_STATES.map(() => '?').join(', ');
   const rows = await db.query(
     `SELECT COUNT(*) AS n FROM cases WHERE owner_type = ? AND owner_id = ? AND case_id <> ?
@@ -46,7 +46,7 @@ export async function liftHoldIfClear(db, { ownerType, ownerId, caseId, now, rel
   }
   const others = await otherOpenCases(db, ownerType, ownerId, caseId);
   if (others > 0) {
-    await appendLedger(db, caseId, { actor: SAFI, action: 'HOLD_KEPT', reason: `${others} other open case(s) on this payee` }, { now });
+    await appendLedger(db, caseId, { actor: SAFI, action: 'HOLD_KEPT', reason: `${others} other open case${others === 1 ? '' : 's'} on this payee` }, { now });
     return { lifted: false, reason: 'other open cases' };
   }
   const before = payee.status_before_hold ?? PAYEE_STATUS.ACTIVE;
