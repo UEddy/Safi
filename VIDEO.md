@@ -34,7 +34,7 @@
 
 | # | Time | Shot | On screen | Narration (summary; full text in NARRATION.md) |
 |---|---|---|---|---|
-| 1 | 0:00 to 0:06 | Title card | "Safi: Payment Verification" on Paper; the mark draws in | The idea first: a payment control that releases money only on what has been verified (final script, 2026-11-21) |
+| 1 | 0:00 to 0:06 | Opening (draft 5, 2026-11-22): the numbers card from frame 0, with the Clasp and "Safi: Payment Verification" over it, bottom left; the title fades out at 0:05.5 and the card carries on unbroken into shot 2 | The $3,046,598,558 figure and the title | The idea first: a payment control that releases money only on what has been verified (final script, 2026-11-21) |
 | 2 | 0:06 to 0:20 | Numbers card | "$3,046,598,558. 24,768 complaints. Business email compromise, 2025." Source line: FBI IC3 2025 report. From 0:11 (5 s into the shot) to the end, 9 s on screen, below a divider and in smaller type than the IC3 figure, on screen only (no spoken words; Eddy, option C): "FBI, 13 Nov 2026: some AI-agent intrusions reached privileged access in under 3 hours". Source line: FBI FLASH-20261113-001, ic3.gov | The loss, and why spotting fakes fails when the real mailbox is hacked |
 | 3 | 0:20 to 0:30 | Who-for card | "For accounts payable and payroll teams in Jira Service Management, and the finance lead who answers for every payment." | Who it is for |
 | 4 | 0:30 to 0:43 | **JSM.** The customer portal: the customer raises "Change supplier bank details" for Vendor ID `V-1001` with the new account; then Jira, the request, the Safi panel | Portal form, then the panel: red **Held**, "Held. A bank change was requested for Acme Supplies Ltd." | The request arrives and is held |
@@ -72,6 +72,8 @@ Source: the private repo UEddy/safi-clips at 867142a (13 clips and SHOTS.md), co
 Cards: shot 3 ("Who it is for") and shot 12 ("Honest limits") are built from the On screen text above, on brand (DESIGN.md): Paper, the Clasp, a Teal rule and IBM Plex Mono eyebrow, Inter in Ink and Slate; each element fades in under 600 ms. The corner label "New idea 2 of 3" sits top left in shot 10 (top right would cover the chat question). Annotations are drawn as overlays (dashed outline and a labelled tag), never as UI.
 
 Record cuts: the real stills (PC-SESSION session 13, 1536 x 674) are in shots 7 and 10 since draft 3 (2026-11-22). Since draft 4 each pushes in over 0.8 s from the whole screenshot to its key rows, then holds (scaling only; the screenshot's pixels are unchanged): shot 7 to x 350, y 396, 710 x 268 (the two Activity rows by "a Rovo agent using Safi's actions, for Eddy Hamez" with Agent for person, about 2.5x); shot 10 to x 355, y 150, 1135 x 428 (the column headers and the Northwind row, vendor to Last safe-to-pay check, about 1.6x; tighter would cut the vendor name or the check). Both are framed below the mouse pointer, which is out of view.
+
+**Loudness (draft 5, 2026-11-22):** the final mix is normalised with ffmpeg loudnorm (two passes; ceiling set to -1.5 dBTP so the AAC encode lands under -1). Measured on the delivered file with ebur128: integrated -14.2 LUFS, true peak -1.4 dBTP, loudness range 8.5 LU (before: -22.0 LUFS, -5.4 dBTP). Length 163.000 s.
 
 **Subtitles off (2026-11-22):** the video renders with or without burned-in captions (`withCaptions`). The version without them centres the record stills (no caption band to keep clear); everything else is identical to draft 4. The Devpost gallery stills and the YouTube thumbnail were exported from that version and are not kept in any repository.
 
