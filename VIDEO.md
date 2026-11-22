@@ -73,6 +73,8 @@ Cards: shot 3 ("Who it is for") and shot 12 ("Honest limits") are built from the
 
 Record cuts: the real stills (PC-SESSION session 13, 1536 x 674) are in shots 7 and 10 since draft 3 (2026-11-22). Since draft 4 each pushes in over 0.8 s from the whole screenshot to its key rows, then holds (scaling only; the screenshot's pixels are unchanged): shot 7 to x 350, y 396, 710 x 268 (the two Activity rows by "a Rovo agent using Safi's actions, for Eddy Hamez" with Agent for person, about 2.5x); shot 10 to x 355, y 150, 1135 x 428 (the column headers and the Northwind row, vendor to Last safe-to-pay check, about 1.6x; tighter would cut the vendor name or the check). Both are framed below the mouse pointer, which is out of view.
 
+**Subtitles off (2026-11-22):** the video renders with or without burned-in captions (`withCaptions`). The version without them centres the record stills (no caption band to keep clear); everything else is identical to draft 4. The Devpost gallery stills and the YouTube thumbnail were exported from that version and are not kept in any repository.
+
 ## Stills for the record cuts in shots 7 and 10 (Claude in Chrome, production demo site)
 
 **Captured in PC-SESSION session 13 (2026-11-20)** at 1536 px wide (Windows display scaling 125%; Eddy chose to proceed). The video fits each still between the cut's label and the shot caption, at about its captured size, on Paper: nothing is cropped or covered. To use them, put the two PNGs in `~/safi-video/public/stills/` and run `python3 scripts/build-shots.py`; it picks them up in place of the placeholders.
