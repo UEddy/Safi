@@ -66,4 +66,4 @@ If the clips are made on ElevenLabs' free plan, **"Voice: elevenlabs.io"** must 
 - on the end card (shot 13), under "Built for Codegeist 2026", in the same small type;
 - in the YouTube description, on its own line: `Voice: elevenlabs.io`
 
-On a paid plan, neither line is needed. UNVERIFIED: ElevenLabs' current attribution wording for the free plan; check their terms on the day the clips are made.
+On a paid plan, neither line is needed. **Decision (Eddy, 2026-11-22): the clips are on a paid plan, so the end card and the YouTube description carry no ElevenLabs credit.** UNVERIFIED: ElevenLabs' current attribution wording for the free plan; check their terms on the day the clips are made.
