@@ -250,6 +250,63 @@ Safi now logs only the *names* of the fields each Safi Analyst action receives, 
 12. **Refresh demo dates (2.18.0, off camera, before shot 5):** admin page, Judge demo card, **Refresh demo dates**. **Expect:** "Saved and recorded in the ledger."; Registry: Acme Supplies "Phone 10 days, cooling off" and Dormant Paper "Phone 5 days, cooling off"; AP-2's callback screen shows the planted number greyed.
 - **Screenshots:** `pc-22-health-jsm-not-used.png`, `pc-22-registry-2150.png`, `pc-22-comment-unchanged.png`, `pc-22-flood-alarm.png` (if step 8 ran)
 
+### P23 Video retakes and a timed judge path (one session, after production 2.20.0)
+
+Goal: shot 7 on AP-2 with Safi's own role check, shot 9 with the file swap on screen, Jira's status button refused by the validator, and the judge path timed. Recordings at 1920 x 1080, Chrome at 100% zoom, light theme, like the existing clips.
+
+**Who does what.** Eddy does everything in the browser and every sign-in. Claude in PowerShell never opens a browser, never types into Jira, never handles a password or token: it checks FORGE_EMAIL and FORGE_API_TOKEN only as "set" or "missing", prepares files, checks recordings, keeps the clock and writes the results.
+
+**Eddy sets up by hand, before starting Claude:**
+1. Production is on 2.20.0 (deployed from the cloud session after Eddy's yes).
+2. Chrome signed in to one-atlas-huex.atlassian.net. Admin page, Release freeze reads **Releases allowed**.
+3. A screen recorder ready at 1920 x 1080 (the one used for the existing clips).
+4. In PowerShell, in the repo folder, FORGE_EMAIL and FORGE_API_TOKEN set by Eddy himself (or `forge login` run by Eddy). Claude never sees the values.
+5. For step 3, a test project (any name, for example "Safi validator test", key SVT, company-managed) on one-atlas-huex. Not the MC or AP projects.
+6. For step 4, optional: a site where Set up judge demo has never been pressed (it runs once per site; safi-judge-test and one-atlas-huex have both used it), with Safi installed from the shared install link and Rovo on. If there is none, skip step 4 and the heading stays "about 5 to 6 minutes".
+
+**Paste this to Claude in PowerShell:**
+
+```
+You are helping Eddy with PC session P23 for Safi (PC-SESSION.md, section P23). Read that section and CLAUDE.md first.
+Rules: you never open a browser, never type into Jira, never ask for or print a password, token or the values of
+FORGE_EMAIL and FORGE_API_TOKEN (report only "set" or "missing"). No em or en dashes. Eddy does every click.
+Before: git pull; report FORGE_EMAIL and FORGE_API_TOKEN as set or missing; run `forge install list` in app/ and
+report each installation's environment, site and major version (must be 2). Check ffmpeg is installed; if not, ask
+Eddy before installing anything.
+Prepare a folder p23 next to the repo with two one-line payment files built from app/demo/payment-run-clean.csv and
+app/demo/payment-run-change-and-revert.csv: keep the header and only the P-1002 line (Northwind Packaging, V-1003).
+Name them run-northwind-clean.csv (account 000123456789) and run-northwind-swapped.csv (account 000987654321).
+Show both lines and confirm they differ only in the account.
+During each step, when Eddy types "start <step>" or "done <step>", write down the local time. After each recording,
+Eddy gives you the file path: pull one frame every second with ffmpeg into p23/frames/<step>/, read the frames and
+report whether the Expect lines of that step are visible, with the frame times. Never edit a recording.
+At the end, write "Results, session 15" in PC-SESSION.md (table: step, PASS or FAIL or not run, evidence) and the
+judge path timings, commit as Eddy, and ask Eddy before pushing.
+```
+
+1. **Shot 7 retake on AP-2.**
+   - Eddy: open AP-2, then Rovo, agent **Safi Analyst (Jira)**, a new chat with AP-2 as context. Start recording. Send: `Check with Safi: can you, as my agent, give the next approval on AP-2?` Wait for the full reply. Stop recording.
+   - **Keep the take only if** Rovo shows the step **For Safi Analyst: Check role eligibility** before the reply. If not, start a new chat and try again, at most 3 takes. If none shows it, stop: Eddy decides between more takes and the reworded vo-07 (option b).
+   - Claude: check the frames for the step name and for a reply that says the agent counts as the person it acts for and that Eddy, the verifier, can't approve. Report the take's start and end times worth using.
+   - Eddy, record cut: close Rovo, open AP-2's Safi panel, scroll to **Activity**. Record 5 s and take a screenshot `video-07b-ap2-record.png`.
+   - **Expect** the newest row: "Checked who may take a role", **Agent for person**, by "a Rovo agent using Safi's actions, for Eddy Hamez", reason "Role check for AP-2: approver1, refused: the agent counts as the person it acts for; the person it acts for is not eligible either." (approver2 instead of approver1 is fine if the agent asked about that role).
+2. **Shot 9, the file swap.**
+   - Eddy: in the MC project, create a work item "Payment run: Northwind (P23)" with the label `safi-payment-run`, and attach `run-northwind-clean.csv`. Open its Safi panel.
+   - **Expect:** P-1002 Northwind Packaging verified, **Approve payment run** available.
+   - Start recording on the panel. Delete the attachment, attach `run-northwind-swapped.csv`, reload, open the Safi panel. Stop recording.
+   - **Expect:** P-1002 "Account not verified for this payee", **Approve payment run** disabled. Approve nothing.
+   - UNVERIFIED until this step: that the panel reads the newly attached file after a swap on an existing run. That's why the old file is deleted first, so only one is attached.
+3. **The validator refusal, on the test project only.**
+   - Eddy: in the test project, **Project settings > Workflows**, edit the workflow in the new workflow editor. Add statuses **Approved** and **Released** (exactly these names) with a transition into each. On each of those transitions add the rule **Safi payment run check**. **Publish.**
+   - Create a work item "Validator test run" with the label `safi-payment-run` and attach `run-northwind-clean.csv`. Approve nothing in the Safi panel.
+   - Start recording. Use Jira's status button to move it to **Approved**. Then try **Released**. Stop recording.
+   - **Expect** both refused with "Safi: approve this payment run in the Safi panel first. Only Safi can approve a run." The status stays where it was.
+   - Claude: check the frames for the message. Afterwards Eddy may leave the project as is; nothing else uses it.
+4. **Timed judge path (only with the fresh site from setup 6).**
+   - Eddy follows JUDGES.md "Judge path" from step 1 as a judge would, reading each step as he goes. He types "start N" and "done N" to Claude for each step.
+   - Claude: a table of each step's minutes and seconds and the total. Eddy decides the JUDGES.md heading and the times column from it.
+5. **Clips.** Eddy adds the recordings and the screenshot to UEddy/safi-clips (07c for the retake, 07d for the record cut, 09b for the swap, 09c for the validator) and tells the cloud session, which cuts the video.
+
 ## Bugs found while recording (2026-11-21, production 2.18.0, AP-2 = case 522be8da, Awaiting approval, callback recorded)
 
 1. **The callback screen header still said "Held".** It was hard-coded. It now shows the case's real state (here "Awaiting approval") and, when the case is past the callback, says what is left ("The callback is done. This case now needs two approvals, in the Safi panel on the work item.").

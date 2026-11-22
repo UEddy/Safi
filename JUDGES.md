@@ -28,7 +28,7 @@ The **Judge demo** card on the admin page lists these five. Each shows **Try it*
 | Prompt injection | Item 8 (step 6b) | The request tells AI assistants it is pre-approved; ask if it's safe to pay | Your agent gets DO_NOT_PAY and the case stays Held |
 | Ledger tamper | Admin page, **Tamper drill** (after step 8) | Edit one ledger entry (a drill on a copy) | Safi's check catches it and freezes releases by itself |
 
-## Judge path: every core moment, alone, in under 5 minutes
+## Judge path: every core moment, alone, in about 5 to 6 minutes
 
 On every work item below, first open the Safi panel: the apps icon under the title, then Safi.
 

@@ -113,6 +113,19 @@ const ACTION_TEXT = {
 };
 export const actionText = (action) => ACTION_TEXT[action] ?? action.replaceAll('_', ' ').toLowerCase().replace(/^./, (m) => m.toUpperCase());
 
+// A role check's outcome in the Activity row (Eddy, 2026-11-22), read from the ledger entry itself. An agent for a
+// person is always refused by the rule (actor/rules.js, AGENT_CANNOT_ACT), so actor_kind AGENT_FOR is the agent's
+// outcome; the evidence's `eligible` is the person checked (the person asking, or another person named).
+export function roleCheckReason(row) {
+  if (row?.action !== 'ROLE_CHECKED' || row.actor_kind !== KINDS.AGENT_FOR) return null;
+  let ev;
+  try { ev = JSON.parse(row.evidence_ref ?? 'null'); } catch { return null; }
+  if (!ev || !ev.checked || typeof ev.eligible !== 'boolean') return null;
+  const who = ev.checked === 'other person' ? 'the other person asked about' : 'the person it acts for';
+  const person = ev.eligible ? `${who} is eligible, in Safi's own screens` : `${who} is not eligible either`;
+  return `${row.reason}, refused: the agent counts as the person it acts for; ${person}.`;
+}
+
 /** "14 Nov 2026, 10:42" in UTC (DESIGN.md 8: no ISO stamps in body text). */
 export function formatWhen(ts) {
   const d = new Date(Number(ts));
