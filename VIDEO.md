@@ -71,7 +71,7 @@ Source: the private repo UEddy/safi-clips at 867142a (13 clips and SHOTS.md), co
 
 Cards: shot 3 ("Who it is for") and shot 12 ("Honest limits") are built from the On screen text above, on brand (DESIGN.md): Paper, the Clasp, a Teal rule and IBM Plex Mono eyebrow, Inter in Ink and Slate; each element fades in under 600 ms. The corner label "New idea 2 of 3" sits top left in shot 10 (top right would cover the chat question). Annotations are drawn as overlays (dashed outline and a labelled tag), never as UI.
 
-Record cuts: the real stills (PC-SESSION session 13, 1536 x 674) are in shots 7 and 10 since draft 3 (2026-11-22), fitted between the label and the caption, not cropped. They show the mouse pointer as captured.
+Record cuts: the real stills (PC-SESSION session 13, 1536 x 674) are in shots 7 and 10 since draft 3 (2026-11-22). Since draft 4 each pushes in over 0.8 s from the whole screenshot to its key rows, then holds (scaling only; the screenshot's pixels are unchanged): shot 7 to x 350, y 396, 710 x 268 (the two Activity rows by "a Rovo agent using Safi's actions, for Eddy Hamez" with Agent for person, about 2.5x); shot 10 to x 355, y 150, 1135 x 428 (the column headers and the Northwind row, vendor to Last safe-to-pay check, about 1.6x; tighter would cut the vendor name or the check). Both are framed below the mouse pointer, which is out of view.
 
 ## Stills for the record cuts in shots 7 and 10 (Claude in Chrome, production demo site)
 
