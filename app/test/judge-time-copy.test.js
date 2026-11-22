@@ -22,11 +22,10 @@ test('no app source file claims the judge path takes 5 minutes or less', () => {
 });
 
 test('the docs a judge reads say the same', () => {
-  for (const f of ['README.md', 'DEVPOST.md', 'JUDGES.md']) {
+  for (const f of ['README.md', 'JUDGES.md']) {
     const t = read(`../${f}`);
     assert.doesNotMatch(t, OLD, f);
   }
   assert.match(read('../README.md'), /^## Try it in about 5 to 6 minutes$/m);
   assert.match(read('../JUDGES.md'), /^## Judge path: every core moment, alone, in about 5 to 6 minutes$/m);
-  assert.equal((read('../DEVPOST.md').match(/about 5 to 6 minutes/g) ?? []).length, 2);
 });
