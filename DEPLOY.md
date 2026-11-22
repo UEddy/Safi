@@ -193,6 +193,14 @@ The install screen shows the app name in lower case, "safi". Leave it until judg
 - **Never rename with `forge register`:** it gives the app a new id and disconnects environments, variables and storage.
 
 
+## Run log, 2026-11-22: production 2.22.0 (UI fixes from the third re-score)
+
+- `npm test` 511 of 511 pass; `forge lint` "No issues found."; plants P269 to P272 caught (each restored).
+- Standing-rule check before: `manifest.yml` unchanged since 64f603b (2026-11-17), so no permission change; both installations (one-atlas-huex, safi-judge-test) major version 2, "Up-to-date".
+- `forge deploy -e production --non-interactive`: "Deployed safi to the production environment."; production **2.22.0**, eligible for Runs on Atlassian, no scope notice.
+- Standing-rule check after: both installations major version **2**, "Up-to-date".
+- Why: third independent re-score (RUBRIC.md). "1 day" instead of "1 days" everywhere; "(demo history)" only on seeded accounts or ones a demo case verified; a closed case whose payee stays on hold says "Still held: N other open case(s) for this payee"; the stepper labels a held case's current step "Callback" and fills the line into the current step only as work in it is done. Not yet seen in the browser.
+
 ## Run log, 2026-11-22: production 2.21.0 (judge time: about 5 to 6 minutes)
 
 - `npm test` 507 of 507 pass; `forge lint` "No issues found."; plant P268 caught (restored).
