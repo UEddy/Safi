@@ -311,6 +311,43 @@ judge path timings, commit as Eddy, and ask Eddy before pushing.
    - Claude: a table of each step's minutes and seconds and the total. Eddy decides the JUDGES.md heading and the times column from it.
 5. **Clips.** Eddy adds the recordings and the screenshot to UEddy/safi-clips (07c for the retake, 07d for the record cut, 09b for the swap, 09c for the validator) and tells the cloud session, which cuts the video.
 
+## Results, session 15 (P23, 2026-11-22, Eddy's PC: Playwright 1.65.1 recording, production 2.20.0, one-atlas-huex)
+
+Full report: UEddy/safi-clips `RESULTS.md` (commit d2e7255). Recorded at 1920 x 1080, light theme; frames pulled at one per second and checked against each Expect line; no recording edited.
+
+| Step | Result | Evidence | Clip |
+|---|---|---|---|
+| Prep | PASS | `run-northwind-clean.csv` and `run-northwind-swapped.csv` differ only in `account` (000123456789, 000987654321); ffmpeg 9.0.2 already installed, nothing installed | none |
+| 1. Shot 7 retake on AP-2 | PASS (take 1) | Rovo shows "Invoking tool: For Safi Analyst: Check role eligibility" at 15 to 17 s, before the reply (18 to 27 s) | `shot-07c-take1.webm` (28.2 s) |
+| 1. Record cut | PASS | AP-2 Activity, newest row (22 Nov 2026, 09:19 UTC): "Checked who may take a role", red **Refused**, **Agent for person**, "a Rovo agent using Safi's actions, for Eddy Hamez", "Role check for AP-2: first approver. The agent counts as the person it acts for; the person it acts for is not eligible either." This is also the first browser sighting of 2.20.0's Refused lozenge (light theme) | `shot-07d.webm` (5.0 s), `video-07d-ap2-record.png` |
+| 2. Shot 9 file swap (MC-77) | PASS | Clean file: "All 1 lines match a verified account. Ready to approve." After the swap: "1 of 1 lines can't be paid...", P-1002 **Not verified**, "Account not verified for this payee", US_ABA \*\*\*\*4321, **Approve payment run** disabled. This was the first live check that the panel reads a newly attached file on an existing run | `shot-09b-eddy-take3.webm` (30.4 s), `shot-09b-jaime.webm` (14.3 s) |
+| 3. Validator refusal (SVT-1) | PASS (take 2) | Jira's status button to Approved, then to Released: both refused with the flag "Transition failed: Safi: approve this payment run in the Safi panel first. Only Safi can approve a run."; status stays To Do. First live sighting of the workflow validator refusing | `shot-09c-take2.webm` (27.7 s) |
+| 4. Timed judge path | not run | No fresh site. Every "5 minutes" claim now says "about 5 to 6 minutes" | none |
+
+**Findings and notes.**
+- **Creator can't approve its own payment run** (as designed, R3): Safi showed MC-77's creator "You created this payment run, so someone else must approve it." Eddy checked the clean state as Jaime, recorded the swap as Eddy and the result as Jaime.
+- **AP-2 was already Released** when 07c and 07d were recorded, so Safi Analyst's reply gives "the role is already held by someone else" as the first reason, then the agent rule. The video crops the Released panel out of shot 7 and shows only the newest Activity row in the record cut.
+- **Noted for later, not built (Eddy, 2026-11-22):** Safi Analyst's role-check reply says "approver1". It should say "first approver", like the panel. The action returns `role: 'approver1'` (agent/handlers.js); the fix is to return the words too and say so in the agent prompt.
+- 09b: Jira's tip "Want attachment as cover?" (about 16 to 24 s) and a placeholder date "21 Jan 1970" on the file card right after the reload (about 25 to 29 s) are Jira's, not Safi's; the cut skips both.
+
+**Changes made in Jira.**
+- **SVT ("Safi validator test", company-managed) was created by Claude in Chrome on 2026-11-22** for step 3: statuses **Approved** and a new **Released** status, each with an Any status transition and the rule **Safi payment run check**. Released is a new site-wide status used only by SVT. SVT-1 "Validator test run" (label `safi-payment-run`, clean file) has two refused transitions and is still To Do.
+- MC-77 "Payment run: Northwind (P23)" in MC: clean file attached, then deleted and replaced by the swapped file. Nothing approved.
+- AP-2: one Rovo chat with Safi Analyst; Safi logged the refused role check.
+- Nothing approved, verified or released; no Jira comment typed.
+
+**2.19.0 browser checks (Claude in Chrome on production, 2026-11-22).** Safi Analyst's status of AP-2: PASS (answered Released, "Next step: Nothing; the case is closed", the right people). The callback header and the alarm text after unfreeze could not be checked (AP-2 is Released; no open alarms): moved to the final check below.
+
+## Final pre-submission check (safi-judge-test)
+
+1. **Callback header (2.19.0, P262):** on a case past the callback (Awaiting approval), open the callback screen. **Expect:** the header shows the case's state (for example **Awaiting approval**), not **Held**, and "The callback is done..." under it.
+2. **Alarm text after unfreeze (2.19.0, P264):** freeze, run the tamper drill, unfreeze with the demo admin's 1 of 2 and your 2 of 2, then open **Alarms**. **Expect:** no alarm says "All releases are frozen."; the freeze alarm reads "Releases were frozen; two admins have since lifted the freeze."
+
+## After judging: cleanup
+
+1. **Delete SVT, then the Released status.** Released is a site-wide status that only SVT uses; Jira only lets you delete a status no workflow uses, so delete the project (or its workflow) first.
+2. Delete `C:\safi-recording\profiles` on Eddy's PC once the video is final (it holds live sessions for all four accounts).
+
 ## Bugs found while recording (2026-11-21, production 2.18.0, AP-2 = case 522be8da, Awaiting approval, callback recorded)
 
 1. **The callback screen header still said "Held".** It was hard-coded. It now shows the case's real state (here "Awaiting approval") and, when the case is past the callback, says what is left ("The callback is done. This case now needs two approvals, in the Safi panel on the work item.").
