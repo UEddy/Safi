@@ -36,10 +36,11 @@ Stage Two judges score "the following equally weighted criteria" (Codegeist 2026
 | 1 | Gallery: replace the end-card still with the green Released frame (four people) | Design +0.2, Presentation +0.1 | 0.3 | 0.1 | 3.0 | Claude |
 | 2 | Clean README and JUDGES.md for judges: the five gallery stills in place of the TODO rows; drop "Not available yet", internal session references and the Claude in Chrome section; reword or remove stale UNVERIFIED lines | Presentation +0.8, Design +0.2 | 1.0 | 1.5 | 0.67 | Claude drafts, Eddy approves |
 | 3 | Video: make Released unmistakable (hold the 08c Released frame longer with a labelled annotation, inside shot 8's 9 s); add closed captions as a YouTube SRT from NARRATION.md (not burned in) | Presentation +0.4, Tech +0.3 | 0.7 | 1.5 | 0.47 | Claude |
-| 4 | One real AP or finance practitioner's comment on the approach, quoted with permission (never invented) | Impact +0.6 | 0.6 | 3 | 0.2 | Eddy |
-| 5 | MCP called from a client outside Atlassian, shown and ledgered | Innovation +0.5, Tech +0.2 | 0.7 | 4 | 0.18 | Eddy decides (feasibility UNVERIFIED) |
+| 4 (parked) | MCP called from a client outside Atlassian, shown and ledgered | Innovation +0.5, Tech +0.2 | 0.7 | 4 | 0.18 | Parked (Eddy, 2026-11-22); feasibility UNVERIFIED |
 
-Lowest criterion now: Presentation (7.0). Ranks 1 to 3 all raise it and fit before the Dec 20 freeze.
+**Not pursued (Eddy's decision: no outside contact):** a real AP or finance practitioner's comment on the approach (was rank 4, Impact +0.6).
+
+Lowest criterion now: Presentation (7.0). Ranks 1 to 3 all raise it and fit before the Dec 20 freeze; Eddy approved them on 2026-11-22.
 
 The rest of this file keeps the baseline gap tables from before week 2 for reference.
 

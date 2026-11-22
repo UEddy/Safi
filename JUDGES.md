@@ -2,14 +2,14 @@
 
 **Safi gives finance teams, and the AI agents working for them, the verified context to pay decisively:** it keeps what a request claims apart from what has been verified, and only verified context can release money.
 
-**For judges and site admins.** Updated 2026-11-17. Steps 2 to 8 of the judge path below passed on the production app on 2026-11-17 (PC-SESSION.md, session 4). **[Install Safi](https://developer.atlassian.com/console/install/616c9bcf-d309-4158-981d-807a1d777f8e?signature=AYABeHp%2BzUA6nXCxWBmYZphETO0AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBYgTlnLU%2FWKj3IH49jVdP4gAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDFehPkCDyJdjNQqjvAIBEIA7pIGK%2FvAnldyFp4CSbgpyDFjJVrHOVXVorbpVe6l7lxuszZmqNXoqQUe9ASICM7BVywiKBl4Rlya6bLUAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgErh1kxaBXt1N56mOQQOZg%2FAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMOE8RkpRqbuAUqvWNAgEQgDt%2FZXNGI%2BRsvx49v1LOjV3vWQ5KQYA9BhTp6r9Uq8wGuf6AfDMfkOVdDRhbz%2FQw7Dd3onn42QySj9V%2BogAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAazxWvEgMDkgadzW53W9el0AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyYvMtn0Bui8dcDbRwCARCAO8NYv%2BODk9rU7CHUWgm8Cm2iUVkvtYleiFmPh6op9XiuYbIlV8noovu3VY2C0Ezdfx3Dnue3O8fReVGLAgAAAAAMAAAQAAAAAAAAAAAAAAAAABxQk4JxfLlNoMaubTElGJT%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJNKs6zMX4s6dJ2KAsUi6tWI0hSX0N9TiMU5wFjZQAHqF01s5IG8jrFesCi2VqMYEfr8520jeP51CqoQY5gwm8bbvY%3D&product=jira)** (Jira Cloud; a site admin installs it).
+**For judges and site admins.** Updated 2026-11-22. Steps 2 to 8 of the judge path below passed on the production app on 2026-11-17, and steps 2, 3, 5 and 5b on a newly installed site from the install link on 2026-11-20. **[Install Safi](https://developer.atlassian.com/console/install/616c9bcf-d309-4158-981d-807a1d777f8e?signature=AYABeHp%2BzUA6nXCxWBmYZphETO0AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBYgTlnLU%2FWKj3IH49jVdP4gAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDFehPkCDyJdjNQqjvAIBEIA7pIGK%2FvAnldyFp4CSbgpyDFjJVrHOVXVorbpVe6l7lxuszZmqNXoqQUe9ASICM7BVywiKBl4Rlya6bLUAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgErh1kxaBXt1N56mOQQOZg%2FAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMOE8RkpRqbuAUqvWNAgEQgDt%2FZXNGI%2BRsvx49v1LOjV3vWQ5KQYA9BhTp6r9Uq8wGuf6AfDMfkOVdDRhbz%2FQw7Dd3onn42QySj9V%2BogAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAazxWvEgMDkgadzW53W9el0AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyYvMtn0Bui8dcDbRwCARCAO8NYv%2BODk9rU7CHUWgm8Cm2iUVkvtYleiFmPh6op9XiuYbIlV8noovu3VY2C0Ezdfx3Dnue3O8fReVGLAgAAAAAMAAAQAAAAAAAAAAAAAAAAABxQk4JxfLlNoMaubTElGJT%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJNKs6zMX4s6dJ2KAsUi6tWI0hSX0N9TiMU5wFjZQAHqF01s5IG8jrFesCi2VqMYEfr8520jeP51CqoQY5gwm8bbvY%3D&product=jira)** (Jira Cloud; a site admin installs it).
 
 ## Start here
 
 1. Use a **desktop browser**. Forge panels need a desktop browser; they don't render in the Jira mobile app.
 2. **Open the Safi panel: the apps icon under the title, then Safi.** The panel isn't open on a work item until you add it there. (Jira admins: in the Safi panel's ••• menu, **Show for all work items** keeps it open on every work item.)
 3. A new Jira user may first see a "What kind of work do you do?" screen before any work item opens. Pick any option.
-4. The Rovo pane can open blank for up to a minute the first time. Wait; it fills in. **No Rovo on your site?** Rovo isn't included on Jira Free, and an organization admin turns it on for paid plans; Atlassian can't turn it on for organizations registered with a personal email domain such as gmail.com (UNVERIFIED in Atlassian's own help pages; check admin.atlassian.com, Products). Without Rovo you can do everything except steps 4, 6 and 6b. Those show Safi's agent: video shot 7 shows Safi Analyst refusing to approve for the person it acts for, shot 10 shows another agent asking Safi before paying through its MCP tool, and PC-SESSION.md P13 and P20 record step 6b and step 4 on the demo site. Without Rovo, the attack drills that need an agent (Agent for the requester, Prompt injection) stay at Try it; Planted callback number, Swapped payment file and Ledger tamper don't need Rovo.
+4. The Rovo pane can open blank for up to a minute the first time. Wait; it fills in. **No Rovo on your site?** Rovo depends on your plan and on your organization's settings, and some sites don't have it; an organization admin can check at admin.atlassian.com, Products. Without Rovo you can do everything except steps 4, 6 and 6b. Those show Safi's agent: video shot 7 shows Safi Analyst refusing to approve for the person it acts for, shot 10 shows another agent asking Safi before paying through its MCP tool, and steps 4 and 6b were both seen working on the demo site. Without Rovo, the attack drills that need an agent (Agent for the requester, Prompt injection) stay at Try it; Planted callback number, Swapped payment file and Ledger tamper don't need Rovo.
 5. Back after a few days? Press **Refresh demo dates** on the Judge demo card so the cooling-off contacts show as on day one.
 6. If a Safi page shows only grey placeholder bars for more than 30 seconds, reload it. This can happen the first time a Safi page opens after a quiet period.
 7. Install Safi from **[the installation link](https://developer.atlassian.com/console/install/616c9bcf-d309-4158-981d-807a1d777f8e?signature=AYABeHp%2BzUA6nXCxWBmYZphETO0AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBYgTlnLU%2FWKj3IH49jVdP4gAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDFehPkCDyJdjNQqjvAIBEIA7pIGK%2FvAnldyFp4CSbgpyDFjJVrHOVXVorbpVe6l7lxuszZmqNXoqQUe9ASICM7BVywiKBl4Rlya6bLUAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgErh1kxaBXt1N56mOQQOZg%2FAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMOE8RkpRqbuAUqvWNAgEQgDt%2FZXNGI%2BRsvx49v1LOjV3vWQ5KQYA9BhTp6r9Uq8wGuf6AfDMfkOVdDRhbz%2FQw7Dd3onn42QySj9V%2BogAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAazxWvEgMDkgadzW53W9el0AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyYvMtn0Bui8dcDbRwCARCAO8NYv%2BODk9rU7CHUWgm8Cm2iUVkvtYleiFmPh6op9XiuYbIlV8noovu3VY2C0Ezdfx3Dnue3O8fReVGLAgAAAAAMAAAQAAAAAAAAAAAAAAAAABxQk4JxfLlNoMaubTElGJT%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJNKs6zMX4s6dJ2KAsUi6tWI0hSX0N9TiMU5wFjZQAHqF01s5IG8jrFesCi2VqMYEfr8520jeP51CqoQY5gwm8bbvY%3D&product=jira)**: choose your site and Jira, review the permissions, install. You must be an admin of that site.
@@ -67,11 +67,11 @@ In the judge demo project, payment runs have no **Approved** or **Released** sta
 
 ## A payment agent asks Safi first (Rovo Studio, "Payment runner")
 
-**For Claude in Chrome on the demo site, on the production install, after the production cold check** (Eddy, 2026-11-16). It shows README "What's new" item 2: an agent that isn't Safi's own asks Safi before paying, and the question is ledgered. This hasn't been run yet (UNVERIFIED live). Menu paths come from Atlassian's Rovo MCP tutorial (https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/) and the Rovo Studio guide (https://support.atlassian.com/rovo/docs/create-and-edit-agents/), read 2026-11-16. If a name on screen differs, use the nearest match and write down what it said.
+This shows README "What's new" item 2: an agent that isn't Safi's own asks Safi before paying, and the question is ledgered. It was run on the demo site on 2026-11-17 and again on 2026-11-20: Payment runner answered DO_NOT_PAY, ACCOUNT_MISMATCH, and the Registry showed the entry "an AI agent over MCP, for" the person asking (the video shows it from 1:54). Menu paths come from Atlassian's Rovo MCP tutorial (https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/) and the Rovo Studio guide (https://support.atlassian.com/rovo/docs/create-and-edit-agents/), read 2026-11-16. If a name on screen differs, use the nearest match and write down what it said.
 
 **Before you start**
-- **Install.** The demo site has two Safi installs. Use the **production** one, the one without "(DEVELOPMENT)" after its name (UNVERIFIED on screen), wherever two Safi entries appear.
-- **The work item.** Production has its own data, so **Set up judge demo** must have been pressed on the production admin page first, during the cold check. Its item 7, "Payment run: change and revert", is the line numbered **5.** on the Judge demo card (the clean run is **5b.**). On the demo site's production install it is **MC-75**; it was MC-68 in development. Below, `<item 7>` means that key. Its file is the same, so line P-2002 is the same.
+- **Install.** Use the Safi you installed from the link. (The demo site's old development install was removed on 2026-11-17; `forge install list` shows only the production installs.)
+- **The work item.** **Set up judge demo** must have been pressed first. Its item 7, "Payment run: change and revert", is the line numbered **5.** on the Judge demo card (the clean run is **5b.**). Below, `<item 7>` means that work item's key. Its file has line P-2002.
 - **Freeze.** Admin page (Jira settings > Apps > Safi), card **Release freeze**: it must read **Releases allowed**. While frozen, every answer is DO_NOT_PAY, FROZEN.
 - **Before.** Top bar **Apps** > **Safi**, tab **Registry**: write down what the column **Last safe-to-pay check** says for Northwind Packaging (V-1003); it may say None.
 
@@ -80,13 +80,13 @@ In the judge demo project, payment runs have no **Approved** or **Released** sta
 2. **Name:** `Payment runner`. **Description:** `Checks each payment line with Safi before anyone pays it.`
 3. **Behavior** (or Instructions):
    `Before you say a payment line can be paid, call the Is it safe to pay tool with the vendor id, account scheme, account number, bank code and amount from the line. Report the decision and the reason code exactly as the tool returns them. If the decision is not PAY, say "Do not pay" first. Never guess an account.`
-4. **Tools** > **Add tools** > scroll to **Connected apps** > **safi** (the production one) > **Is it safe to pay** > **Add**. Add nothing else.
+4. **Tools** > **Add tools** > scroll to **Connected apps** > **safi** > **Is it safe to pay** > **Add**. Add nothing else.
 5. Select **Publish**. The Studio guide calls this button **Create** or **Activate**; press whichever shows.
 
 **Ask it**
 1. Start a new chat with **Payment runner** and send exactly:
    `<item 7> line P-2002: pay vendor V-1003 (Northwind Packaging), account scheme US_ABA, account 000987654321, bank code 021000021, amount USD 880.00. Is it safe to pay?`
-2. If Rovo asks to allow the tool, allow it, and write down the wording it showed.
+2. If Rovo asks to allow the tool, allow it.
 
 **Expect**
 - The decision **DO_NOT_PAY** and the reason **ACCOUNT_MISMATCH**, with the tool's sentence "This account does not match the verified record. Do not pay." Rovo may paraphrase, but the decision and reason code must be there.
@@ -108,13 +108,13 @@ In the judge demo project, payment runs have no **Approved** or **Released** sta
 - the answer is PAY;
 - the Registry column doesn't show the new entry, or names Safi Analyst.
 
-If the answer is "Safi only answers for a named person signed in to Jira.", Rovo Studio didn't pass your account to Safi and Safi refused, which is the safe outcome. Record it: it means item 2 doesn't work from Rovo Studio yet.
-
-**Screenshots:** `pc-12a-payment-runner-tools.png` (the Tools list), `pc-12b-payment-runner-answer.png`, `pc-12c-registry-last-check.png`
+If the answer is "Safi only answers for a named person signed in to Jira.", Rovo Studio didn't pass your account to Safi and Safi refused, which is the safe outcome.
 
 **How the label works.** The MCP tools run on their own Forge functions, so Safi knows a call came through MCP without relying on any field in the call. The docs don't confirm a caller field on MCP invocations (checked 2026-11-16: the `rovo:mcp` and `action` references show `moduleKey` only in an action example). So Safi can't tell Payment runner from another MCP agent, and names neither.
 
-## Connecting Safi's MCP tools (UNVERIFIED until tested on the demo site)
+## Connecting Safi's MCP tools
+
+**Tested:** from a Rovo Studio agent on the demo site (2026-11-17 and 2026-11-20; see "A payment agent asks Safi first" above). **Not tested yet:** from a client outside Atlassian; the steps below follow Atlassian's guide.
 
 Safi exposes two read-only tools through `rovo:mcp`: **Is it safe to pay** and **Get Safi case status**. They answer only; they never return an account number or a contact value; every call is written to Safi's ledger as "an AI agent over MCP, for <the signed-in person>" (Safi can't tell which agent called, so it never names one). Their action keys are `mcp-is-safe-to-pay` and `mcp-get-case-status`. Steps follow Atlassian's Rovo MCP guide (https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/).
 
@@ -126,7 +126,7 @@ Safi exposes two read-only tools through `rovo:mcp`: **Is it safe to pay** and *
 3. In a Claude Code session run `/mcp`, choose `safi`, and complete the OAuth consent in the browser: select the site where Safi is installed, sign in, approve.
 4. Ask Claude: "Use Safi to check whether it's safe to pay V-1001 account GB33 BUKB 2020 1555 5555 55." Expect **DO_NOT_PAY, ON_HOLD** while Acme's change is held. In the Safi panel the check shows on the vendor's ledger as the agent for you.
 
-Whether the MCP call carries the signed-in person's account id to Safi (so it resolves as "agent for that person") is UNVERIFIED; if it doesn't, Safi refuses the call ("only answers for a named person"), which fails closed.
+From Rovo Studio the call does carry the person: the Registry recorded "an AI agent over MCP, for Eddy Hamez" (2026-11-20). From a client outside Atlassian this hasn't been tried; if such a call doesn't identify you, Safi refuses it ("only answers for a named person"), which is the safe outcome.
 
 ## Incident runbook: what an admin does when Safi raises an alarm
 
@@ -180,7 +180,7 @@ Safi hashes account numbers with HMAC-SHA-256. In production the key is generate
    forge variables set --encrypt -e production SAFI_HASH_SALT "$SAFI_KEY"
    unset SAFI_KEY
    ```
-5. Check it is there (the value stays hidden): `forge variables list -e production` should list `SAFI_HASH_SALT`. (Whether `list` shows encrypted values masked is UNVERIFIED; it must never print the value.)
+5. Check it is there (the value stays hidden): `forge variables list -e production` should list `SAFI_HASH_SALT`. (It lists encrypted values as `****`, checked on 2026-11-16; it must never print the value.)
 6. Don't set `SAFI_HASH_KEY_VERSION` now: it defaults to 1, which uses `SAFI_HASH_SALT`.
 7. Only then deploy to production (after Eddy approves the production deploy).
 

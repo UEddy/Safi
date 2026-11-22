@@ -13,8 +13,8 @@
 Callbacks and dual approval are long-standing practice. These three are not:
 
 1. **An agent counts as the person it acts for.** Safi Analyst never takes a deciding role, and when it acts for you, Safi treats it as you: if you requested a change, your agent can't verify it. Seen live (2026-11-15). **Where:** JUDGES.md judge path, step 4 (item 5, Dormant Paper, then Rovo chat).
-2. **Other AI agents ask Safi before paying.** Any agent built in Rovo Studio can add Safi's read-only **Is it safe to pay** tool (`mcp-is-safe-to-pay`, from Safi's `rovo:mcp` module) and get PAY or DO_NOT_PAY with a reason, never the account on record. Every question is written to Safi's ledger as "an AI agent over MCP, for <person>". Seen live (2026-11-17, PC-SESSION.md P12): a Rovo Studio agent got DO_NOT_PAY (ACCOUNT_MISMATCH), and the Registry showed the ledger entry. Not yet called from a client outside Atlassian. **Where:** JUDGES.md, "A payment agent asks Safi first (Rovo Studio)".
-3. **The ledger freezes releases by itself.** Safi checks its hash-chained ledger every hour. If an entry was edited, deleted or forged, Safi raises the alarm "Ledger check failed" and freezes every release, and two admins must unfreeze. In demo mode a judge can trigger it: **Run tamper drill** edits one entry in a copy of a demo case's ledger, and Safi's real check catches it and freezes. Seen live (2026-11-17, PC-SESSION.md P14 and P16): automatic freeze with a Drill tag, unfrozen by two admins, whole ledger still intact. **Where:** admin page, card **Release freeze** > **Tamper drill**, then tab **Alarms**.
+2. **Other AI agents ask Safi before paying.** Any agent built in Rovo Studio can add Safi's read-only **Is it safe to pay** tool (`mcp-is-safe-to-pay`, from Safi's `rovo:mcp` module) and get PAY or DO_NOT_PAY with a reason, never the account on record. Every question is written to Safi's ledger as "an AI agent over MCP, for <person>". Seen live on the demo site (2026-11-17 and 2026-11-20, and in the video from 1:54): a Rovo Studio agent got DO_NOT_PAY (ACCOUNT_MISMATCH), and the Registry showed the ledger entry. Not yet called from a client outside Atlassian. **Where:** JUDGES.md, "A payment agent asks Safi first (Rovo Studio)".
+3. **The ledger freezes releases by itself.** Safi checks its hash-chained ledger every hour. If an entry was edited, deleted or forged, Safi raises the alarm "Ledger check failed" and freezes every release, and two admins must unfreeze. In demo mode a judge can trigger it: **Run tamper drill** edits one entry in a copy of a demo case's ledger, and Safi's real check catches it and freezes. Seen live (2026-11-17, and in the video from 2:08): automatic freeze with a Drill tag, unfrozen by two admins, whole ledger still intact. **Where:** admin page, card **Release freeze** > **Tamper drill**, then tab **Alarms**.
 
 ## The problem
 
@@ -26,7 +26,7 @@ Accounts payable and payroll teams running requests in Jira Service Management, 
 
 ## The five judge moments
 
-**Seen live** = worked in a browser on the demo site (2026-11-15 to 2026-11-20, PC-SESSION.md). **Unit-tested** = automated tests only.
+**Seen live** = worked in a browser on the demo site (2026-11-15 to 2026-11-21). **Unit-tested** = automated tests only.
 
 1. **The planted callback number** (seen live). The callback screen offers only a contact on file for at least 14 days; one added 10 days ago is greyed out, "Cooling off".
 2. **The agent for the requester** (seen live). Asked to let the requester verify their own change, Safi Analyst refuses: an agent counts as the person it acts for.
@@ -40,29 +40,28 @@ Accounts payable and payroll teams running requests in Jira Service Management, 
 
 ## Screenshots
 
-TODO: images are taken in the next PC session ([PC-SESSION.md](PC-SESSION.md), part 2).
+From the demo video (production app, demo site).
 
 | | |
 |---|---|
-| ![Judge demo card](screenshots/01-judge-demo-card.png) TODO | ![Callback screen, cooling-off number greyed out](screenshots/02-callback-cooling-off.png) TODO |
-| ![Lagos Freight released by four people](screenshots/03-lagos-released-four-people.png) TODO | ![Change-and-revert run blocked](screenshots/04-change-revert-blocked.png) TODO |
-| ![Safi Analyst refuses the requester](screenshots/05-agent-refuses-requester.png) TODO | ![DO_NOT_PAY (ACCOUNT_MISMATCH)](screenshots/06-do-not-pay.png) TODO |
-| ![Freeze with the demo admin](screenshots/07-freeze-demo-admin.png) TODO | ![Studio Connected apps, safi](screenshots/08-studio-connected-apps.png) TODO |
+| ![A JSM portal request held: the Safi panel's red Held banner on AP-2](screenshots/safi-01-held-payee-change.png) | ![The callback screen: the 13-day number greyed out, cooling off, can't be called](screenshots/safi-02-callback-screen.png) |
+| ![The record: two rows by a Rovo agent using Safi's actions, for Eddy Hamez, tagged Agent for person](screenshots/safi-03-agent-record.png) | ![The Registry: Northwind's last safe-to-pay check, DO_NOT_PAY ACCOUNT_MISMATCH, by an AI agent over MCP, for Eddy Hamez](screenshots/safi-04-registry-mcp-record.png) |
+| ![Released: the new account verified and recorded, by four different people](screenshots/safi-05-released.png) | |
 
 ## Architecture
 
 - **Runs on Atlassian.** Forge (UI Kit, Forge SQL, triggers, a workflow validator, a Rovo agent, MCP tools); `forge deploy` reports it eligible.
 - **No egress.** No external servers or AI spend; account numbers stored only as a mask and a keyed hash.
-- **Tamper-evident ledger.** Every step is written to an insert-only, hash-chained ledger; Verify whole ledger passed live; the automatic freeze on a failed ledger check was seen live through the tamper drill (P14).
+- **Tamper-evident ledger.** Every step is written to an insert-only, hash-chained ledger; Verify whole ledger passed live; the automatic freeze on a failed ledger check was seen live through the tamper drill.
 - **Separation of duties.** Four different people per change, three per payment run (seen live); group roles and settings dual control are unit-tested.
 - **An agent counts as its person.** Safi Analyst has no deciding action (a test fails the build if one appears); every call is ledgered as "agent for" that person.
 
 ## What is not built or not yet shown
 
-- **Not seen live yet:** a JSM email request being held; a JSM portal request held on the production app (one was held on the development app, AP-1 on 2026-11-15; that install and its data were removed on 2026-11-17); Jira's own status button refused by the workflow validator; break-glass; the recovery clock; two-admin settings changes; Safi's MCP tools called from a client outside Atlassian (a Rovo Studio agent has called them, P12).
+- **Seen live on the production app:** a JSM portal request held within seconds (AP-2, 2026-11-20: created 17:40:12 UTC, held 17:40:17 UTC by Safi's log).
+- **Not seen live yet:** a JSM email request being held; Jira's own status button refused by the workflow validator; break-glass; the recovery clock; two-admin settings changes; Safi's MCP tools called from a client outside Atlassian (a Rovo Studio agent has called them on the demo site).
 - **Not built:** the setup wizard; settings beyond groups; invoice PDF scanning; a ledger export.
 - **Not pursued:** notifying the contact on file before a change; the callback to a contact on file for 14 days is the control.
-- **Not available yet:** the video and the Devpost page.
 
 ---
 
@@ -129,6 +128,4 @@ Sources:
 | [RESEARCH.md](RESEARCH.md) | Evidence behind the product decisions |
 | [DEVPOST.md](DEVPOST.md) | Devpost submission draft |
 | [REVIEW.md](REVIEW.md) | Independent code review and the status of each finding |
-| [BROWSER-SESSION.md](BROWSER-SESSION.md) | Ordered browser test script for the demo site |
-| [PC-SESSION.md](PC-SESSION.md) | Pending browser checks and the screenshot list |
 | [SECURITY.md](SECURITY.md) | Dependency advisories |
