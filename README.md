@@ -26,9 +26,9 @@ Accounts payable and payroll teams running requests in Jira Service Management, 
 
 ## The five judge moments
 
-**Seen live** = worked in a browser on the demo site (2026-11-15 to 2026-11-21). **Unit-tested** = automated tests only.
+**Seen live** = worked in a browser on the demo site (2026-11-15 to 2026-11-22). **Unit-tested** = automated tests only.
 
-1. **The planted callback number** (seen live). The callback screen offers only a contact on file for at least 14 days; one added 10 days ago is greyed out, "Cooling off".
+1. **The planted callback number** (seen live). The callback screen offers only a contact on file for at least 14 days; one added 10 days ago is greyed out, "Cooling off". (The video was recorded a few days after setup, so it shows that number at 13 days, 1 day left; **Refresh demo dates** sets it back to 10.)
 2. **The agent for the requester** (seen live). Asked to let the requester verify their own change, Safi Analyst refuses: an agent counts as the person it acts for.
 3. **Change and revert at the payment file** (seen live). A payment line that pays an account Safi never verified blocks the run; approve is disabled.
 4. **Ask before paying** (seen live). "Is it safe to pay?" answers DO_NOT_PAY for a mismatched account and never reveals the account on record.
@@ -45,7 +45,7 @@ From the demo video (production app, demo site).
 | | |
 |---|---|
 | ![A JSM portal request held: the Safi panel's red Held banner on AP-2](screenshots/safi-01-held-payee-change.png) | ![The callback screen: the 13-day number greyed out, cooling off, can't be called](screenshots/safi-02-callback-screen.png) |
-| ![The record: two rows by a Rovo agent using Safi's actions, for Eddy Hamez, tagged Agent for person](screenshots/safi-03-agent-record.png) | ![The Registry: Northwind's last safe-to-pay check, DO_NOT_PAY ACCOUNT_MISMATCH, by an AI agent over MCP, for Eddy Hamez](screenshots/safi-04-registry-mcp-record.png) |
+| ![The record on AP-2: Checked who may take a role, Refused, by a Rovo agent using Safi's actions, for Eddy Hamez, tagged Agent for person](screenshots/safi-03-agent-record.png) | ![The Registry: Northwind's last safe-to-pay check, DO_NOT_PAY ACCOUNT_MISMATCH, by an AI agent over MCP, for Eddy Hamez](screenshots/safi-04-registry-mcp-record.png) |
 | ![Released: the new account verified and recorded, by four different people](screenshots/safi-05-released.png) | |
 
 ## Architecture
