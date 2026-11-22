@@ -65,7 +65,9 @@ const Timeline = ({ rows }) => (
         { key: 'what', content: (
           <Stack space="space.050">
             <Text weight="medium">{r.text}{r.newValue ? ` ${r.newValue}` : ''}</Text>
-            {r.reason && <Text size="small" color="color.text.subtle">{r.reason}</Text>}
+            {r.outcome
+              ? <Inline space="space.100" alignBlock="center" shouldWrap><Lozenge appearance="danger">{r.outcome}</Lozenge><Text size="small" color="color.text.subtle">{r.reason}</Text></Inline>
+              : r.reason && <Text size="small" color="color.text.subtle">{r.reason}</Text>}
           </Stack>
         ) }
       ]

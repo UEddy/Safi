@@ -9,7 +9,7 @@ import { callbackOptions } from '../gates/contacts.js';
 import { readLedger, verifyCaseChain } from '../ledger/read.js';
 import { runCaseId } from '../gates/inCodeHold.js';
 import { loadDemoData } from '../registry/demo.js';
-import { progressStages, whyHeld, nextAction, actorBadge, actionText, formatWhen, roleCheckReason } from '../cases/view.js';
+import { progressStages, whyHeld, nextAction, actorBadge, actionText, formatWhen, roleCheckOutcome } from '../cases/view.js';
 import { CALLBACK_SCREEN_MODULE_KEY } from '../reveal/contactReveal.js';
 import { previewRun, approveRun, releaseRun, confirmFirstPayment, getRun, firstPaymentExclusions, registerRun, recordBlockedView } from '../payments/service.js';
 import { looksLikeRun } from '../gates/inCodeHold.js';
@@ -22,12 +22,13 @@ import { requireGroupRole } from '../settings/groups.js';
 
 // Ledger rows as timeline entries: newest first, with a kind badge so people and agents differ.
 // Intent rows (backlog #6) stay in the ledger and its hash chain but are not shown as separate events.
-export const timeline = (rows) => rows.filter((r) => !String(r.action).startsWith('INTENT_')).reverse().map((r) => ({
+export const timeline = (rows) => rows.filter((r) => !String(r.action).startsWith('INTENT_')).reverse().map((r) => ({ ...timelineRow(r), ...(roleCheckOutcome(r) ?? {}) }));
+const timelineRow = (r) => ({
   seq: Number(r.seq), when: formatWhen(r.ts), action: r.action, text: actionText(r.action), ...actorBadge(r),
   actor: describeActor({ kind: r.actor_kind, humanAccountId: r.human_account_id, agentId: r.agent_id, displayName: r.display_name_at_time }),
   accountId: r.actor_kind === 'HUMAN' ? r.human_account_id : null,
-  reason: roleCheckReason(r) ?? r.reason, meaning: r.meaning, newValue: r.field === 'verified_account' || r.field === 'contact' ? r.new_value : null
-}));
+  reason: r.reason, meaning: r.meaning, newValue: r.field === 'verified_account' || r.field === 'contact' ? r.new_value : null
+});
 
 async function caller(req, deps) {
   const { accountId } = assertUiContext(req.context);
