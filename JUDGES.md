@@ -16,6 +16,19 @@
 8. **Step 1 of the judge path:** Jira settings > Apps > **Safi** > **Set up judge demo** (below). It works only in demo mode: on a site with no real Safi data, and never after a real import was approved.
 9. Then follow the judge path below. (The longer step-by-step checks in [app/README.md](app/README.md) are the developer's reference; you don't need them.)
 
+## Short on time? The 3-minute path
+
+The four moments that only Safi has, in order. Do step 1 of the judge path first (about 30 seconds), then:
+
+| Time | What you do | What it shows |
+|---|---|---|
+| 0:30 to 1:20 | **Step 2**: item 1, Acme Supplies. **Assign me as verifier**, **Open callback screen**, **Start callback** | The number an attacker added 10 days ago is greyed out, "Cooling off". Only a number on file for 14 days or more can be called |
+| 1:20 to 2:00 | **Step 4**: item 5, Dormant Paper, then Rovo chat, **Safi Analyst**: "Can I be the verifier on this case?" | Refused: you requested this change, and the agent acting for you counts as you. (No Rovo on your site? The video shows it at 1:13.) |
+| 2:00 to 2:20 | **Step 5, first half**: open item 7 | Line P-2002 pays an account nobody verified, so **Approve** is disabled |
+| 2:20 to 3:05 | **Tamper drill**: admin page, card **Release freeze** > **Tamper drill**, type a reason, **Run tamper drill** | Safi edits one entry in a copy of a demo ledger, its real check catches it, and every release freezes by itself |
+
+To carry on with the full path after the tamper drill, do step 8 first (unfreeze and close the alarms), because releases stay frozen until two admins unfreeze.
+
 ## Attack drills: five attacks to run
 
 The **Judge demo** card on the admin page lists these five. Each shows **Try it** until you've done it, then **Blocked**: Safi's ledger holds your attempt and its refusal (reload the admin page to update). The judge path below runs all five in order.
