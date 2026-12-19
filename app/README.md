@@ -1,6 +1,6 @@
 # Safi: Payment Verification
 
-The Forge app, week 1. `spike/` stays as it was. Spec: [../SPEC.md](../SPEC.md). Threat model: [../THREAT-MODEL.md](../THREAT-MODEL.md).
+The Forge app, as deployed to production 2.22.0 on 2026-11-22. Judges: use [../JUDGES.md](../JUDGES.md), which sets everything up for you; this page is the developer's reference. `spike/` is the early experiment and is not part of the app. Spec: [../SPEC.md](../SPEC.md). Threat model: [../THREAT-MODEL.md](../THREAT-MODEL.md).
 
 ## What is built
 
@@ -23,8 +23,13 @@ The Forge app, week 1. `spike/` stays as it was. Spec: [../SPEC.md](../SPEC.md).
 | Keyed hashing | `src/crypto/hash.js` | HMAC-SHA-256 with key versions (`hash_key_version` on every hash); legacy rows still match |
 | Intent rows | `src/ledger/append.js` `appendIntent` | Written before every account, status, state, role, approval and payment-run change; no intent, no change |
 | Release freeze, break-glass, alarms | `src/controls/`, admin page | One admin freezes, two unfreeze; automatic freeze on a failed hourly ledger check; break-glass for one run by two admins (B4 and B7 only); alarms closed by two admins |
+| MCP tools | `rovo:mcp` `safi-mcp`, `src/agent/handlers.js` | Two read-only tools, `mcp-is-safe-to-pay` and `mcp-get-case-status`. Every call is ledgered as "an AI agent over MCP, for <person>" |
+| Judge mode and attack drills | `src/judge/` | **Set up judge demo** seeds seven demo cases and payment runs through the real services; five drills record each attempt and its refusal; **Refresh demo dates** |
+| Health check | `src/health/report.js`, admin page tab **Health** | Hash key, schema, hourly ledger check, freeze, alarms, scopes, validator, Rovo; says "Check by hand" when Forge can't confirm a setting |
+| Recovery clock | `src/recovery/` | For a payment already sent to the wrong account: drafts three texts, sends nothing, ledgers every step |
+| Group settings | `src/settings/groups.js`, admin page tab **Settings** | Approver, AP, payroll and team groups; one admin proposes, another approves, effective 24 hours later |
 
-Not built yet: `rovo:mcp`, invoice scan, risk signals, admin settings and groups, prior-contact notice, setup wizard, health check, ledger export, reconciler, request-flood handling.
+Not built: invoice PDF scanning, risk signals, settings beyond groups, prior-contact notice (not pursued; see SPEC.md step 13), setup wizard, ledger export, reconciler, request-flood handling.
 
 ## Tests
 
@@ -33,16 +38,17 @@ npm install
 npm test
 ```
 
-`node --test` with Node's built-in SQLite as a stand-in for Forge SQL, running the real migrations. The only dialect change is `AUTO_INCREMENT` (see `test/helpers/db.js`). 220 tests, including one block per gate-table row (`test/gate-table.test.js`, which also checks the table still matches SPEC.md), `manifest-authority`, `resolver-authority` (UI-only contexts) and `ledger-insert-only`, the contact-reveal rules, the global ledger anchor tamper tests, fraud review, form-first intake and the admin self-test (run against SQLite).
+`node --test` with Node's built-in SQLite as a stand-in for Forge SQL, running the real migrations. The only dialect change is `AUTO_INCREMENT` (see `test/helpers/db.js`). **511 tests in 97 suites, all passing** (2026-11-22, and re-run on 2026-12-19). They include one block per gate-table row (`test/gate-table.test.js`, which also checks the table still matches SPEC.md), property tests that a released case always has four different people, `manifest-authority` (Safi Analyst and the MCP tools have no deciding action), `resolver-authority` (UI-only contexts), `ledger-insert-only`, the contact-reveal rules, the global ledger anchor tamper tests, fraud review, form-first intake and the admin self-test. SQLite is not Forge SQL, so the live checks below and in JUDGES.md cover what the tests can't.
 
-## Deployed (2026-11-14)
+## Deployed
 
-- Registered as `safi` in the Safi Developer Space. App id in `manifest.yml`.
-- Encrypted Forge variable `SAFI_HASH_SALT` set on `development` (random, never printed or stored anywhere else). Hashes on this site depend on it: if it is lost, hashed values cannot be matched again and the demo data must be reloaded. Set a new one per environment with `forge variables set --encrypt -e <env> SAFI_HASH_SALT <value>`.
-- `forge lint`: no issues. Deployed to `development`, now version 3.7.0 (2026-11-14: week 2 plus onboarding import, demo mode, HMAC, intent rows, freeze, break-glass, alarms), on the major version 3 install in Jira on one-atlas-huex.atlassian.net. `forge eligibility`: eligible for Runs on Atlassian.
-- Modules: issue panel `safi-case-panel`, callback screen `safi-callback-screen` (global page), admin self-test `safi-admin`, two triggers, hourly scheduled trigger, Forge SQL.
+- **Production 2.22.0, 2026-11-22.** Eligible for Runs on Atlassian; installed on the demo site and on a second, fresh test site. The run log for every deploy is in [../DEPLOY.md](../DEPLOY.md).
+- Encrypted Forge variable `SAFI_HASH_SALT` is set per environment (random, never printed or stored anywhere else). Hashes on a site depend on it: if it is lost, hashed values cannot be matched again and the demo data must be reloaded. Set a new one with `forge variables set --encrypt -e <env> SAFI_HASH_SALT <value>`.
+- Modules: issue panel `safi-case-panel`, global page `safi-callback-screen`, admin page `safi-admin`, two triggers, an hourly scheduled trigger, the workflow validator `safi-payment-run-validator`, Forge SQL, the `rovo:agent` Safi Analyst with its `sod-actor-check` skill, and the `rovo:mcp` server `safi-mcp`.
 
-## Browser checks (desktop browser; written so Claude in Chrome can follow them)
+## Browser checks (developer reference; written so Claude in Chrome can follow them)
+
+These are the original step-by-step checks, written as each part was built, with three or four real Jira users. Judges don't need them: [../JUDGES.md](../JUDGES.md) does the same in about 5 to 6 minutes, alone, with demo people.
 
 Site: `https://one-atlas-huex.atlassian.net`. Use a desktop browser: Forge panels don't render in the Jira mobile app. You need **three people** for the core path (the requester is the supplier, then a verifier and two approvers who are three different Jira users). On a demo site, invite two extra users under Settings > User management first, or ask colleagues.
 
@@ -109,7 +115,7 @@ If you only have three users: steps 1 to 3 still show the separation of duties; 
 ### Setup for checks 8 to 11 (one time, Eddy, company-managed project)
 1. In a **company-managed** Jira project (for example MC), add a work type **Payment run** with statuses **Draft**, **Approved**, **Released** and transitions Draft to Approved and Approved to Released (Project settings > Work types, then the workflow).
 2. Edit that workflow in the **new workflow editor**. On the Draft to Approved transition and on the Approved to Released transition, add the validator **Safi payment run check**. Publish the workflow.
-3. Load demo data first (check 1). The demo files are in `app/demo/` in the repo: download them from GitHub (`UEddy/Codedigest`, branch `safi-week1`).
+3. Load demo data first (check 1). The demo files are in [`demo/`](demo/) in this repository.
 
 ### Check 8: payment run, clean file (gate rows 10 and 11)
 1. As user A, create a **Payment run** work item and attach `payment-run-clean.csv`.

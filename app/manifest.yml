@@ -1,5 +1,5 @@
 # Safi: Payment Verification. Verifies payment-detail changes in Jira Service Management.
-# Week 1: registry, actor engine, ledger, hold state machine, in-code hold. No Rovo modules yet.
+# Registry, actor engine, ledger, hold state machine, payment-run gate, Safi Analyst (rovo:agent) and the rovo:mcp server.
 modules:
   jira:issuePanel:
     - key: safi-case-panel

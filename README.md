@@ -6,23 +6,26 @@
   Safi: Payment Verification
 </h1>
 
-**Safi gives finance teams, and the AI agents working for them, the verified context to pay decisively.** It keeps what a request claims apart from what has actually been verified: an email, request or page is never evidence, and only verified context (Safi's registry and its logged callbacks and approvals) can release money. Bank-detail changes are held until people other than the requester verify them, and every payment file is checked against what they verified.
+**When someone asks accounts payable to change a supplier's bank details, Safi holds every payment to that supplier until people other than the requester have verified the change. AI agents can't get around it.**
 
-## What's new
+**The problem.** A supplier's real but hacked mailbox emails new bank details, and the next payment goes to the attacker. The email is genuine, so spotting fakes doesn't work. Business email compromise cost US victims **$3,046,598,558 across 24,768 complaints in 2025** (FBI IC3 2025 report). Attackers now use AI agents too, and some reached privileged access in under three hours ([FBI FLASH-20261113-001](https://www.ic3.gov/CSA/2026/261113.pdf)). Once they are inside an AP mailbox or a Jira account, changing a payee is how they cash out.
 
-Callbacks and dual approval are long-standing practice. These three are not:
+**Who it's for.** Accounts payable and payroll teams that take bank-detail requests in Jira Service Management, and the finance leads who answer for every payment run.
+
+**What it does.** The change request is held the moment it arrives. Someone other than the requester calls a contact that has been on file for at least 14 days, never a number from the email. Two more people approve, so four different people touch every change. Only then does the new account become payable, and every payment file is checked line by line against the verified accounts before anyone can approve it.
+
+**Three things only Safi does.** Callbacks and dual approval are long-standing practice; these are not:
+1. **An AI agent counts as the person it acts for.** If you requested a change, your agent can't verify or approve it.
+2. **Other AI agents ask Safi before paying.** Any Rovo agent can add Safi's read-only MCP tool and get PAY or DO_NOT_PAY, never the account on record.
+3. **The ledger freezes releases by itself.** If any entry in Safi's hash-chained ledger is edited, deleted or forged, every release stops until two admins unfreeze.
+
+**How it answers "Build with context. Ship with confidence."** Safi keeps two kinds of context apart. *Claimed* context is anything someone or something says: an email, the request text, an invoice, a Confluence page, an AI's answer. *Verified* context is Safi's registry and its logged callbacks and approvals. People and agents can read both, but only verified context can release money. That is what lets a finance team, and the agents working for it, pay with confidence.
+
+## The three new things, and where to see them
 
 1. **An agent counts as the person it acts for.** Safi Analyst never takes a deciding role, and when it acts for you, Safi treats it as you: if you requested a change, your agent can't verify it. Seen live (2026-11-15). **Where:** JUDGES.md judge path, step 4 (item 5, Dormant Paper, then Rovo chat).
 2. **Other AI agents ask Safi before paying.** Any agent built in Rovo Studio can add Safi's read-only **Is it safe to pay** tool (`mcp-is-safe-to-pay`, from Safi's `rovo:mcp` module) and get PAY or DO_NOT_PAY with a reason, never the account on record. Every question is written to Safi's ledger as "an AI agent over MCP, for <person>". Seen live on the demo site (2026-11-17 and 2026-11-20, and in the video from 2:04): a Rovo Studio agent got DO_NOT_PAY (ACCOUNT_MISMATCH), and the Registry showed the ledger entry. Not yet called from a client outside Atlassian. **Where:** JUDGES.md, "A payment agent asks Safi first (Rovo Studio)".
 3. **The ledger freezes releases by itself.** Safi checks its hash-chained ledger every hour. If an entry was edited, deleted or forged, Safi raises the alarm "Ledger check failed" and freezes every release, and two admins must unfreeze. In demo mode a judge can trigger it: **Run tamper drill** edits one entry in a copy of a demo case's ledger, and Safi's real check catches it and freezes. Seen live (2026-11-17, and in the video from 2:18): automatic freeze with a Drill tag, unfrozen by two admins, whole ledger still intact. **Where:** admin page, card **Release freeze** > **Tamper drill**, then tab **Alarms**.
-
-## The problem
-
-A "supplier" emails accounts payable new bank details, often from its real, hacked mailbox, and the next payment goes to the attacker. Business email compromise cost US victims **$3,046,598,558 across 24,768 complaints in 2025** (FBI IC3 2025 report). Attackers now use AI agents, and some of their intrusions reached privileged access in under three hours ([FBI FLASH-20261113-001](https://www.ic3.gov/CSA/2026/261113.pdf), 13 November 2026); once inside an AP mailbox or Jira account, a payee change is the cash-out, and Safi is built so that a compromised mailbox, account or agent still can't change a payee's verified account or release a payment run on its own. Spotting fakes fails when the mailbox is genuine, so Safi doesn't try: no email, invoice, page or AI answer can lift a hold.
-
-## Who it's for
-
-Accounts payable and payroll teams running requests in Jira Service Management, and the finance leads who answer for every payment.
 
 ## The five judge moments
 
@@ -120,7 +123,7 @@ Sources:
 
 | Path | What |
 |---|---|
-| [app/](app/) | The Forge app, its tests (`npm test`) and the browser checks ([app/README.md](app/README.md)) |
+| [app/](app/) | The Forge app and its 511 tests (`npm test`); developer notes in [app/README.md](app/README.md) |
 | [SPEC.md](SPEC.md) | Product and build spec |
 | [THREAT-MODEL.md](THREAT-MODEL.md) | Attack surfaces, invariants, coverage, backlog |
 | [DESIGN.md](DESIGN.md) | Design standard |
