@@ -1,7 +1,7 @@
 # Safi: Payment Verification
 
 **Product and build spec.** Codegeist 2026 entry. Category: **Apps for Business Teams**. Primary bonus: **Best Agents**. Bitbucket is out of scope.
-Status: spec only, no app code. Companion documents: [THREAT-MODEL.md](THREAT-MODEL.md) (attack surfaces and fixtures) and [RESEARCH.md](RESEARCH.md) (evidence, sections 1 to 12).
+Status: written as the spec on 2026-11-14, before any app code; Safi has since been built and deployed (production 2.22.0, 2026-11-22), and sections say where they were built, changed or cut. What runs today: [README.md](README.md) and [app/README.md](app/README.md). Companion document: [THREAT-MODEL.md](THREAT-MODEL.md) (attack surfaces and fixtures). RESEARCH.md, cited below, was removed from the repository on 2026-11-22; the sources that matter are quoted inline with their links.
 Spec date: 2026-11-14. Every Forge module, scope and CLI command below was checked against the current docs, fetched with `curl` the same day. Where a claim is not confirmed it is marked **UNVERIFIED**.
 
 ---
