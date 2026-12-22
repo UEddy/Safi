@@ -45,7 +45,7 @@ export function buildHealth(f) {
   for (const s of DECLARED_SCOPES) {
     const p = f.scopeProbes.find((x) => x.scope === s);
     if (!p) add(`scope_${s}`, `Scope ${s}`, 'MANUAL', 'Declared in the manifest; Safi has no safe read-only probe for it.');
-    // A site without Jira Service Management (PC-SESSION session 11): the JSM probe answers 403 and Safi finds no
+    // A site without Jira Service Management (fresh-site test, 2026-11-20): the JSM probe answers 403 and Safi finds no
     // service projects. Then the scope has nothing to read: "Not used on this site", not counted as Refusing. If
     // service projects exist, or Safi couldn't count them (jsmProjects null), it stays Refusing (fail closed).
     else if (!p.ok && s === 'read:servicedesk-request' && p.status === 403 && p.jsmProjects === 0) add(`scope_${s}`, `Scope ${s}`, 'NOT_USED', 'Not used on this site: no Jira Service Management projects.');

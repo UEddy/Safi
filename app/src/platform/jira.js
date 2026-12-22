@@ -154,7 +154,7 @@ export async function probeScopes() {
   };
   const jsm = await probe('read:servicedesk-request', route`/rest/servicedeskapi/servicedesk?limit=1`);
   // A 403 here can mean "this site has no Jira Service Management" or "the scope is missing"; the docs give no code
-  // that tells them apart (PC-SESSION session 11). So count service projects with read:jira-work: none means JSM is
+  // that tells them apart (fresh-site test, 2026-11-20). So count service projects with read:jira-work: none means JSM is
   // not used on this site. The typeKey filter is documented as a parameter; each project's type is checked here
   // too, in case the filter is ignored. Any failure leaves jsmProjects null, which Health treats as Refusing.
   if (!jsm.ok && jsm.status === 403) jsm.jsmProjects = await countServiceProjects();

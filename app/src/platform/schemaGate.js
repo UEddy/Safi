@@ -9,7 +9,7 @@ import { sha256Hex } from '../crypto/hash.js';
 export const schemaFingerprint = (names) => sha256Hex(names.join('\n'));
 export const SCHEMA_MARKER = 'schema_fingerprint';
 
-// A new install (2026-11-20, PC-SESSION session 11): two invocations ran the migrations at once on an empty
+// A new install (2026-11-20): two invocations ran the migrations at once on an empty
 // database and the slower one failed on an index the other had just created. A run that fails waits for the other
 // run to finish: it polls the migrations-done marker every 2 s for up to 18 s and runs once more only if the marker
 // never appears (Eddy, 2026-11-20). Retrying at once does not work: a 50-migration run took 14.4 s, and the

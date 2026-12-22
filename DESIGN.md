@@ -1,6 +1,6 @@
 # Safi: Payment Verification
 
-**Design standard.** Date: 2026-11-14. Companion to [SPEC.md](SPEC.md) (what the screens do) and [RUBRIC.md](RUBRIC.md) (how Design is judged). Read this before any UI task.
+**Design standard.** Date: 2026-11-14. Companion to [SPEC.md](SPEC.md) (what the screens do). Read this before any UI task.
 
 ## 1. The bar
 
@@ -117,7 +117,7 @@ Safi speaks like a careful controller who respects your time.
 - Lead with the state, then the reason, then the next step.
 - Name people and numbers. Never blame the user.
 - Never say "AI-powered", "smart", "magic" or "seamless". The agent is a teammate with no authority, and Safi says so.
-- No em dashes or en dashes in any copy (CLAUDE.md).
+- No em dashes or en dashes in any copy.
 
 ## 4. Screen standard
 

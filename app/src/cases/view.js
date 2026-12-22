@@ -23,7 +23,7 @@ export function progressStages(c, roles, { approvals = 0 } = {}) {
     let label = STEP_LABEL[id];
     if (id === 'APPROVED' && c.state === STATES.AWAITING_APPROVAL) label = `Approved ${approvals} of 2`;
     // The current step is the task in hand (DESIGN.md 6), so on a held case it reads as a task, not a result
-    // (third re-score, 2026-11-22: "Called back" highlighted on a Held case read as done).
+    // (review, 2026-11-22: "Called back" highlighted on a Held case read as done).
     if (id === 'CALLED_BACK' && c.state === STATES.HELD) label = 'Callback';
     // percentageComplete is the line from this step to the next (ADS ProgressTracker), so the last step is always 0;
     // 100 on it drew the line past the panel's right edge (browser review 2026-11-15). The line into the current step

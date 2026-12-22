@@ -1,4 +1,4 @@
-// Diagnostics (Eddy, 2026-11-20; PC-SESSION session 10: a 25 second platform timeout named no function). Every entry
+// Diagnostics (Eddy, 2026-11-20; fresh-site test, 2026-11-20: a 25 second platform timeout named no function). Every entry
 // point logs a start line naming its function, and any single platform call (a Forge SQL statement, a Jira user or
 // group lookup) that takes over 5 seconds logs a warning naming the function, the step and the duration.
 // Names and durations only: every line goes through diagLine, which accepts a function name, a known step and a

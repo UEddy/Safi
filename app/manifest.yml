@@ -48,7 +48,7 @@ modules:
       function: payment-run-validator
 
   # Safi Analyst (SPEC.md 6.1): explains and checks, never decides. Chat and panels only, never wired into
-  # Automation or workflow triggers (CLAUDE.md). Its actions are GET only (manifest-authority.test).
+  # Automation or workflow triggers (project rule). Its actions are GET only (manifest-authority.test).
   rovo:agent:
     - key: safi-analyst
       name: Safi Analyst

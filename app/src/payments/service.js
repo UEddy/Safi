@@ -1,5 +1,5 @@
 // Payment-run gate (SPEC.md 2.3, gate rows 10 to 12). Approve and Release are Safi actions taken by
-// a resolved human in the Safi panel (CLAUDE.md: only Safi's own screens and actions move a gate).
+// a resolved human in the Safi panel (project rule: only Safi's own screens and actions move a gate).
 // The workflow validator and the in-code hold then only let Jira's status follow what Safi recorded.
 // A run's ledger case id is run:<issueKey>, shared with the in-code hold.
 import { sha256Hex, hashAccount } from '../crypto/hash.js';
@@ -104,7 +104,7 @@ export async function previewRun(db, issueKey, fileText, { now = Date.now(), cre
 }
 
 /**
- * Attack drill 3 (ATTACK-DRILLS.md item 2, Eddy 2026-11-17): when a person views a payment file Safi blocks, record
+ * Attack drill 3 (attack drills plan item 2, Eddy 2026-11-17): when a person views a payment file Safi blocks, record
  * it once per person per file hash, so the judge's attempt and Safi's refusal are in the ledger. Approve stays
  * disabled; nothing else changes. Returns true when a row was written.
  */

@@ -1,4 +1,4 @@
-// UI defects from the third independent re-score (2026-11-22). Planted bugs:
+// UI defects from the third independent review (2026-11-22). Planted bugs:
 // P269 "1 days" again (the callback screen's "Cooling off, 1 days left", the contact age, the agent's vendor status);
 // P270 "(demo history)" on an account a real case verified, because its payee is a sample payee;
 // P271 a released case says nothing about why its payee is still on hold;

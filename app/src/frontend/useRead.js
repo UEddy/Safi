@@ -1,4 +1,4 @@
-// Reads on the Safi page with Try again and reload-on-reopen (Eddy, 2026-11-20; PC-SESSION session 10: the Registry
+// Reads on the Safi page with Try again and reload-on-reopen (Eddy, 2026-11-20; fresh-site test, 2026-11-20: the Registry
 // kept a timeout error until Safi was reopened). Only reads: runRead refuses any function not in READS, so Try again
 // can never repeat a write. The call passed in is withReadRetry(callOnce): the same 8 s timeout and one retry as
 // every other read (4.13.0).

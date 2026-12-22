@@ -1,4 +1,4 @@
-// Tamper drill (TAMPER-DRILL.md option B, tests T1 to T11; T12 is the rest of the suite; T13 is the self-test check
+// Tamper drill (tamper drill design option B, tests T1 to T11; T12 is the rest of the suite; T13 is the self-test check
 // "tamper drill tables and sample query" plus the live run on the demo site). Planted bugs P179 to P189.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

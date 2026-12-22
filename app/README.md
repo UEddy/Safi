@@ -1,6 +1,6 @@
 # Safi: Payment Verification
 
-The Forge app, as deployed to production 2.22.0 on 2026-11-22. Judges: use [../JUDGES.md](../JUDGES.md), which sets everything up for you; this page is the developer's reference. `spike/` is the early experiment and is not part of the app. Spec: [../SPEC.md](../SPEC.md). Threat model: [../THREAT-MODEL.md](../THREAT-MODEL.md).
+The Forge app, as deployed to production 2.22.0 on 2026-11-22. Judges: use [../JUDGES.md](../JUDGES.md), which sets everything up for you; this page is the developer's reference. Spec: [../SPEC.md](../SPEC.md). Threat model: [../THREAT-MODEL.md](../THREAT-MODEL.md).
 
 ## What is built
 
@@ -42,7 +42,7 @@ npm test
 
 ## Deployed
 
-- **Production 2.22.0, 2026-11-22.** Eligible for Runs on Atlassian; installed on the demo site and on a second, fresh test site. The run log for every deploy is in [../DEPLOY.md](../DEPLOY.md).
+- **Production 2.22.0, 2026-11-22.** Eligible for Runs on Atlassian; installed on the demo site and on a second, fresh test site.
 - Encrypted Forge variable `SAFI_HASH_SALT` is set per environment (random, never printed or stored anywhere else). Hashes on a site depend on it: if it is lost, hashed values cannot be matched again and the demo data must be reloaded. Set a new one with `forge variables set --encrypt -e <env> SAFI_HASH_SALT <value>`.
 - Modules: issue panel `safi-case-panel`, global page `safi-callback-screen`, admin page `safi-admin`, two triggers, an hourly scheduled trigger, the workflow validator `safi-payment-run-validator`, Forge SQL, the `rovo:agent` Safi Analyst with its `sod-actor-check` skill, and the `rovo:mcp` server `safi-mcp`.
 

@@ -1,4 +1,4 @@
-// Tamper drill (TAMPER-DRILL.md option B; Eddy GO 2026-11-16, built 2026-11-17). Demo mode only.
+// Tamper drill (tamper drill design option B; Eddy GO 2026-11-16, built 2026-11-17). Demo mode only.
 // A real admin presses "Run tamper drill": Safi copies one demo case's ledger into the drill tables with a fresh
 // anchor, checks the copy (it must verify), edits one row of the copy, checks it again with the real verifyAnchor,
 // and on failure takes Safi's real response (onIntegrityFailure: the LEDGER_INTEGRITY_FAILED alarm and the

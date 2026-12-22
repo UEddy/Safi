@@ -78,7 +78,7 @@ export async function approveFreezeLift(db, actor, { reason, now = Date.now(), i
  */
 const evidence = (r) => { try { return JSON.parse(r?.evidence_ref ?? '{}') ?? {}; } catch { return {}; } };
 
-/** Conditions (a) to (d) of TAMPER-DRILL.md section 2 step 9, for an automatic freeze. */
+/** Conditions (a) to (d) of tamper drill design section 2 step 9, for an automatic freeze. */
 async function drillFreezeQualifies(db, engaged, rows, w, verify) {
   const drillId = evidence(engaged).drillId;
   if (!drillId) return { ok: false, reason: 'An automatic freeze from a real ledger check needs two real admins' };
@@ -101,7 +101,7 @@ export async function approveFreezeLiftAsDemoAdmin(db, demo, { now = Date.now(),
   const engaged = rows[rows.map((r) => r.action).lastIndexOf('FREEZE_ENGAGED')];
   if (!engaged) return { skipped: true };
   if (engaged.actor_kind === KINDS.SYSTEM) {
-    // Tamper drill (TAMPER-DRILL.md, Eddy 2026-11-17): an automatic freeze qualifies only if it came from a drill
+    // Tamper drill (Eddy 2026-11-17): an automatic freeze qualifies only if it came from a drill
     // a real admin started in demo mode, and only while the real ledger verifies and no real ledger alarm is open.
     const ok = await drillFreezeQualifies(db, engaged, rows, w, verify);
     if (!ok.ok) return { skipped: true, reason: ok.reason };

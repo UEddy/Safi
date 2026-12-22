@@ -1,4 +1,4 @@
-// Attack drills (ATTACK-DRILLS.md item 2, Eddy GO 2026-11-17). The Judge demo card lists five attacks a judge runs;
+// Attack drills (attack drills plan item 2, Eddy GO 2026-11-17). The Judge demo card lists five attacks a judge runs;
 // each reads "Blocked" once Safi's ledger holds the judge's own attempt and Safi's refusal, and "Try it" until then.
 // Read-only: it only reads ledgers that the drills already write. A drill whose item doesn't exist on this site is
 // not listed, so the card never offers something that can't be done.

@@ -311,7 +311,7 @@ const App = () => {
   // Health remounts (and checks again) after every successful action: setting up the judge demo changes the
   // groups and demo mode it reports (Claude in Chrome, 2026-11-17: it showed Refusing until Check again).
   const [healthKey, setHealthKey] = useState(0);
-  // First load on a new install (PC-SESSION session 11): Health waits until the controls read has settled, so one
+  // First load on a new install (fresh-site test, 2026-11-20): Health waits until the controls read has settled, so one
   // page never starts two first reads at once (each could run the migrations). Try again repeats only this read.
   const [firstSettled, setFirstSettled] = useState(false);
   const load = () => readWithRetry(() => callOnce(readOnly('getControls')), { onSlow: () => setSlow(true) }).then((d) => { setC(d); setError(null); setSlow(false); return true; }).catch((e) => { setError(e.message); setSlow(false); return false; }).finally(() => setFirstSettled(true));

@@ -83,7 +83,7 @@ export function adminHandlers(db, deps) {
       await demoAdminAssist(db, { now: now() });
       return r;
     },
-    // Tamper drill (TAMPER-DRILL.md): demo mode only; the demo admin then gives 1 of 2 on its freeze and alarm.
+    // Tamper drill (tamper drill design): demo mode only; the demo admin then gives 1 of 2 on its freeze and alarm.
     async runTamperDrill(req) {
       const r = await runTamperDrill(db, await admin(req), opts({ reason: req.payload?.reason }));
       await demoAdminAssist(db, { now: now() });

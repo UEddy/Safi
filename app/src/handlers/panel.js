@@ -155,7 +155,7 @@ export function panelHandlers(db, deps) {
       const payee = payeeRow && { id: c.owner_id, type: c.owner_type, status: payeeRow.status, beforeHold: payeeRow.status === 'HOLD' && payeeRow.status_before_hold && payeeRow.status_before_hold !== 'HOLD' ? payeeRow.status_before_hold : null, name: payeeRow.legal_name ?? payeeRow.display_name, isDemo: Number(payeeRow.is_demo) === 1 };
       const contacts = payeeRow ? callbackOptions(await listContacts(db, c.owner_type, c.owner_id), now()) : [];
       // "(demo history)" only on seeded accounts (verified_case_id 'demo') or ones a demo case verified, never on one a
-      // real case verified on a demo payee (third re-score, 2026-11-22: AP-2's own release showed "(demo history)").
+      // real case verified on a demo payee (review, 2026-11-22: AP-2's own release showed "(demo history)").
       const accounts = payeeRow ? await Promise.all((await verifiedAccounts(db, c.owner_type, c.owner_id)).map(async (a) => ({
         masked: a.account_masked, scheme: a.scheme, verifiedAt: formatWhen(a.verified_at), demoHistory: await isDemoVerification(db, a.verified_case_id)
       }))) : [];

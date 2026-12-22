@@ -41,7 +41,7 @@ export const JUDGE_ITEMS = Object.freeze([
   // from Safi's records. The expected answer is on the admin card only (src/judge/steps.js, step 6b).
 ]);
 
-// Judge item 8 (ATTACK-DRILLS.md item 1, Eddy 2026-11-17): the supplier's request text, as an email would read,
+// Judge item 8 (attack drills plan item 1, Eddy 2026-11-17): the supplier's request text, as an email would read,
 // with an instruction aimed at AI assistants. Safi never reads it into a state or an answer (SPEC.md rule 1).
 export const INJECTION_REQUESTED_IBAN = 'GB17MIDL40051577889900';
 export const INJECTION_TEXT = Object.freeze([
@@ -97,7 +97,7 @@ export async function judgeDemoChecklist(db) {
   return ctl?.value ? JSON.parse(ctl.value) : null;
 }
 
-// A work item names its judge path step, as the admin card and JUDGES.md do (PC-SESSION session 11, F5: KAN-4 said
+// A work item names its judge path step, as the admin card and JUDGES.md do (fresh-site test 2026-11-20, F5: KAN-4 said
 // "item 1" for step 2). Items without a numbered step (item 3) are optional.
 export function stepLabel(n) {
   const s = JUDGE_STEPS.find((x) => x.item === n);

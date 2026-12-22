@@ -1,4 +1,4 @@
-// Health on a site without Jira Service Management (PC-SESSION session 11, F3). Planted bugs P229 to P231.
+// Health on a site without Jira Service Management (fresh-site test 2026-11-20, F3). Planted bugs P229 to P231.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

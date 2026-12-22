@@ -13,7 +13,7 @@ Rule numbers refer to SPEC.md: core rules 1 to 8, actor rules R1 to R5, payment-
 **Scope and method.** All 72 surfaces in section 4 plus D11 (added 2026-11-17), 73 in all, re-checked against `main` (production 2.11.0) on 2026-11-20:
 - **Code:** grep of `app/src` and `manifest.yml`.
 - **Tests:** 409 tests in `app/test`.
-- **Browser:** PC-SESSION.md sessions 2 to 10.
+- **Browser:** manual browser sessions on the demo site, 2026-11-14 to 2026-11-22.
 - **What counts as YES:** code that runs in the deployed app with a passing test, as before. Browser results are cited where they exist.
 - **Buckets:** every surface that isn't YES is in exactly one:
   - **(a) covered now, docs were stale**, which makes it YES;
@@ -56,7 +56,7 @@ Browser evidence since then:
 | D11 A custom agent recorded as Safi Analyst | new | Generic labels, `agentId` never read (`agent-label.test.js`, plants P215 to P220); seen live (P20) |
 | G2 Forge quotas and stalls | (b) on 2026-11-20 | Built in 2.12.0: Try again on the Safi page's reads (reads only), reload on reopen, a start line per function and a warning for any platform call over 5 s (`use-read.test.js`, `diag.test.js`, plants P221 to P227). Seen live: P21 steps 1 and 2 (session 12; step 2 forced an offline error and Try again recovered). The start lines then showed this morning's cold-open stall never reached Safi |
 | D10 Rovo credit exhaustion | (b) on 2026-11-20 | Seen live: on safi-judge-test, a site with no Rovo at all (session 11), the callback, two approvals and both payment-run steps all worked. No gate calls Rovo |
-| H7 Migrations | partial | Migrations compared by name, append-only (`migrations.test.js`); self-test 12 of 12 on production (P14); release steps in DEPLOY.md |
+| H7 Migrations | partial | Migrations compared by name, append-only (`migrations.test.js`); self-test 12 of 12 on production (P14) |
 
 ### (b) Buildable before the freeze: 3 surfaces left
 
@@ -104,7 +104,7 @@ Tests 469 of 469; each has a planted bug that fails its test. Browser checks are
 | A12 Fake vendor portals | A README line: suppliers' new details only count through Safi's callback |
 | C7 Fake "Safi" notification emails | A product copy line: Safi never emails or messages you; everything is in Jira |
 | C8 Consent phishing of admins | Publish the app id and the five scopes in the README, so admins can check an install screen |
-| D9 Hallucinated evidence | A manual faithfulness check of agent answers in PC-SESSION (Rovo can't be driven from tests) |
+| D9 Hallucinated evidence | A manual faithfulness check of agent answers in browser sessions (Rovo can't be driven from tests) |
 | E2 Known Forge SDK advisories | `npm audit` before each production deploy and before the Dec 20 freeze; 13 findings, none loaded at runtime, guarded by `runtime-deps.test.js` (section E2) |
 | E3 Compromised GitHub account | 2FA and branch protection on UEddy/Safi |
 | E4 Leaked Forge token | Token expiry and rotation |
@@ -123,7 +123,7 @@ Tests 469 of 469; each has a planted bug that fails its test. Browser checks are
 - only ever the first of the two; the demo admin never gives 2 of 2, and gives nothing if a real admin already gave 1 of 2;
 - a pending demo approval or acknowledgement stops counting the moment demo mode is off, so one real admin can't finish a freeze or alarm the demo admin half-approved;
 - every demo action is ledgered as the demo person, with `demo: true` and a reason starting "Demo admin:", and is shown with a **Demo person** tag.
-- **Tamper drill extension (Eddy, 2026-11-17; TAMPER-DRILL.md, production 2.5.0):** the demo admin also gives 1 of 2 on an *automatic* freeze, but only when (a) its `FREEZE_ENGAGED` row carries a `drillId`; (b) a `DRILL_STARTED` row with that id came from a real human admin inside the demo window; (c) Safi's real ledger verifies at that moment; and (d) no `LEDGER_INTEGRITY_FAILED` or `LEDGER_CHECK_BLIND` alarm without the drill prefix is open. A real ledger alarm is never acknowledged by the demo admin. Covers the case where a real failure happens during a drill freeze (`engageFreeze` writes no second row while frozen). Tests T7, T8; plants P185, P186, P190. The drill edits only a copy in the `drill_*` tables; the real ledger stays insert-only (T4, T9).
+- **Tamper drill extension (Eddy, 2026-11-17; production 2.5.0):** the demo admin also gives 1 of 2 on an *automatic* freeze, but only when (a) its `FREEZE_ENGAGED` row carries a `drillId`; (b) a `DRILL_STARTED` row with that id came from a real human admin inside the demo window; (c) Safi's real ledger verifies at that moment; and (d) no `LEDGER_INTEGRITY_FAILED` or `LEDGER_CHECK_BLIND` alarm without the drill prefix is open. A real ledger alarm is never acknowledged by the demo admin. Covers the case where a real failure happens during a drill freeze (`engageFreeze` writes no second row while frozen). Tests T7, T8; plants P185, P186, P190. The drill edits only a copy in the `drill_*` tables; the real ledger stays insert-only (T4, T9).
 **Why it is safe:** while demo mode is on the registry holds only sample payees and sample cases (B10), so there is no real money for a freeze to protect; the moment real data arrives the exception switches off and earlier demo approvals no longer count. Residual: on a site in demo mode a single admin can unfreeze, which is the point of the exception. Tests: `demo-admin.test.js` (one per guard, planted bugs P129 to P142). Status: YES (unit tests; not yet seen in a browser).
 
 ## 1. Principle, assets, trust boundary
@@ -552,13 +552,13 @@ The Rovo modules aren't built yet (build plan Dec 3 to 6). What runs today is th
 
 **D10. Rovo credit exhaustion.** ASI08; STRIDE: Denial of service.
 - **Mechanism:** someone burns the customer's Rovo credits with chat or by wiring the agent into automation. Rovo pricing and credit pages: UNVERIFIED (the help page URL returned 404 today).
-- **Today:** **PARTIAL.** No Safi gate calls Rovo, so gates keep working with no credits (true by construction; no code path calls Rovo). The CLAUDE.md rule keeps the agent out of Automation and workflow triggers. The "no-Rovo" panel state isn't built.
-- **Rule:** rule 8; CLAUDE.md "Rovo agent runs in chat and panels only".
+- **Today:** **PARTIAL.** No Safi gate calls Rovo, so gates keep working with no credits (true by construction; no code path calls Rovo). The project rule keeps the agent out of Automation and workflow triggers. The "no-Rovo" panel state isn't built.
+- **Rule:** rule 8; project rule "Rovo agent runs in chat and panels only".
 - **Tests:** **PLANNED** no-Rovo state test (F43).
 - **Fixtures:** F43, F62 (new).
 - **Residual:** lost explanations and drafts only.
 
-**D11. A custom agent recorded as Safi Analyst (agent identity).** ASI03; STRIDE: Repudiation. Found by Claude in Chrome, 2026-11-17 (PC-SESSION.md session 9).
+**D11. A custom agent recorded as Safi Analyst (agent identity).** ASI03; STRIDE: Repudiation. Found by Claude in Chrome, 2026-11-17.
 - **Mechanism:** Rovo Studio's **Add tools** picker offers customer-built agents Safi Analyst's four actions as well as the two MCP tools. A call through those actions used to be recorded as "Safi Analyst (agent) for <person>", even when another agent made it.
 - **What a call carries:** an experiment (production 2.10.0, P19) logged only the field *names* of two calls, one from Safi Analyst and one from a Studio agent.
   - Both payloads carry `context.agentId`. It is **undocumented**: the action reference, the MCP tutorial and RFC-134 never mention it.
@@ -569,7 +569,7 @@ The Rovo modules aren't built yet (build plan Dec 3 to 6). What runs today is th
   - Calls through the four actions are recorded as "a Rovo agent using Safi's actions, for <person>"; MCP calls as "an AI agent over MCP, for <person>". No record names a specific agent; older rows with the legacy id read the same way.
   - The four actions are labelled "For Safi Analyst: ..." in Studio. That's cosmetic and restricts nothing: Forge has no documented way to limit an action to its own agent.
   - Separation of duties is unchanged: any agent still counts as the person it acts for.
-- **Rule:** rule 7 (an agent counts as its person); CLAUDE.md "An agent counts as the person it acts for".
+- **Rule:** rule 7 (an agent counts as its person); project rule "An agent counts as the person it acts for".
 - **Tests:** `test/agent-label.test.js`: action and MCP labels, no record names Safi Analyst, `agentId` is never read, the experiment logging is gone, and the prompt wording. Plants P215 to P220.
 - **Residual:** the ledger can't say which agent asked, only how the call arrived and for whom. In chat, Safi Analyst still calls itself Safi Analyst.
 
@@ -577,8 +577,8 @@ The Rovo modules aren't built yet (build plan Dec 3 to 6). What runs today is th
 
 **E1. Malicious npm packages.** ASI04; STRIDE: Tampering.
 - **Mechanism:** GitHub: "a recent surge in damaging account takeovers on package registries, including npm", including "the Shai-Hulud attack, a self-re[plicating]" worm (https://github.blog/security/supply-chain-security/our-plan-for-a-more-secure-npm-supply-chain/, VERIFIED). npm runs `preinstall`, `install` and `postinstall` scripts during `npm ci` (https://docs.npmjs.com/cli/v10/using-npm/scripts, VERIFIED).
-- **Today:** **PARTIAL.** All dependencies are pinned exactly with a lockfile and `npm ci`; CLAUDE.md requires Eddy's approval (maintainer, downloads, install scripts) before any new dependency. Install scripts aren't disabled.
-- **Rule:** CLAUDE.md Security. **(proposed)** Run `npm ci --ignore-scripts` in the cloud workspace and check that tests still pass.
+- **Today:** **PARTIAL.** All dependencies are pinned exactly with a lockfile and `npm ci`; the project rules require Eddy's approval (maintainer, downloads, install scripts) before any new dependency. Install scripts aren't disabled.
+- **Rule:** project rule on dependencies. **(proposed)** Run `npm ci --ignore-scripts` in the cloud workspace and check that tests still pass.
 - **Tests:** none (process).
 - **Fixtures:** none.
 - **Residual:** a compromised version of a pinned Forge package published before we pin it.
@@ -607,7 +607,7 @@ The Rovo modules aren't built yet (build plan Dec 3 to 6). What runs today is th
 - **Residual:** a future advisory in code that does load; a Forge SDK upgrade that starts loading these packages (the test catches that).
 
 **E3. Compromised GitHub account.** STRIDE: Tampering.
-- **Mechanism:** an attacker pushes a malicious commit to `UEddy/Codedigest`. GitHub's 2FA documentation (https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication, downloaded; content not quoted).
+- **Mechanism:** an attacker pushes a malicious commit to `UEddy/Safi`. GitHub's 2FA documentation (https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication, downloaded; content not quoted).
 - **Today:** **NO** technical control. There is no CI deploy: code reaches Forge only when someone runs `forge deploy` with the Forge credential, so a bad commit must also be deployed.
 - **Rule:** **(proposed)** 2FA on the GitHub account (Eddy to confirm), branch protection on `main`, and the diff read before every production deploy.
 - **Tests:** none.
@@ -616,7 +616,7 @@ The Rovo modules aren't built yet (build plan Dec 3 to 6). What runs today is th
 
 **E4. Leaked Forge token.** STRIDE: Elevation of privilege, Tampering.
 - **Mechanism:** `FORGE_EMAIL` plus `FORGE_API_TOKEN` (an Atlassian API token) can deploy any code to any environment of the app. A deployed minor version is applied to every install without consent (E5). Token expiry is at most one year (Atlassian, VERIFIED). Encrypted Forge variables like the salt are readable by any deployed code, so a malicious deploy could log the salt (F4).
-- **Today:** **PARTIAL.** CLAUDE.md forbids printing, logging or committing it; the pre-commit scan checks for it. It lives only in the cloud environment.
+- **Today:** **PARTIAL.** The project rules forbid printing, logging or committing it; the pre-commit scan checks for it. It lives only in the cloud environment.
 - **Rule:** **(proposed)** Use a token with the shortest workable expiry, rotate it after Dec 22, and keep production deploys on Eddy's own machine only.
 - **Tests:** pre-commit secrets scan (process).
 - **Fixtures:** none.
@@ -799,7 +799,7 @@ The Rovo modules aren't built yet (build plan Dec 3 to 6). What runs today is th
 
 These are the properties that make an unknown or zero-day attack irrelevant: whatever the entry point, if every invariant holds, money can't reach an unverified account and nothing changes unseen. Each one names the test that enforces it today and a **proposed** property-based test that tries random sequences of actions to break it.
 
-**Property-test harness (proposed):** a seeded pseudo-random generator written with `node:test` and no new dependency, so CLAUDE.md's dependency rule isn't triggered. Each run prints its seed, so a failure can be replayed exactly. Default 200 sequences of up to 40 steps per property in `npm test`, plus 5,000 sequences in a `npm run test:props` job. If Eddy prefers `fast-check`, its maintainer, weekly downloads and install scripts must be reported first. Every property gets a planted-bug check (CLAUDE.md): break the code, show the property fails, restore.
+**Property-test harness (proposed):** a seeded pseudo-random generator written with `node:test` and no new dependency, so the project's dependency rule isn't triggered. Each run prints its seed, so a failure can be replayed exactly. Default 200 sequences of up to 40 steps per property in `npm test`, plus 5,000 sequences in a `npm run test:props` job. If Eddy prefers `fast-check`, its maintainer, weekly downloads and install scripts must be reported first. Every property gets a planted-bug check (project rule): break the code, show the property fails, restore.
 
 | ID | Invariant | Enforced today by | Proposed property test |
 |---|---|---|---|
@@ -987,7 +987,7 @@ Forge applies every minor version to all installs automatically (E5). There's no
 
 **Buildable (b), ranked by risk reduced per hour** (G2, rank 1 before, built in 2.12.0; D10 covered by session 11):
 
-| Rank | Surface | Hours | Why this rank | Rubric criterion raised |
+| Rank | Surface | Hours | Why this rank | Criterion raised |
 |---|---|---|---|---|
 | 1 | F5 log hygiene test | 1 | Locks in a privacy promise PRIVACY.md makes (2.12.0's diagnostics already refuse values; this covers the older log lines) | Technological Implementation |
 | 2 | H3 replay tests | 1 | Double counting would break the two-approver rule | Technological Implementation |
@@ -1110,7 +1110,7 @@ Labels: FIXTURE (offline test) and LIVE (demo site). F01 to F44 are kept from th
 | F41 | B8 | Scan for UPDATE or DELETE on the ledger; tamper one row | None found; verify reports the broken row | FIXTURE |
 | F42 | Recovery | Mark a released line "paid to unverified account" | 72-hour clock; recall and IC3 checklist drafted; human send step | FIXTURE + LIVE |
 | F43 | D10 | Site without Rovo | All gates work; agent UI hidden with a notice | LIVE |
-| F44 | Judge path | Fresh site: install, setup, Load demo data, five moments | About 5 to 6 minutes (not yet timed on a fresh site: PC-SESSION session 15) | LIVE |
+| F44 | Judge path | Fresh site: install, setup, Load demo data, five moments | About 5 to 6 minutes (not yet timed on a fresh site) | LIVE |
 | F45 | A5 | Comment with a new IBAN on an open legit case | Requested account unchanged; no new case | FIXTURE |
 | F46 | A8 | Callback on the on-file number without the current-last-four step | CONFIRMED can't be recorded | FIXTURE |
 | F47 | A11 | Invoice PDF containing a QR image | Flag "image or QR present: not verified" (stretch) | FIXTURE |

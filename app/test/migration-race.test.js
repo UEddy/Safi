@@ -1,4 +1,4 @@
-// A new install (PC-SESSION session 11): two invocations ran the migrations at once on an empty database and the
+// A new install (fresh-site test, 2026-11-20): two invocations ran the migrations at once on an empty database and the
 // slower one failed on an index the other had just created. The schema gate now waits for the other run: it polls
 // the migrations-done marker every 2 s for up to 18 s, and runs once more only if the marker never appears
 // (Eddy, 2026-11-20). Planted bug P235: no wait (rerun at once).

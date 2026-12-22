@@ -24,7 +24,7 @@ export const SAFI_AGENT_ID = 'safi-analyst';
 // Safi Analyst (Eddy, 2026-11-16). They reach Safi through their own functions (src/agent.js, mcp*).
 export const MCP_AGENT_ID = 'mcp-client';
 // Calls through the four Safi Analyst actions (Eddy, 2026-11-17). Rovo Studio lets any custom agent attach those
-// actions, and no documented field says which agent called (PC-SESSION P19; THREAT-MODEL.md D11), so records name
+// actions, and no documented field says which agent called (THREAT-MODEL.md D11), so records name
 // them generically. SAFI_AGENT_ID stays only to read older ledger rows, which are named the same way.
 export const ACTION_AGENT_ID = 'rovo-action';
 const DEFAULT_AGENT = (via) => (via === SOURCES.MCP ? MCP_AGENT_ID : ACTION_AGENT_ID);

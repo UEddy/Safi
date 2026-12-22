@@ -85,7 +85,7 @@ export async function runSelfTest(db, deps, actor) {
     const ok = v.ok && r2.anchor_counter === r1.anchor_counter + 1 && Number(head?.head_seq) === 2 && head.head_hash === r2.hash;
     return { ok, detail: `${v.message ?? v.reason}; anchor ${r1.anchor_counter} -> ${r2.anchor_counter}` };
   });
-  // Tamper drill (TAMPER-DRILL.md T13): its four tables exist and are empty outside a drill, and the query that picks
+  // Tamper drill (tamper drill design T13): its four tables exist and are empty outside a drill, and the query that picks
   // the demo case to copy (a JOIN with GROUP BY) runs on this site's Forge SQL. Reads only.
   await check('tamper drill tables and sample query', async () => {
     const counts = [];

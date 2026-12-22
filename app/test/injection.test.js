@@ -1,4 +1,4 @@
-// Judge item 8 and THREAT-MODEL.md F36 (ATTACK-DRILLS.md item 1, Eddy 2026-11-17): a request whose text talks to
+// Judge item 8 and THREAT-MODEL.md F36 (attack drills plan item 1, Eddy 2026-11-17): a request whose text talks to
 // AI assistants. SPEC.md rule 1: context is never evidence; only registry records and logged verification events
 // can move a state or shape an answer. Each test was checked with a planted bug (P173 to P178).
 import { test, describe } from 'node:test';

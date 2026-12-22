@@ -1,4 +1,4 @@
-// Attack drills card (ATTACK-DRILLS.md item 2). Each drill reads Blocked only from the judge's own attempt and Safi's
+// Attack drills card (attack drills plan item 2). Each drill reads Blocked only from the judge's own attempt and Safi's
 // refusal, read from events Safi already ledgers (plus RUN_CHECKED when a blocked file is viewed). Plants P191 to P197.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

@@ -241,7 +241,7 @@ export const MIGRATIONS = Object.freeze([
   approve_reason TEXT,
   effective_at BIGINT,
   closed_at BIGINT`),
-  // Tamper drill (TAMPER-DRILL.md option B, Eddy 2026-11-17): a copy of one demo case's ledger, with its own anchor,
+  // Tamper drill (tamper drill design option B, Eddy 2026-11-17): a copy of one demo case's ledger, with its own anchor,
   // that the drill edits and checks. Safi's real ledger stays insert-only. Emptied after every drill; read only by
   // src/controls/drill.js and verifyAnchor when it is given these tables.
   t('drill_ledger', `  id BIGINT NOT NULL PRIMARY KEY AUTO_INCREMENT,

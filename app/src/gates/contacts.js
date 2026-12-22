@@ -1,7 +1,7 @@
 // "Choose callback contact" gate (SPEC.md 3, rule 4): only contacts on file at least N days.
 import { CONFIG, DAY_MS } from '../config.js';
 
-/** "1 day", "2 days" (third re-score, 2026-11-22: the screen said "1 days left"). */
+/** "1 day", "2 days" (review, 2026-11-22: the screen said "1 days left"). */
 export const days = (n) => `${n} day${Number(n) === 1 ? '' : 's'}`;
 
 export const contactAgeDays = (contact, now) => Math.floor((now - Number(contact.on_file_since)) / DAY_MS);
